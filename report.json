@@ -1,6 +1,11 @@
 {
-  "checked_at": "2026-11-29T17:05:34.985751+00:00",
+  "checked_at": "2026-11-29T17:05:49.959153+00:00",
   "sources": [
+    {
+      "id": "pc-de-store",
+      "status": "backoff",
+      "retry_at": 1795971994.9857514
+    },
     {
       "id": "galar-public-discord",
       "status": "not_due"
@@ -32,17 +37,6 @@
     {
       "id": "bisafans-public",
       "status": "not_due"
-    },
-    {
-      "id": "pc-de-store",
-      "status": "blocked",
-      "items": 0,
-      "notes": [
-        "BLOCKED_NOT_STOCK",
-        "QUEUE_FRAME_READ"
-      ],
-      "error": null,
-      "seconds": 2.04
     }
   ],
   "rejected": {},
