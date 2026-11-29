@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-11-29T16:32:24.735860+00:00",
+  "checked_at": "2026-11-29T16:33:22.140540+00:00",
   "sources": [
     {
       "id": "pc-de-store",
@@ -22,7 +22,31 @@
       "items": 13,
       "notes": [],
       "error": null,
-      "seconds": 1.25
+      "seconds": 1.17
+    },
+    {
+      "id": "drop-uk-public",
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 1.79
+    },
+    {
+      "id": "drop-us-public",
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.0
+    },
+    {
+      "id": "switchstock-public",
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.0
     },
     {
       "id": "bisafans-public",
@@ -30,43 +54,18 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.88
-    },
-    {
-      "id": "drop-uk-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 2.1
-    },
-    {
-      "id": "drop-us-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 0.67
-    },
-    {
-      "id": "switchstock-public",
-      "status": "ok",
-      "items": 24,
-      "notes": [],
-      "error": null,
-      "seconds": 1.54
+      "seconds": 1.85
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 90,
-    "GERMANY_NOT_EXPLICIT": 6,
-    "SPECULATION": 1
+    "NOT_POKEMON_CENTER": 32,
+    "GERMANY_NOT_EXPLICIT": 1
   },
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 5,
+  "readable_sources": 2,
   "queue_gate": {
     "status": "no_live_trigger",
     "germany_confirmed": false,
@@ -76,8 +75,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1795969915.136,
-      "age_seconds": 28.08
+      "checked_at": 1795969981.484,
+      "age_seconds": 18.59
     }
   },
   "schedule": {
