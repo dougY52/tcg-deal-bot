@@ -1,6 +1,14 @@
 {
-  "checked_at": "2026-11-29T18:59:24.666772+00:00",
+  "checked_at": "2026-11-29T19:00:47.328384+00:00",
   "sources": [
+    {
+      "id": "pc-de-store",
+      "status": "not_due"
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "not_due"
+    },
     {
       "id": "drop-uk-public",
       "status": "backoff",
@@ -27,72 +35,29 @@
       "retry_at": 1795981952.5654213
     },
     {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 13,
-      "notes": [],
-      "error": null,
-      "seconds": 1.37
-    },
-    {
       "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 1.91
-    },
-    {
-      "id": "pc-de-store",
-      "status": "blocked",
-      "items": 0,
-      "notes": [
-        "BLOCKED_NOT_STOCK",
-        "QUEUE_FRAME_READ"
-      ],
-      "error": null,
-      "seconds": 2.03
+      "status": "not_due"
     }
   ],
-  "rejected": {
-    "NOT_POKEMON_CENTER": 32,
-    "GERMANY_NOT_EXPLICIT": 1
-  },
+  "rejected": {},
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 2,
+  "readable_sources": 0,
   "queue_gate": {
-    "status": "no_live_trigger",
+    "status": "not_due",
     "germany_confirmed": false,
     "credits_reserved_this_run": 0,
-    "credit_provider_enabled": false,
-    "signal": {
-      "state": "open",
-      "trigger": false,
-      "germany_confirmed": false,
-      "checked_at": 1795978741.866,
-      "age_seconds": 17.63
-    }
+    "credit_provider_enabled": false
   },
   "schedule": {
     "timezone": "Europe/Berlin",
-    "peak_window": true,
-    "interval_seconds": 60
+    "peak_window": false,
+    "interval_seconds": 300
   },
   "mydealz": {
     "sources": [
-      {
-        "id": "mydealz-pokemon",
-        "status": "ok",
-        "items": 30
-      },
-      {
-        "id": "mydealz-new",
-        "status": "ok",
-        "items": 30
-      },
       {
         "id": "restockradar",
         "status": "unavailable",
@@ -109,10 +74,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1795978599572,
-    "last_stream_at": 1795978599222,
-    "last_cycle_at": 1795978597658,
-    "next_alarm": 1795978898658,
+    "last_inbox_at": 1795978841112,
+    "last_stream_at": 1795978840787,
+    "last_cycle_at": 1795978839185,
+    "next_alarm": 1795979140185,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
