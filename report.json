@@ -1,14 +1,10 @@
 {
-  "checked_at": "2026-11-29T17:01:29.368287+00:00",
+  "checked_at": "2026-11-29T17:02:26.854277+00:00",
   "sources": [
     {
       "id": "pc-de-store",
       "status": "backoff",
       "retry_at": 1795971934.6902697
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "not_due"
     },
     {
       "id": "drop-uk-public",
@@ -26,30 +22,56 @@
       "retry_at": 1795973603.9279032
     },
     {
-      "id": "pokehunt-public",
-      "status": "not_due"
-    },
-    {
       "id": "reddit-de-public",
       "status": "backoff",
       "retry_at": 1795974680.9327064
     },
     {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 13,
+      "notes": [],
+      "error": null,
+      "seconds": 1.6
+    },
+    {
+      "id": "pokehunt-public",
+      "status": "ok",
+      "items": 18,
+      "notes": [],
+      "error": null,
+      "seconds": 1.83
+    },
+    {
       "id": "bisafans-public",
-      "status": "not_due"
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 1.89
     }
   ],
-  "rejected": {},
+  "rejected": {
+    "NOT_POKEMON_CENTER": 49,
+    "GERMANY_NOT_EXPLICIT": 2
+  },
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 0,
+  "readable_sources": 3,
   "queue_gate": {
-    "status": "not_due",
+    "status": "no_live_trigger",
     "germany_confirmed": false,
     "credits_reserved_this_run": 0,
-    "credit_provider_enabled": false
+    "credit_provider_enabled": false,
+    "signal": {
+      "state": "open",
+      "trigger": false,
+      "germany_confirmed": false,
+      "checked_at": 1795971724.513,
+      "age_seconds": 19.13
+    }
   },
   "schedule": {
     "timezone": "Europe/Berlin",
@@ -58,6 +80,16 @@
   },
   "mydealz": {
     "sources": [
+      {
+        "id": "mydealz-pokemon",
+        "status": "ok",
+        "items": 30
+      },
+      {
+        "id": "mydealz-new",
+        "status": "ok",
+        "items": 30
+      },
       {
         "id": "restockradar",
         "status": "unavailable",
@@ -76,8 +108,8 @@
     "baseline_at": 1793565144804,
     "last_inbox_at": 1795971494650,
     "last_stream_at": 1795971494293,
-    "last_cycle_at": 1795971492717,
-    "next_alarm": 1795971793717,
+    "last_cycle_at": 1795971734253,
+    "next_alarm": 1795972035253,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
