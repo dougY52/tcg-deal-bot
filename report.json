@@ -1,10 +1,25 @@
 {
-  "checked_at": "2026-11-29T16:33:22.140540+00:00",
+  "checked_at": "2026-11-29T16:34:23.695398+00:00",
   "sources": [
     {
       "id": "pc-de-store",
       "status": "backoff",
       "retry_at": 1795971934.6902697
+    },
+    {
+      "id": "drop-uk-public",
+      "status": "backoff",
+      "retry_at": 1795973603.9279032
+    },
+    {
+      "id": "drop-us-public",
+      "status": "backoff",
+      "retry_at": 1795973603.9279032
+    },
+    {
+      "id": "switchstock-public",
+      "status": "backoff",
+      "retry_at": 1795973603.9279032
     },
     {
       "id": "pokehunt-public",
@@ -22,31 +37,7 @@
       "items": 13,
       "notes": [],
       "error": null,
-      "seconds": 1.17
-    },
-    {
-      "id": "drop-uk-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 1.79
-    },
-    {
-      "id": "drop-us-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
-    },
-    {
-      "id": "switchstock-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
+      "seconds": 1.12
     },
     {
       "id": "bisafans-public",
@@ -75,8 +66,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1795969981.484,
-      "age_seconds": 18.59
+      "checked_at": 1795970036.979,
+      "age_seconds": 24.39
     }
   },
   "schedule": {
@@ -112,10 +103,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1795969803570,
-    "last_stream_at": 1795969803216,
-    "last_cycle_at": 1795969801529,
-    "next_alarm": 1795970102530,
+    "last_inbox_at": 1795970045364,
+    "last_stream_at": 1795970044816,
+    "last_cycle_at": 1795970043178,
+    "next_alarm": 1795970344179,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
