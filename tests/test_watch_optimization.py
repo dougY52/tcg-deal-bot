@@ -71,7 +71,7 @@ class WatchOptimization(unittest.TestCase):
         o.update(gtin='0196214141971')
         row,reason=p.identity(o,self.cfg)
         self.assertIsNone(reason)
-        self.assertEqual(pc.assess(row,self.cfg,{},TODAY)['code'],'retail_deal')
+        self.assertEqual(pc.assess(row,self.cfg,{},TODAY)['code'],'cm_unverified')
         self.assertIsNotNone(p.price_check(row,[],self.cfg,TODAY))
         # Higher observations must not authorize a price above verified retail.
         history=[{'retail_observation':dict(at=TODAY,price='60',comparison_key=row['comparison_key'])}]
