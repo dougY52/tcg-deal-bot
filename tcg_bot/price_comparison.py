@@ -211,11 +211,19 @@ def reviewed_price_cap(o, cfg, now=None):
     lang = o.get('language') or detected
     if detected not in ('UNKNOWN', lang):
         return None
+    if region_edition(o) != 'standard' or re.search(r'\b(?:japanisch|japanese|korean|koreanisch|chinese|chinesisch|asia|non-english|reprint|unlimited|collector edition|1st edition|2nd edition)\b', title, re.I):
+        return None
     kind = product_kind(title)
+    counts = {int(n) for n in re.findall(r'(?<![\w.])(\d{1,3})\s*(?:[x×]\s*)?(?:boosterpacks?|booster[ -]packs?|boosters?|packs?)\b',
+              title+' '+str(o.get('description','')),re.I)} - {1}
+    counts.update(int(n) for n in re.findall(r'\b(\d{1,2})er[ -]*(?:booster[ -]*)?display\b',title,re.I))
+    if o.get('packs'):
+        counts.add(int(o['packs']))
     matches = [r for r in settings.get('retail_caps', [])
                if r['franchise'] == family and r['language'] == lang and
                r['product_type'] == kind and re.search(r['title_pattern'], title, re.I)
-               and (now is None or r['verified_on'] <= datetime.fromtimestamp(now, timezone.utc).date().isoformat())]
+               and (now is None or r['verified_on'] <= datetime.fromtimestamp(now, timezone.utc).date().isoformat())
+               and (not r.get('packs') or (not counts and kind!='display') or counts=={r['packs']})]
     return min(matches, key=lambda r: Decimal(r['price_eur'])) if matches else None
 
 
@@ -267,6 +275,8 @@ def normal_price_context(o, cfg, now, mapping=None, retail=None):
 def reviewed_price_limit(ref, cfg):
     # Alert threshold, not a universal buying rule. May be overridden by a
     # documented product-specific orientation, never by a CM markup.
+    if ref.get('alert_ceiling_eur'):
+        return Decimal(ref['alert_ceiling_eur'])
     premium = Decimal(str(ref.get('max_premium_pct',
         cfg.get('price_comparison',{}).get('normal_price_premium_pct',15))))
     return (Decimal(ref['price_eur']) * (1 + premium/100)).quantize(Decimal('.01'))
@@ -423,7 +433,7 @@ def purchase_alert_block(o, cfg, state, now):
     if code in ('cm_above', 'peer_cheaper', 'investment_thin', 'retail_cap_exceeded') or (
             code == 'above_retail' and result['cardmarket']):
         return code
-    if cfg.get('price_comparison',{}).get('normal_price_context_enabled',False) and code == 'resale_only':
+    if cfg.get('price_comparison',{}).get('normal_price_context_enabled',False) and code in ('resale_only','retail_premium_open'):
         return 'retail_premium_not_confirmed'
     scenario = result['investment_scenario']
     if scenario and scenario['profit'] is not None and scenario['profit'] < scenario['minimum']:
@@ -599,7 +609,10 @@ def assess(o, cfg, state, now):
             code, label = 'retail_cap_exceeded', '🔴 Hoher Retail-Aufschlag – kein Deal'
             market_candidate = None
         elif price > base and code in ('retail_deal','near_retail','cm_candidate'):
-            code, label = 'retail_premium', '🟡 Moderater Retail-Aufschlag – WATCH'
+            if market_candidate or code=='retail_deal':
+                code, label = 'retail_premium', '🟡 Marktgeprüfter Retail-Aufschlag – WATCH'
+            else:
+                code, label = 'retail_premium_open', '⚪ Retail-Aufschlag – Marktvergleich offen'
         explanation += f" Zum dokumentierten Normalpreis: {price-base:+.2f} € ({(price/base-1)*100:+.1f} %)."
     return {'code':code,'label':label,'explanation':explanation,'retail':retail,'cardmarket':cm,
             'normal_price_context':context, 'market_candidate':market_candidate,
@@ -620,7 +633,7 @@ def decorate(message, o, cfg, state, now):
                  'cm_above':0xE66100,'cm_thin':0xE5A50A,'cm_unverified':0x777777,
                  'shipping_unverified':0x777777,'peer_cheaper':0xE66100,
                  'cm_low_warning':0xE66100,'cm_low_unverified':0x777777,
-                 'investment_thin':0xE66100,'investment_history_open':0x777777,'cm_candidate':0xE5A50A,'retail_cap_exceeded':0xC01C28,'retail_premium':0xE5A50A}[result['code']]
+                 'investment_thin':0xE66100,'investment_history_open':0x777777,'cm_candidate':0xE5A50A,'retail_cap_exceeded':0xC01C28,'retail_premium':0xE5A50A,'retail_premium_open':0x777777}[result['code']]
     # Replace old market-median-based praise instead of displaying contradictions.
     e['description'] = re.sub(r'\n?💡[^\n]*','',e.get('description',''))
     removed = {'Einordnung','Vergleichsbasis','Preisquellen und Zeitpunkt','Hersteller-UVP','Geprüfter Normalpreis (keine UVP)','Aktueller Marktvergleich (Normalpreis/UVP unbekannt)','Preisbewertung','Warum qualifiziert?'}
@@ -689,6 +702,9 @@ def validate_config(settings):
         assert cap['url'].startswith('https://') and cap['note']
         datetime.strptime(cap['verified_on'], '%Y-%m-%d')
         assert 0 <= Decimal(str(cap.get('max_premium_pct', 15))) <= 25
+        if cap.get('alert_ceiling_eur'):
+            assert Decimal(cap['price_eur']) <= Decimal(cap['alert_ceiling_eur']) <= 200
+        assert cap.get('packs') is None or type(cap['packs']) is int and 1 <= cap['packs'] <= 60
     for source, aliases in settings.get('name_aliases',{}).items():
         assert source in ('pokemon','fw','masters','op') and isinstance(aliases,dict)
         assert all(isinstance(k,str) and isinstance(v,str) and k and v for k,v in aliases.items())
