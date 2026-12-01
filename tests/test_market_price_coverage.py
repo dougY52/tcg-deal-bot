@@ -99,7 +99,7 @@ class MarketPriceCoverage(unittest.TestCase):
             note='Fixture: verified lower retail',evidence_url='https://example.test/retail')]
         diagnostic = {}
         self.assertIsNone(preorders.price_check(row,[row],self.cfg,NOW,diagnostics=diagnostic,state=self.state))
-        self.assertEqual(diagnostic['reason'],'PRICE_TOO_HIGH')
+        self.assertEqual(diagnostic['reason'],'ABOVE_REVIEWED_RETAIL_CAP')
 
     def test_sealed_margin_calculates_maximum_total_instead_of_fake_shipping(self):
         self.configure('Pokémon Future Dawn Display DE','36 Booster',6000,6,
@@ -199,6 +199,7 @@ class MarketPriceCoverage(unittest.TestCase):
         self.assertIn('75.00 €',text)
 
     def test_normal_price_policy_applies_to_one_piece_and_naruto_not_just_pokemon(self):
+        self.cfg['disabled_franchises']=[]  # Exercise the shared policy even for an inactive lane.
         for family,title in [('One Piece','One Piece OP99 Future Dawn Display EN'),
                              ('Naruto','Naruto Mythos Future Dawn First Edition Display EN')]:
             row,error=preorders.identity(dict(self.lane.offer,title=title,description='24 Booster',price='90'),self.cfg)
