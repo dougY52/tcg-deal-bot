@@ -1,6 +1,26 @@
 {
-  "checked_at": "2026-12-01T10:35:26.931032+00:00",
+  "checked_at": "2026-12-01T10:40:31.657301+00:00",
   "sources": [
+    {
+      "id": "drop-uk-public",
+      "status": "backoff",
+      "retry_at": 1796124928.2063842
+    },
+    {
+      "id": "drop-us-public",
+      "status": "backoff",
+      "retry_at": 1796124928.2063842
+    },
+    {
+      "id": "switchstock-public",
+      "status": "backoff",
+      "retry_at": 1796124928.2063842
+    },
+    {
+      "id": "pokehunt-public",
+      "status": "backoff",
+      "retry_at": 1796124928.2063842
+    },
     {
       "id": "reddit-de-public",
       "status": "backoff",
@@ -12,39 +32,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.22
-    },
-    {
-      "id": "drop-uk-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 1.27
-    },
-    {
-      "id": "drop-us-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
-    },
-    {
-      "id": "switchstock-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
-    },
-    {
-      "id": "pokehunt-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
+      "seconds": 1.17
     },
     {
       "id": "bisafans-public",
@@ -52,7 +40,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.01
+      "seconds": 1.61
     },
     {
       "id": "pc-de-store",
@@ -83,8 +71,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796121303.042,
-      "age_seconds": 22.36
+      "checked_at": 1796121617.641,
+      "age_seconds": 12.22
     }
   },
   "schedule": {
@@ -120,10 +108,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796121140115,
-    "last_stream_at": 1796121139734,
-    "last_cycle_at": 1796121138136,
-    "next_alarm": 1796121439137,
+    "last_inbox_at": 1796121623308,
+    "last_stream_at": 1796121622905,
+    "last_cycle_at": 1796121621255,
+    "next_alarm": 1796121922257,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
