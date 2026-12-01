@@ -193,6 +193,37 @@ def cm_values_text(cm):
             " Marktstatistiken, keine einzelnen sprachspezifischen Verkaufsbelege.")
 
 
+def reviewed_price_cap(o, cfg):
+    """Reviewed product-specific maximum item price; independent of live stock.
+
+    A restricted/sold-out normal retail price is still evidence of the user's
+    buying target. This is NOT a live listing, manufacturer MSRP or fresh stock.
+    Do not derive such caps from CM or automatically raise/renew their prices.
+    """
+    settings = cfg.get('price_comparison', {})
+    if not settings.get('enabled'):
+        return None
+    title = str(o.get('title', '')) + ' ' + str(o.get('variant', ''))
+    if re.search(r'\b(?:case|konvolut|repack|mystery|[2-9]\d*\s*[x×]\s*(?:box|kollektion|collection|display|bundle))\b', title, re.I):
+        return None
+    family = o.get('franchise') or franchise(dict(o, description=''), cfg)
+    detected = language(dict(o, variant=o.get('variant', ''), description=o.get('description', '')))
+    lang = o.get('language') or detected
+    if detected not in ('UNKNOWN', lang):
+        return None
+    kind = product_kind(title)
+    matches = [r for r in settings.get('retail_caps', [])
+               if r['franchise'] == family and r['language'] == lang and
+               r['product_type'] == kind and re.search(r['title_pattern'], title, re.I)]
+    return min(matches, key=lambda r: Decimal(r['price_eur'])) if matches else None
+
+
+def over_reviewed_price_cap(o, cfg):
+    cap = reviewed_price_cap(o, cfg)
+    price = money_value(o.get('price'))
+    return bool(cap and price is not None and price > Decimal(cap['price_eur']))
+
+
 def market_only_candidate(o, cfg, state, now, mapping=None, cm=None, diagnostics=None):
     """Independent, conservative market route when no valid retail anchor exists.
 
@@ -256,6 +287,14 @@ def market_only_candidate(o, cfg, state, now, mapping=None, cm=None, diagnostics
     # advertised as a valid MSRP. An expired cheap price cannot cause a positive
     # market verdict for a much more expensive listing.
     historic = historical_ceiling(o, cfg)
+    cap = reviewed_price_cap(o, cfg)
+    if cap and price > Decimal(cap['price_eur']):
+        return reject('ABOVE_REVIEWED_RETAIL_CAP')
+    # A high speculative CM guide alone must not qualify an ordinary sealed
+    # investment. Require independently documented normal retail or an explicit
+    # reviewed product target; never infer that target from reseller statistics.
+    if family in INVESTMENT_GAMES and cap is None and historic is None:
+        return reject('NO_INDEPENDENT_RETAIL_BENCHMARK')
     if historic is not None and price > historic * Decimal('1.10'):
         return reject('ABOVE_HISTORICAL_RETAIL')
     for guide in cfg.get('preorder_watch', {}).get('user_price_guides', []):
@@ -301,12 +340,13 @@ def purchase_alert_block(o, cfg, state, now):
     """
     if not cfg.get('price_comparison', {}).get('enabled'):
         return None
+    if over_reviewed_price_cap(o, cfg):
+        return 'retail_cap_exceeded'
     result = assess(o, cfg, state, now)
     code = result['code']
     if o.get('pricing', {}).get('basis_kind') == 'cardmarket_candidate' and code not in ('cm_candidate', 'retail_deal'):
         return 'market_candidate_not_confirmed'
-    if code in ('cm_above', 'peer_cheaper', 'investment_thin') or (
-            code == 'above_retail' and result['cardmarket']):
+    if code in ('cm_above', 'peer_cheaper', 'investment_thin', 'above_retail', 'resale_only', 'retail_cap_exceeded'):
         return code
     scenario = result['investment_scenario']
     if scenario and scenario['profit'] is not None and scenario['profit'] < scenario['minimum']:
@@ -472,8 +512,17 @@ def assess(o, cfg, state, now):
         if market_candidate:
             code, label = 'cm_candidate', '🟡 CM-Preiskandidat – WATCH, kein bestätigter Deal'
             explanation = market_candidate['why']
+    cap = reviewed_price_cap(o, cfg)
+    if cap:
+        cap_price = Decimal(cap['price_eur'])
+        if price > cap_price:
+            code, label = 'retail_cap_exceeded', '🔴 Über belegtem Retail-Kaufziel – kein Deal'
+            market_candidate = None
+        explanation += (f" Belegtes Retail-Kaufziel: {cap_price:.2f} € Artikelpreis "
+                        f"(Stand {cap['verified_on']}; kein aktueller Bestandsbeleg). "
+                        f"Abstand {price-cap_price:+.2f} €. [Preisbeleg]({cap['url']})")
     return {'code':code,'label':label,'explanation':explanation,'retail':retail,'cardmarket':cm,
-            'market_candidate':market_candidate,
+            'retail_cap':cap, 'market_candidate':market_candidate,
             'mapping':mapping,'under_cardmarket_trend':under_cm,
             'shipping_verified':shipping_verified, 'lower_peer_price':str(competitor) if competitor is not None else None,
             'low_status':low_status, 'investment_scenario':scenario}
@@ -491,7 +540,7 @@ def decorate(message, o, cfg, state, now):
                  'cm_above':0xE66100,'cm_thin':0xE5A50A,'cm_unverified':0x777777,
                  'shipping_unverified':0x777777,'peer_cheaper':0xE66100,
                  'cm_low_warning':0xE66100,'cm_low_unverified':0x777777,
-                 'investment_thin':0xE66100,'investment_history_open':0x777777,'cm_candidate':0xE5A50A}[result['code']]
+                 'investment_thin':0xE66100,'investment_history_open':0x777777,'cm_candidate':0xE5A50A,'retail_cap_exceeded':0xC01C28}[result['code']]
     # Replace old market-median-based praise instead of displaying contradictions.
     e['description'] = re.sub(r'\n?💡[^\n]*','',e.get('description',''))
     removed = {'Einordnung','Vergleichsbasis','Preisquellen und Zeitpunkt','Hersteller-UVP','Geprüfter Normalpreis (keine UVP)','Aktueller Marktvergleich (Normalpreis/UVP unbekannt)','Preisbewertung','Warum qualifiziert?'}
@@ -540,6 +589,17 @@ def validate_config(settings):
     assert isinstance(settings.get('enabled'),bool)
     assert isinstance(settings.get('automatic_catalog',False),bool)
     assert isinstance(settings.get('market_candidate_enabled',False),bool)
+    cap_ids = set()
+    for cap in settings.get('retail_caps', []):
+        assert cap['id'] not in cap_ids
+        cap_ids.add(cap['id'])
+        assert cap['franchise'] in ('Pokémon', 'Dragon Ball', 'One Piece', 'Naruto')
+        assert cap['language'] in ('DE', 'EN')
+        assert cap['product_type'] in ('display','bundle','etb','collection','box','tin','mini_tin')
+        re.compile(cap['title_pattern'])
+        assert cardmarket.positive(cap['price_eur']) and Decimal(cap['price_eur']) <= 200
+        assert cap['url'].startswith('https://') and cap['note']
+        datetime.strptime(cap['verified_on'], '%Y-%m-%d')
     for source, aliases in settings.get('name_aliases',{}).items():
         assert source in ('pokemon','fw','masters','op') and isinstance(aliases,dict)
         assert all(isinstance(k,str) and isinstance(v,str) and k and v for k,v in aliases.items())
