@@ -486,6 +486,13 @@ def summary(report):
         pw = report['preorder_watch']
         text += f"## Preorder-Watch\n\nLive geprüft: {pw['checked']} · verschoben: {pw['deferred']} · gesendet: {pw['sent']}\n\n"
         text += '\n'.join(f'- REJECTED - {k}: {v}' for k, v in pw['rejected'].items()) + '\n\n'
+    market_coverage = Counter()
+    for lane in ('preorder_watch', 'fresh_watch'):
+        market_coverage.update(report.get(lane, {}).get('market_coverage', {}))
+    if market_coverage:
+        text += '## CM-Preisabdeckung ohne gültigen Retail-Beleg\n\n'
+        text += '\n'.join(f'- {reason}: {count}' for reason, count in sorted(market_coverage.items())) + '\n\n'
+        text += 'QUALIFIED = bedingter Preiskandidat; kein bestätigtes Live-CM-Angebot, keine UVP.\n\n'
     if report.get('fast_watch'):
         fast = report['fast_watch']
         text += f"## Fast Watch\n\nBekannte Ziele: {fast.get('targets', 0)} · ausgewählt: {fast.get('selected', 0)} · live geprüft: {fast.get('checked', 0)}\n\n"
