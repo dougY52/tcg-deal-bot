@@ -45,7 +45,7 @@ class RetailReferences(unittest.TestCase):
         self.client.product['variants'][0]['price'] = 15000
         _, deals, report = self.scan()
         self.assertEqual(deals, [])
-        self.assertEqual(report['rejected']['PRICE_TOO_HIGH'], 1)
+        self.assertEqual(report['rejected']['ABOVE_REVIEWED_RETAIL_CAP'], 1)
 
     def test_wrong_language_waitlist_soldout_still_rejected(self):
         for field in ('language', 'waitlist', 'soldout'):
