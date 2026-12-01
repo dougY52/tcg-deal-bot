@@ -1,18 +1,10 @@
 {
-  "checked_at": "2026-12-01T17:34:23.757890+00:00",
+  "checked_at": "2026-12-01T17:35:38.864831+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
       "status": "backoff",
       "retry_at": 1796149282.780183
-    },
-    {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 1.93
     },
     {
       "id": "pc-de-store",
@@ -23,7 +15,15 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.12
+      "seconds": 2.06
+    },
+    {
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 2.08
     },
     {
       "id": "drop-uk-public",
@@ -31,15 +31,15 @@
       "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 1.71
+      "seconds": 1.89
     },
     {
       "id": "drop-us-public",
       "status": "ok",
-      "items": 18,
+      "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.03
+      "seconds": 1.1
     },
     {
       "id": "switchstock-public",
@@ -47,15 +47,15 @@
       "items": 22,
       "notes": [],
       "error": null,
-      "seconds": 0.89
+      "seconds": 0.63
     },
     {
       "id": "pokehunt-public",
       "status": "ok",
-      "items": 18,
+      "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 1.09
+      "seconds": 1.21
     },
     {
       "id": "galar-public-discord",
@@ -63,12 +63,12 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 5.53
+      "seconds": 10.49
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 101,
-    "GERMANY_NOT_EXPLICIT": 8
+    "NOT_POKEMON_CENTER": 105,
+    "GERMANY_NOT_EXPLICIT": 9
   },
   "alerts": [],
   "sent": 0,
@@ -84,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796146459.804,
-      "age_seconds": 2.04
+      "checked_at": 1796146519.263,
+      "age_seconds": 17.08
     }
   },
   "schedule": {
