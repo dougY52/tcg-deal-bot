@@ -41,10 +41,18 @@ class PremiumTests(unittest.TestCase):
         self.assertEqual([d['price'] for d in deals],['90'])
 
     def test_repeated_run_does_not_resend_normal_offer(self):
-        c=premium_cfg();s=state();rows=offers(('90','105','106','108'))
+        c=premium_cfg();s=state();rows=offers(('70','75','76','78'))
         def adapter(shop,_):return ([rows[int(shop['id'])]] if int(shop['id'])<4 else []),[]
         with patch('tcg_bot.__main__.ADAPTERS',{'shopify':adapter}):
             first=run(c,s,None,send=lambda _:'id',now=NOW)
             second=run(c,s,None,send=lambda _:self.fail('duplicate'),now=NOW+600)
         self.assertEqual(first['sent'],1)
         self.assertEqual(second['sent'],0)
+
+    def test_legacy_fixed_thirty_euro_markup_cannot_override_new_normal_price_guard(self):
+        c=premium_cfg();s=state();rows=offers(('90','105','106','108'))
+        def adapter(shop,_):return ([rows[int(shop['id'])]] if int(shop['id'])<4 else []),[]
+        with patch('tcg_bot.__main__.ADAPTERS',{'shopify':adapter}):
+            report=run(c,s,None,send=lambda _:self.fail('inflated premium sent'),now=NOW)
+        self.assertEqual(report['sent'],0)
+        self.assertEqual(report['skipped'].get('PRICE_GUARD_RETAIL_CAP_EXCEEDED'),1)
