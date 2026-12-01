@@ -328,7 +328,16 @@ def run(cfg, state, client, send=None, checkpoint=None, now=None):
         report['cardmarket'] = cm_report
         report['preorder_watch'] = preorder_report
         report['pending_alerts'] = max(0, len(deals) + len(preorder_deals) - (cfg['max_alerts_per_run'] or (len(deals) + len(preorder_deals))))
-        queue = [('preorder', d) for d in preorder_deals] + [('deal', d) for d in deals]
+        from .price_comparison import purchase_alert_block
+        queue = []
+        for lane, deal in [('preorder', d) for d in preorder_deals] + [('deal', d) for d in deals]:
+            blocked = purchase_alert_block(deal, cfg, state, now)
+            if blocked:
+                reason = 'PRICE_GUARD_' + blocked.upper()
+                report['skipped'][reason] = report['skipped'].get(reason, 0) + 1
+            else:
+                queue.append((lane, deal))
+        report['pending_alerts'] = max(0, len(queue) - (cfg['max_alerts_per_run'] or len(queue)))
         for lane, deal in queue[:cfg['max_alerts_per_run']]:
             if lane == 'preorder':
                 message = decorate(preorders.payload(deal), deal, cfg, state, now)
@@ -386,6 +395,12 @@ def run(cfg, state, client, send=None, checkpoint=None, now=None):
         if cfg['max_alerts_per_run'] is not None and len(report['alerts']) >= cfg['max_alerts_per_run']:
             warnings.append('Alert limit reached; remaining unsent offers retry next run')
             break
+        from .price_comparison import purchase_alert_block
+        blocked = purchase_alert_block(deal, cfg, state, now)
+        if blocked:
+            label = 'PRICE_GUARD_' + blocked.upper()
+            report['skipped'][label] = report['skipped'].get(label, 0) + 1
+            continue
         report['alerts'].append({'key': deal['key'], 'reason': reason, 'payload': decorate(payload(deal, reason), deal, cfg, state, now)})
         if send:
             try:
