@@ -194,7 +194,7 @@ def cm_values_text(cm):
 
 
 def reviewed_price_cap(o, cfg):
-    """Reviewed product-specific maximum item price; independent of live stock.
+    """Reviewed product-specific normal-price orientation; independent of stock.
 
     A restricted/sold-out normal retail price is still evidence of the user's
     buying target. This is NOT a live listing, manufacturer MSRP or fresh stock.
@@ -218,10 +218,16 @@ def reviewed_price_cap(o, cfg):
     return min(matches, key=lambda r: Decimal(r['price_eur'])) if matches else None
 
 
+def reviewed_price_limit(cap):
+    # A deliberately modest allowance, not a second MSRP. All premiums must
+    # still pass market, shipping, seller and investment filters.
+    return (Decimal(cap['price_eur']) * (1 + Decimal(str(cap.get('max_premium_pct', 15))) / 100)).quantize(Decimal('.01'))
+
+
 def over_reviewed_price_cap(o, cfg):
     cap = reviewed_price_cap(o, cfg)
     price = money_value(o.get('price'))
-    return bool(cap and price is not None and price > Decimal(cap['price_eur']))
+    return bool(cap and price is not None and price > reviewed_price_limit(cap))
 
 
 def market_only_candidate(o, cfg, state, now, mapping=None, cm=None, diagnostics=None):
@@ -288,14 +294,14 @@ def market_only_candidate(o, cfg, state, now, mapping=None, cm=None, diagnostics
     # market verdict for a much more expensive listing.
     historic = historical_ceiling(o, cfg)
     cap = reviewed_price_cap(o, cfg)
-    if cap and price > Decimal(cap['price_eur']):
+    if cap and price > reviewed_price_limit(cap):
         return reject('ABOVE_REVIEWED_RETAIL_CAP')
     # A high speculative CM guide alone must not qualify an ordinary sealed
     # investment. Require independently documented normal retail or an explicit
     # reviewed product target; never infer that target from reseller statistics.
     if family in INVESTMENT_GAMES and cap is None and historic is None:
         return reject('NO_INDEPENDENT_RETAIL_BENCHMARK')
-    if historic is not None and price > historic * Decimal('1.10'):
+    if historic is not None and price > historic * Decimal('1.15'):
         return reject('ABOVE_HISTORICAL_RETAIL')
     for guide in cfg.get('preorder_watch', {}).get('user_price_guides', []):
         if (guide.get('franchise') == family and guide.get('set_code') == o.get('set_code') and
@@ -344,7 +350,7 @@ def purchase_alert_block(o, cfg, state, now):
         return 'retail_cap_exceeded'
     result = assess(o, cfg, state, now)
     code = result['code']
-    if o.get('pricing', {}).get('basis_kind') == 'cardmarket_candidate' and code not in ('cm_candidate', 'retail_deal'):
+    if o.get('pricing', {}).get('basis_kind') == 'cardmarket_candidate' and code not in ('cm_candidate', 'retail_deal', 'retail_premium'):
         return 'market_candidate_not_confirmed'
     if code in ('cm_above', 'peer_cheaper', 'investment_thin', 'above_retail', 'resale_only', 'retail_cap_exceeded'):
         return code
@@ -515,12 +521,15 @@ def assess(o, cfg, state, now):
     cap = reviewed_price_cap(o, cfg)
     if cap:
         cap_price = Decimal(cap['price_eur'])
-        if price > cap_price:
-            code, label = 'retail_cap_exceeded', '🔴 Über belegtem Retail-Kaufziel – kein Deal'
+        premium = (price / cap_price - 1) * 100
+        if price > reviewed_price_limit(cap):
+            code, label = 'retail_cap_exceeded', '🔴 Hoher Retail-Aufschlag – kein Deal'
             market_candidate = None
-        explanation += (f" Belegtes Retail-Kaufziel: {cap_price:.2f} € Artikelpreis "
-                        f"(Stand {cap['verified_on']}; kein aktueller Bestandsbeleg). "
-                        f"Abstand {price-cap_price:+.2f} €. [Preisbeleg]({cap['url']})")
+        elif price > cap_price and code in ('retail_deal', 'near_retail', 'cm_candidate'):
+            code, label = 'retail_premium', '🟡 Moderater Retail-Aufschlag – WATCH'
+        explanation += (f" Regulärer Händlerpreis: {cap_price:.2f} € Artikelpreis "
+                        f"(Stand {cap['verified_on']}; keine bestätigte Hersteller-UVP oder Live-Verfügbarkeit). "
+                        f"Abstand {price-cap_price:+.2f} € ({premium:+.1f} %). [Preisbeleg]({cap['url']})")
     return {'code':code,'label':label,'explanation':explanation,'retail':retail,'cardmarket':cm,
             'retail_cap':cap, 'market_candidate':market_candidate,
             'mapping':mapping,'under_cardmarket_trend':under_cm,
@@ -540,7 +549,7 @@ def decorate(message, o, cfg, state, now):
                  'cm_above':0xE66100,'cm_thin':0xE5A50A,'cm_unverified':0x777777,
                  'shipping_unverified':0x777777,'peer_cheaper':0xE66100,
                  'cm_low_warning':0xE66100,'cm_low_unverified':0x777777,
-                 'investment_thin':0xE66100,'investment_history_open':0x777777,'cm_candidate':0xE5A50A,'retail_cap_exceeded':0xC01C28}[result['code']]
+                 'investment_thin':0xE66100,'investment_history_open':0x777777,'cm_candidate':0xE5A50A,'retail_cap_exceeded':0xC01C28,'retail_premium':0xE5A50A}[result['code']]
     # Replace old market-median-based praise instead of displaying contradictions.
     e['description'] = re.sub(r'\n?💡[^\n]*','',e.get('description',''))
     removed = {'Einordnung','Vergleichsbasis','Preisquellen und Zeitpunkt','Hersteller-UVP','Geprüfter Normalpreis (keine UVP)','Aktueller Marktvergleich (Normalpreis/UVP unbekannt)','Preisbewertung','Warum qualifiziert?'}
@@ -600,6 +609,7 @@ def validate_config(settings):
         assert cardmarket.positive(cap['price_eur']) and Decimal(cap['price_eur']) <= 200
         assert cap['url'].startswith('https://') and cap['note']
         datetime.strptime(cap['verified_on'], '%Y-%m-%d')
+        assert 0 <= Decimal(str(cap.get('max_premium_pct', 15))) <= 25
     for source, aliases in settings.get('name_aliases',{}).items():
         assert source in ('pokemon','fw','masters','op') and isinstance(aliases,dict)
         assert all(isinstance(k,str) and isinstance(v,str) and k and v for k,v in aliases.items())
