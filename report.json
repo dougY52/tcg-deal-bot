@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-01T13:10:32.035040+00:00",
+  "checked_at": "2026-12-01T13:15:41.076950+00:00",
   "sources": [
     {
       "id": "drop-uk-public",
@@ -18,8 +18,11 @@
     },
     {
       "id": "reddit-de-public",
-      "status": "backoff",
-      "retry_at": 1796130939.3964007
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.12
     },
     {
       "id": "galar-public-discord",
@@ -27,15 +30,15 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.16
+      "seconds": 1.24
     },
     {
-      "id": "bisafans-public",
+      "id": "switchstock-public",
       "status": "ok",
-      "items": 20,
+      "items": 22,
       "notes": [],
       "error": null,
-      "seconds": 1.68
+      "seconds": 1.64
     },
     {
       "id": "pc-de-store",
@@ -46,19 +49,19 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.03
+      "seconds": 2.07
     },
     {
-      "id": "switchstock-public",
+      "id": "bisafans-public",
       "status": "ok",
-      "items": 32,
+      "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.68
+      "seconds": 2.01
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 65,
+    "NOT_POKEMON_CENTER": 55,
     "GERMANY_NOT_EXPLICIT": 1
   },
   "alerts": [],
@@ -75,8 +78,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796130622.864,
-      "age_seconds": 7.83
+      "checked_at": 1796130936.793,
+      "age_seconds": 2.41
     }
   },
   "schedule": {
@@ -112,10 +115,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796130622630,
-    "last_stream_at": 1796130622300,
-    "last_cycle_at": 1796130620688,
-    "next_alarm": 1796130921688,
+    "last_inbox_at": 1796130864174,
+    "last_stream_at": 1796130863839,
+    "last_cycle_at": 1796130862259,
+    "next_alarm": 1796131163260,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
