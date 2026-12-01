@@ -138,9 +138,9 @@ def resale_scenario(o, cfg, cm, landed, shipping_verified):
     family = o.get('franchise') or franchise(dict(o, description=''), cfg)
     if family not in INVESTMENT_GAMES or not cm:
         return None
-    basis = min(Decimal(cm['trend']), *(v for k in ('avg1', 'avg7', 'avg30')
-                                        if (v := money_value(cm.get(k))) is not None)) if any(
-                    money_value(cm.get(k)) is not None for k in ('avg1', 'avg7', 'avg30')) else Decimal(cm['trend'])
+    values = [Decimal(cm['trend'])]
+    values.extend(v for k in ('avg1', 'avg7', 'avg30') if (v := money_value(cm.get(k))) is not None)
+    basis = min(values)
     history = any(money_value(cm.get(k)) is not None for k in ('avg7', 'avg30'))
     if not shipping_verified:
         return dict(basis=basis, history=history, profit=None, minimum=None, roi=None)
@@ -190,11 +190,12 @@ def purchase_alert_block(o, cfg, state, now):
         return None
     result = assess(o, cfg, state, now)
     code = result['code']
-    if code in ('cm_above', 'above_retail', 'peer_cheaper', 'investment_thin'):
+    if code in ('cm_above', 'peer_cheaper', 'investment_thin') or (
+            code == 'above_retail' and result['cardmarket']):
         return code
-    if code == 'cm_low_warning' and not (o.get('episode', 0) > 0 or
+    if result['low_status'] == 'below_shop' and not (o.get('episode', 0) > 0 or
             o.get('preorder_status') or o.get('preorder')):
-        return code
+        return 'cm_low_warning'
     return None
 
 
@@ -285,18 +286,32 @@ def assess(o, cfg, state, now):
         code, label = 'investment_history_open', '⚪ SEALED: Verkaufshistorie offen'
     elif scenario and code == 'retail_deal':
         label = '🟢 SEALED-Preiskandidat – kein bestätigter Gewinn'
-    # Only current, validated exact-SKU peer quotes may veto a best-price label.
-    # Do not silently pool variants, languages, editions or older cached listings.
+    # Only recent, validated exact-SKU peers. Do not mix preorders with
+    # immediately available stock, or conflicting regions/versions.
     competitor = None
+    competitor_url = None
+    competitor_total = False
     own_key = o.get('comparison_key')
     if own_key:
         for peer in state.get('preorder_quotes', {}).values():
-            if (peer.get('comparison_key') != own_key or peer.get('currency') != 'EUR' or
+            if (peer.get('currency') != 'EUR' or
                     peer.get('validated_at') != now or peer.get('live_validated') is not True or
                     peer.get('add_to_cart_available') is not True or
                     peer.get('availability_status') not in ('in_stock', 'preorder') or
                     (peer.get('shop'), peer.get('seller')) == (o.get('shop'), o.get('seller'))):
                 continue
+            if (o.get('availability_status') == 'in_stock' and peer.get('availability_status') != 'in_stock'):
+                continue
+            if any(o.get(k) is not None and peer.get(k) is not None and o[k] != peer[k]
+                   for k in ('franchise', 'language', 'edition', 'product_type', 'packs', 'set_code')):
+                continue
+            if peer.get('comparison_key') != own_key:
+                if not mapping or not peer.get('title') or not all(o.get(k) and o.get(k) == peer.get(k)
+                        for k in ('franchise', 'language', 'edition', 'product_type')):
+                    continue
+                other = match_product(peer, cfg, state)
+                if not other or (mapping['game_id'], mapping['product_id']) != (other['game_id'], other['product_id']):
+                    continue
             try:
                 peer_price = Decimal(str(peer['price']))
                 if not peer_price.is_finite() or peer_price <= 0:
@@ -320,11 +335,15 @@ def assess(o, cfg, state, now):
                 comparable = price
             if peer_price < comparable and (competitor is None or peer_price < competitor):
                 competitor = peer_price
+                competitor_total = comparable == landed and shipping_verified and peer_shipping is not None and money_value(peer_shipping) is not None
+                competitor_url = peer.get('url')
     if competitor is not None:
         if code not in ('cm_above', 'above_retail'):
-            code, label = 'peer_cheaper', '🟠 Anderer Live-Händler günstiger – kein Bestpreis'
-        explanation += (f' Eine frisch bestätigte exakt zugeordnete Händler-Variante ist schon ab '
-                        f'{competitor:.2f} € zu haben; Versand bei beiden Angeboten separat beachten.')
+            code, label = 'peer_cheaper', '🟠 Vergleichshändler günstiger – kein Bestpreis'
+        explanation += (f" Frisch bestätigte gleichartige Händler-Variante: {competitor:.2f} €"
+                        + (' Gesamtpreis.' if competitor_total else ' Preisvergleich; Versand separat prüfen.')
+                        + (f' [Angebot]({competitor_url})' if isinstance(competitor_url, str) and
+                           competitor_url.startswith('https://') and not re.search(r'[()\s]', competitor_url) else ''))
     return {'code':code,'label':label,'explanation':explanation,'retail':retail,'cardmarket':cm,
             'mapping':mapping,'under_cardmarket_trend':under_cm,
             'shipping_verified':shipping_verified, 'lower_peer_price':str(competitor) if competitor is not None else None,
