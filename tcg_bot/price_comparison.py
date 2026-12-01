@@ -9,7 +9,16 @@ from .product_types import product_kind, single_pack_variant
 from .rules import franchise, language
 
 
+def region_edition(o):
+    text = ' '.join(str(o.get(k, '')) for k in ('title', 'variant', 'description'))
+    if re.search(r'\bAsia(?:n)?[ -]+(?:Region[ -]+Legal|Region|Version|Edition)\b', text, re.I):
+        return 'asia'
+    return 'standard'
+
+
 def match_product(o, cfg, state=None):
+    if region_edition(o) == 'asia':
+        return None
     reviewed = reviewed_match_product(o,cfg)
     if reviewed or state is None:
         return reviewed
@@ -106,6 +115,102 @@ def retail_reference(o, cfg, now, mapping=None):
     return min(references,key=lambda r:Decimal(r['price_eur'])) if references else None
 
 
+# The public price guide is daily, not a seller/checkout feed. Never treat LOW
+# as a verified DE/EN listing or the averages as individual completed sales.
+INVESTMENT_GAMES = {'Pokémon', 'One Piece', 'Naruto'}
+SELLING_FEE = Decimal('.05')
+SELLING_COST_RESERVE = Decimal('6')
+MIN_NET_EUR = Decimal('5')
+MIN_NET_ROI = Decimal('.10')
+
+
+def money_value(value):
+    valid = cardmarket.positive(value)
+    return Decimal(valid) if valid is not None else None
+
+
+def cm_low_context(cm, price):
+    low = money_value(cm.get('low')) if cm else None
+    if low is None:
+        return 'missing', None
+    trend = Decimal(cm['trend'])
+    # An extreme spread may be a variant/condition/language or price anomaly.
+    # Do NOT discard it silently, claim it is a buyable deal or use it for ROI.
+    if low < trend * Decimal('.25') or low > trend * Decimal('4'):
+        return 'anomaly', low
+    if low < price:
+        return 'below_shop', low
+    return 'not_below_shop', low
+
+
+def resale_scenario(o, cfg, cm, landed, shipping_verified):
+    family = o.get('franchise') or franchise(dict(o, description=''), cfg)
+    if family not in INVESTMENT_GAMES or not cm:
+        return None
+    values = [Decimal(cm['trend'])]
+    values.extend(v for k in ('avg1', 'avg7', 'avg30') if (v := money_value(cm.get(k))) is not None)
+    basis = min(values)
+    history = any(money_value(cm.get(k)) is not None for k in ('avg7', 'avg30'))
+    if not shipping_verified:
+        return dict(basis=basis, history=history, profit=None, minimum=None, roi=None)
+    # Conservative illustrative scenario: assume the seller absorbs packaging/
+    # dispatch, not that every Cardmarket buyer pays or every sale realizes trend.
+    fee = (basis * SELLING_FEE).quantize(Decimal('.01'), rounding='ROUND_UP')
+    profit = (basis - fee - SELLING_COST_RESERVE - landed).quantize(Decimal('.01'))
+    minimum = max(MIN_NET_EUR, landed * MIN_NET_ROI).quantize(Decimal('.01'), rounding='ROUND_UP')
+    return dict(basis=basis, history=history, profit=profit, minimum=minimum,
+                roi=(profit / landed * 100).quantize(Decimal('.1')))
+
+
+def scenario_text(scenario):
+    if not scenario:
+        return ''
+    text = (f"SEALED-Szenario: Verkauf zu {scenario['basis']:.2f} € "
+            '(Minimum aus CM-Trend und vorhandenen 1/7/30-Tages-Durchschnitten).')
+    if not scenario['history']:
+        text += ' 7/30-Tage-Historie fehlt; Preisvergleich offen.'
+    if scenario['profit'] is None:
+        return text + ' Einkaufversand unbekannt, Netto nicht berechenbar.'
+    return (text + f" Nach 5 % Verkaufsgebühr und 6 € eigener Versand-/Verpackungsreserve: "
+            f"{scenario['profit']:+.2f} € netto ({scenario['roi']:+.1f} %), "
+            f"Ziel mindestens {scenario['minimum']:.2f} €. Ungefiltertes Modell; keine"
+            " belegten sprachspezifischen Verkäufe, keine Gewinnzusage; vor Steuern/weiteren Kosten.")
+
+
+def cm_values_text(cm):
+    def value(key):
+        n = money_value(cm.get(key))
+        return f'{n:.2f} €' if n is not None else 'offen'
+    return (f"LOW **{value('low')}** · Trend **{value('trend')}**\n"
+            f"Ø 1T {value('avg1')} · Ø 7T {value('avg7')} · Ø 30T {value('avg30')}\n"
+            "LOW = gemeldeter Tiefstpreis, alle Sprachen; keine verifizierte"
+            " Verkäufer-/Versandangabe und kein Liveangebot. Die Ø-Werte sind"
+            " Marktstatistiken, keine einzelnen sprachspezifischen Verkaufsbelege.")
+
+
+def purchase_alert_block(o, cfg, state, now):
+    """Stop clearly uncompetitive purchase notifications, retain uncertain stock info.
+
+    A low-only warning is conservative: it blocks ordinary price alerts, but
+    genuine restocks and opened preorders can still be useful as neutral events.
+    No unfiltered LOW value ever proves a cheaper German/English seller.
+    """
+    if not cfg.get('price_comparison', {}).get('enabled'):
+        return None
+    result = assess(o, cfg, state, now)
+    code = result['code']
+    if code in ('cm_above', 'peer_cheaper', 'investment_thin') or (
+            code == 'above_retail' and result['cardmarket']):
+        return code
+    scenario = result['investment_scenario']
+    if scenario and scenario['profit'] is not None and scenario['profit'] < scenario['minimum']:
+        return 'investment_thin'
+    if result['low_status'] == 'below_shop' and not (o.get('episode', 0) > 0 or
+            o.get('preorder_status') or o.get('preorder')):
+        return 'cm_low_warning'
+    return None
+
+
 def assess(o, cfg, state, now):
     mapping = match_product(o,cfg,state)
     retail = retail_reference(o,cfg,now,mapping)
@@ -148,7 +253,9 @@ def assess(o, cfg, state, now):
         trend = Decimal(cm['trend'])
         advantage = trend - landed
         # A few euros under an unfiltered trend is not a real resale margin.
-        minimum = max(Decimal('8'), trend * Decimal('0.10'))
+        family = o.get('franchise') or franchise(dict(o, description=''), cfg)
+        minimum = (max(Decimal('8'), trend * Decimal('0.10'))
+                   if family in INVESTMENT_GAMES else max(Decimal('3'), trend * Decimal('.03')))
         compared = 'Gesamtpreis inkl. bekanntem Versand' if shipping_verified else 'Artikelpreis ohne ungeklärten Versand'
         if landed >= trend:
             if code != 'above_retail':
@@ -168,18 +275,57 @@ def assess(o, cfg, state, now):
     elif code in ('retail_deal', 'near_retail'):
         code, label = 'cm_unverified', '⚪ CM-Vergleich offen – kein bestätigter Bestpreis'
         explanation += ' Ein aktueller, exakt zugeordneter Cardmarket-Datensatz fehlt. Daher keine grüne Deal-Bewertung.'
-    # Only current, validated exact-SKU peer quotes may veto a best-price label.
-    # Do not silently pool variants, languages, editions or older cached listings.
+    # Compare article price to LOW, never falsely equate LOW with a shipped price.
+    low_status, low = cm_low_context(cm, price)
+    positive_codes = ('retail_deal', 'near_retail', 'shipping_unverified', 'cm_thin')
+    if cm and low_status == 'below_shop':
+        if code in positive_codes or code in ('unknown', 'resale_unverified'):
+            code, label = 'cm_low_warning', '🟠 CM-LOW niedriger – Sprache/Versand offen'
+        explanation += (f' CM-LOW {low:.2f} € liegt {price-low:.2f} € unter dem Artikelpreis.'
+                        ' Ungefilterter Tageswert, kein bestätigtes gleichsprachiges Liveangebot.')
+    elif cm and low_status in ('anomaly', 'missing'):
+        if code in positive_codes:
+            code, label = 'cm_low_unverified', '⚪ CM-Tiefstpreis ungeklärt – kein bestätigter Deal'
+        explanation += (' CM-LOW fehlt; Preisvergleich offen.' if low is None else
+                        f' CM-LOW {low:.2f} € ist auffällig gegenüber dem Trend;'
+                        ' nicht als echter Vergleichs-/Kaufpreis verwenden.')
+    scenario = resale_scenario(o, cfg, cm, landed, shipping_verified)
+    if scenario and scenario['profit'] is not None and scenario['profit'] < scenario['minimum']:
+        if code in ('retail_deal', 'near_retail', 'cm_thin', 'unknown',
+                    'resale_unverified', 'cm_low_unverified'):
+            code, label = 'investment_thin', '🟠 SEALED: Netto-Puffer zu gering'
+    elif scenario and not scenario['history'] and code in ('retail_deal', 'near_retail'):
+        code, label = 'investment_history_open', '⚪ SEALED: Verkaufshistorie offen'
+    elif scenario and code == 'retail_deal':
+        label = '🟢 SEALED-Preiskandidat – kein bestätigter Gewinn'
+    # Only recent, validated exact-SKU peers. Do not mix preorders with
+    # immediately available stock, or conflicting regions/versions.
     competitor = None
+    competitor_url = None
+    competitor_total = False
     own_key = o.get('comparison_key')
     if own_key:
         for peer in state.get('preorder_quotes', {}).values():
-            if (peer.get('comparison_key') != own_key or peer.get('currency') != 'EUR' or
+            if (peer.get('currency') != 'EUR' or
                     peer.get('validated_at') != now or peer.get('live_validated') is not True or
                     peer.get('add_to_cart_available') is not True or
                     peer.get('availability_status') not in ('in_stock', 'preorder') or
                     (peer.get('shop'), peer.get('seller')) == (o.get('shop'), o.get('seller'))):
                 continue
+            if (o.get('availability_status') == 'in_stock' and peer.get('availability_status') != 'in_stock'):
+                continue
+            if any(o.get(k) is not None and peer.get(k) is not None and o[k] != peer[k]
+                   for k in ('franchise', 'language', 'edition', 'product_type', 'packs', 'set_code')):
+                continue
+            if region_edition(o) != region_edition(peer):
+                continue
+            if peer.get('comparison_key') != own_key:
+                if not mapping or not peer.get('title') or not all(o.get(k) and o.get(k) == peer.get(k)
+                        for k in ('franchise', 'language', 'edition', 'product_type')):
+                    continue
+                other = match_product(peer, cfg, state)
+                if not other or (mapping['game_id'], mapping['product_id']) != (other['game_id'], other['product_id']):
+                    continue
             try:
                 peer_price = Decimal(str(peer['price']))
                 if not peer_price.is_finite() or peer_price <= 0:
@@ -189,12 +335,14 @@ def assess(o, cfg, state, now):
             # A lower item price is a warning, not proof of a lower delivered price.
             # When both shipping amounts are known, compare the actual totals.
             peer_shipping = peer.get('shipping_cost')
+            compared_totals = False
             if peer_shipping is not None and shipping_verified:
                 try:
                     postage = Decimal(str(peer_shipping))
                     if postage.is_finite() and postage >= 0:
                         peer_price += postage
                         comparable = landed
+                        compared_totals = True
                     else:
                         comparable = price
                 except (ArithmeticError, ValueError):
@@ -203,14 +351,19 @@ def assess(o, cfg, state, now):
                 comparable = price
             if peer_price < comparable and (competitor is None or peer_price < competitor):
                 competitor = peer_price
+                competitor_total = compared_totals
+                competitor_url = peer.get('url')
     if competitor is not None:
-        if code in ('retail_deal', 'near_retail', 'cm_thin', 'shipping_unverified', 'cm_unverified'):
-            code, label = 'peer_cheaper', '🟠 Anderer Live-Händler günstiger – kein Bestpreis'
-        explanation += (f' Eine frisch bestätigte exakt zugeordnete Händler-Variante ist schon ab '
-                        f'{competitor:.2f} € zu haben; Versand bei beiden Angeboten separat beachten.')
+        if code not in ('cm_above', 'above_retail'):
+            code, label = 'peer_cheaper', '🟠 Vergleichshändler günstiger – kein Bestpreis'
+        explanation += (f" Frisch bestätigte gleichartige Händler-Variante: {competitor:.2f} €"
+                        + (' Gesamtpreis.' if competitor_total else ' Preisvergleich; Versand separat prüfen.')
+                        + (f' [Angebot]({competitor_url})' if isinstance(competitor_url, str) and
+                           competitor_url.startswith('https://') and not re.search(r'[()\s]', competitor_url) else ''))
     return {'code':code,'label':label,'explanation':explanation,'retail':retail,'cardmarket':cm,
             'mapping':mapping,'under_cardmarket_trend':under_cm,
-            'shipping_verified':shipping_verified, 'lower_peer_price':str(competitor) if competitor is not None else None}
+            'shipping_verified':shipping_verified, 'lower_peer_price':str(competitor) if competitor is not None else None,
+            'low_status':low_status, 'investment_scenario':scenario}
 
 
 def decorate(message, o, cfg, state, now):
@@ -223,7 +376,9 @@ def decorate(message, o, cfg, state, now):
     e['title'] = (result['label']+' · '+event+' · '+o['title'])[:250]
     e['color'] = {'retail_deal':0x26A269,'near_retail':0xE5A50A,'resale_only':0xE66100,'above_retail':0xC01C28,'resale_unverified':0xE66100,'unknown':0x777777,
                  'cm_above':0xE66100,'cm_thin':0xE5A50A,'cm_unverified':0x777777,
-                 'shipping_unverified':0x777777,'peer_cheaper':0xE66100}[result['code']]
+                 'shipping_unverified':0x777777,'peer_cheaper':0xE66100,
+                 'cm_low_warning':0xE66100,'cm_low_unverified':0x777777,
+                 'investment_thin':0xE66100,'investment_history_open':0x777777}[result['code']]
     # Replace old market-median-based praise instead of displaying contradictions.
     e['description'] = re.sub(r'\n?💡[^\n]*','',e.get('description',''))
     removed = {'Einordnung','Vergleichsbasis','Preisquellen und Zeitpunkt','Hersteller-UVP','Geprüfter Normalpreis (keine UVP)','Aktueller Marktvergleich (Normalpreis/UVP unbekannt)','Preisbewertung','Warum qualifiziert?'}
@@ -237,12 +392,17 @@ def decorate(message, o, cfg, state, now):
     if cm:
         delta = (Decimal(str(o['price']))/Decimal(cm['trend'])-1)*100
         stamp = datetime.fromtimestamp(cm['at'],timezone.utc).strftime('%d.%m.%Y %H:%M UTC')
-        cm_text = f"Trend **{Decimal(cm['trend']):.2f} €** · Artikelpreis dazu {delta:+.1f} %\nStand {stamp} · Produkt-ID {cm['product_id']} · [Tagesdatei]({cm['source_url']})\nUngefilterter Marktwert: keine Sprach-/DE-Verkäuferfilter, kein Versand, kein Liveangebot. Keine UVP."
+        cm_text = (cm_values_text(cm) + f"\nArtikelpreis zum Trend {delta:+.1f} %"
+                   f"\nStand {stamp} · Produkt-ID {cm['product_id']} · [Tagesdatei]({cm['source_url']})"
+                   "\nKeine Sprach-/DE-Verkäuferfilter, kein Versand, keine UVP.")
     else:
         cm_text = ('Keine eindeutige Produktzuordnung.' if not result['mapping'] else 'Kein aktueller gültiger Cardmarket-Datensatz; wird automatisch erneut geprüft.')+' Kein bestätigter Preisvergleich.'
     e['fields'] += [{'name':'Retail / UVP – getrennte Referenz','value':retail},
                     {'name':'Cardmarket – Wiederverkaufsmarkt','value':cm_text},
-                    {'name':'Dealbewertung','value':result['explanation']}]
+                    {'name':'Dealbewertung','value':result['explanation'][:1024]}]
+    if result['investment_scenario']:
+        e['fields'].append({'name':'Investment – konservatives Netto-Szenario',
+                            'value':scenario_text(result['investment_scenario'])[:1024]})
     return msg
 
 
@@ -254,8 +414,12 @@ def compact(o, cfg, state, now):
     text += (f"Retail **{Decimal(r['price_eur']):.2f} €** ({r['verified_on']}, {'UVP laut Händler' if r['kind']=='retailer_msrp' else 'Hersteller-UVP' if r['kind']=='msrp' else 'Händlerpreis'}) · [Beleg]({r['url']})" if r else 'Retail / UVP: unbekannt oder abgelaufen.')
     if r and r.get('source_available') is False:
         text += ' · Referenz dort nicht lieferbar'
-    text += (f"\nCM-Trend **{Decimal(cm['trend']):.2f} €** · {datetime.fromtimestamp(cm['at'],timezone.utc):%d.%m.%Y} · ID {cm['product_id']} · [Quelle]({cm['source_url']})\nCM ungefiltert: Sprache/DE-Händler/Versand nicht abgegrenzt; kein Liveangebot, keine UVP." if cm else '\nCardmarket: keine eindeutige Zuordnung oder kein frischer Datensatz.')
+    text += ("\n" + cm_values_text(cm) +
+             f"\n{datetime.fromtimestamp(cm['at'],timezone.utc):%d.%m.%Y} · ID {cm['product_id']} · [Quelle]({cm['source_url']})"
+             if cm else '\nCardmarket: keine eindeutige Zuordnung oder kein frischer Datensatz.')
     text += '\n'+result['explanation']
+    if result['investment_scenario']:
+        text += '\n' + scenario_text(result['investment_scenario'])
     return text
 
 

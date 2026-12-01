@@ -23,7 +23,7 @@ def snapshot(mappings, now=NOW):
     catalog = dict(version=1, createdAt=stamp, products=[dict(idProduct=m['product_id'],
                    name=m['catalog_name'], idCategory=m['category_id']) for m in mappings])
     guide = dict(version=1, createdAt=stamp, priceGuides=[dict(idProduct=m['product_id'],
-                 idCategory=m['category_id'], trend=69.99, low=0.99, avg1=None) for m in mappings])
+                 idCategory=m['category_id'], trend=69.99, low=60.00, avg1=None, avg7=69.99, avg30=71.00) for m in mappings])
     return catalog, guide
 
 
@@ -128,13 +128,13 @@ class CardmarketPrices(unittest.TestCase):
         row = self.o | {'price': '29.99', 'shipping_cost': '0'}
         pid = str(self.mapping['product_id'])
         self.state['cardmarket_daily']['6']['products'][pid]['trend'] = '34.99'
-        self.assertEqual(pc.assess(row, self.cfg, self.state, NOW)['code'], 'cm_thin')
+        self.assertEqual(pc.assess(row, self.cfg, self.state, NOW)['code'], 'investment_thin')
 
     def test_only_substantial_cm_gap_and_known_shipping_allows_green(self):
         row = self.o | {'price': '29.99', 'shipping_cost': '0'}
         self.assertEqual(pc.assess(row, self.cfg, self.state, NOW)['code'], 'retail_deal')
         row['shipping_cost'] = '35'
-        self.assertEqual(pc.assess(row, self.cfg, self.state, NOW)['code'], 'cm_thin')
+        self.assertEqual(pc.assess(row, self.cfg, self.state, NOW)['code'], 'investment_thin')
 
     def test_live_exact_peer_cheaper_vetoes_positive_label(self):
         row = self.o | {'price': '29.99', 'shipping_cost': '0', 'comparison_key': 'same-sku',
@@ -153,6 +153,59 @@ class CardmarketPrices(unittest.TestCase):
         row = self.o | {'price': '29.99', 'shipping_cost': '0'}
         self.assertEqual(pc.assess(row, self.cfg, self.state, NOW)['code'], 'cm_unverified')
 
+    def test_low_warning_but_not_fabricated_live_listing(self):
+        row = self.o | {'price': '29.99', 'shipping_cost': '0'}
+        snapshot = self.state['cardmarket_daily']['6']['products'][str(self.mapping['product_id'])]
+        snapshot['low'] = '25.00'
+        verdict = pc.assess(row, self.cfg, self.state, NOW)
+        self.assertEqual(verdict['code'], 'cm_low_warning')
+        self.assertIn('kein bestätigtes gleichsprachiges Liveangebot', verdict['explanation'])
+        self.assertEqual(pc.purchase_alert_block(row, self.cfg, self.state, NOW), 'cm_low_warning')
+        self.assertIsNone(pc.purchase_alert_block(row | {'episode': 1}, self.cfg, self.state, NOW))
+
+    def test_low_outlier_and_missing_low_cannot_make_green(self):
+        row = self.o | {'price': '29.99', 'shipping_cost': '0'}
+        snapshot = self.state['cardmarket_daily']['6']['products'][str(self.mapping['product_id'])]
+        for low in ('0.99', None, 'NaN'):
+            snapshot['low'] = low
+            verdict = pc.assess(row, self.cfg, self.state, NOW)
+            self.assertEqual(verdict['code'], 'cm_low_unverified')
+            self.assertIsNone(pc.purchase_alert_block(row,self.cfg,self.state,NOW))
+        snapshot['low'] = '30.00'
+        self.assertEqual(pc.assess(row,self.cfg,self.state,NOW)['code'],'retail_deal')
+
+    def test_falling_sales_averages_and_fees_cancel_sealed_deal(self):
+        row = self.o | {'price': '29.99', 'shipping_cost': '5.00'}
+        snap = self.state['cardmarket_daily']['6']['products'][str(self.mapping['product_id'])]
+        snap.update(low='40', trend='70', avg1='35', avg7='40', avg30='80')
+        verdict = pc.assess(row,self.cfg,self.state,NOW)
+        self.assertEqual(verdict['code'],'investment_thin')
+        self.assertEqual(str(verdict['investment_scenario']['basis']), '35')
+        self.assertEqual(str(verdict['investment_scenario']['profit']), '-7.74')
+        self.assertEqual(pc.purchase_alert_block(row,self.cfg,self.state,NOW),'investment_thin')
+
+    def test_no_sales_history_means_no_sealed_green(self):
+        row = self.o | {'price': '29.99', 'shipping_cost': '0'}
+        snap = self.state['cardmarket_daily']['6']['products'][str(self.mapping['product_id'])]
+        snap.update(avg1=None,avg7=None,avg30=None)
+        self.assertEqual(pc.assess(row,self.cfg,self.state,NOW)['code'],'investment_history_open')
+
+    def test_opening_dragon_ball_has_no_investment_margin_requirement(self):
+        row = offer('Dragon Ball Fusion World FB04 Ultra Limit Display EN',price='79.99',packs=24)
+        row['shipping_cost']='0'
+        snap = self.state['cardmarket_daily']['13']['products']['790838']
+        snap.update(low='85',trend='85',avg1='80',avg7='80',avg30='80')
+        verdict=pc.assess(row,self.cfg,self.state,NOW)
+        self.assertEqual(verdict['code'],'retail_deal')
+        self.assertIsNone(verdict['investment_scenario'])
+        self.assertIsNone(pc.purchase_alert_block(row,self.cfg,self.state,NOW))
+
+    def test_asia_region_description_cannot_match_global(self):
+        row = offer('Dragon Ball Fusion World FB04 Ultra Limit Display EN',packs=24)
+        self.assertIsNotNone(pc.match_product(row,self.cfg,self.state))
+        row['description'] += ' Asia Region Legal'
+        self.assertIsNone(pc.match_product(row,self.cfg,self.state))
+
     def test_expired_or_future_market_data_is_not_used(self):
         for at in [NOW-48*3600-1,NOW+1]:
             self.state['cardmarket_daily']['6']['products'][str(self.mapping['product_id'])]['at']=at
@@ -166,11 +219,11 @@ class CardmarketPrices(unittest.TestCase):
         self.assertEqual(new['color'],0xE66100)
         self.assertNotIn('Super Deal',str(new))
         self.assertNotIn('Warum qualifiziert?',str(new))
-        self.assertIn('keine Sprach-/DE-Verkäuferfilter',str(new))
+        self.assertIn('keine sprach-/de-verkäuferfilter',str(new).lower())
         self.assertIn('kein eigener Herstellerbeleg',str(new))
         self.assertIn('Geprüft',str(new))
         self.assertEqual(old['embeds'][0]['title'],'BESTPREIS')
-        self.assertNotIn('0.99',str(new))  # unfiltered low never advertised as best offer
+        self.assertIn('LOW **60.00 €**',str(new))  # explicitly an unfiltered daily value
 
     def test_compact_feed_same_verdict(self):
         text=pc.compact(self.o,self.cfg,self.state,NOW)
@@ -205,7 +258,7 @@ class CardmarketPrices(unittest.TestCase):
             self.assertEqual(cm.join(catalog,guide,[self.mapping],NOW),{})
         catalog,guide=snapshot([self.mapping]);row=cm.join(catalog,guide,[self.mapping],NOW)[str(self.mapping['product_id'])]
         self.assertIsNone(row['avg1'])
-        self.assertIsNone(row['avg7'])
+        self.assertEqual(row['avg7'], '69.99')
 
     def client(self, failed_game=None):
         client=Client(delay=0)
@@ -266,20 +319,34 @@ class CardmarketDeliveryIntegration(unittest.TestCase):
         self.lane.cfg['drop_watch']['enabled']=False
         m=pc.match_product(self.lane.offer,self.lane.cfg)
         catalog,guide=snapshot([m])
+        guide['priceGuides'][0].update(trend=119.99, low=100.00)
         self.lane.state['cardmarket_daily']={'13':{'checked_day':'2026-10-25',
             'products':cm.join(catalog,guide,[m],NOW)}}
 
     def test_real_restock_and_duplicate_keep_comparison(self):
         report,sent=self.lane.run_fast(NOW)
         self.assertEqual(report['sent'],1)
-        self.assertIn('Kein Preisvorteil zum CM-Trend',sent[0]['embeds'][0]['title'])
-        self.assertIn('69.99',str(sent[0]))
+        self.assertIn('Versand offen',sent[0]['embeds'][0]['title'])
+        self.assertIn('119.99',str(sent[0]))
         self.assertIn('79,99',sent[0]['embeds'][0]['description'])  # live price beats search 69.99
         self.assertEqual(self.lane.run_fast(NOW+300)[1],[])
         self.lane.client.product['variants'][0]['available']=False
         self.assertEqual(self.lane.run_fast(NOW+600)[1],[])
         self.lane.client.product['variants'][0]['available']=True
         self.assertEqual(len(self.lane.run_fast(NOW+900)[1]),1)
+
+    def test_uncompetitive_offer_not_delivered_or_marked_sent(self):
+        snap = next(iter(self.lane.state['cardmarket_daily']['13']['products'].values()))
+        snap['trend']='69.99'
+        snap['low']='60.00'
+        report,sent=self.lane.run_fast(NOW)
+        self.assertEqual(sent,[])
+        self.assertGreater(report['skipped'].get('PRICE_GUARD_CM_ABOVE',0),0)
+        self.assertTrue(all('last_alert' not in row for row in self.lane.state['preorder_products'].values()))
+        snap['trend']='119.99'
+        snap['low']='100.00'
+        report,sent=self.lane.run_fast(NOW+300)
+        self.assertEqual(len(sent),1)
 
     def test_waitlist_preorder_and_market_change_is_not_new_alert(self):
         self.lane.client.product['title']+=' Preorder'

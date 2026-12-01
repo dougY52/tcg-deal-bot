@@ -40,7 +40,7 @@ class ResearchTests(unittest.TestCase):
                        products=[dict(idProduct=999, name=mapping['catalog_name'],
                                       idCategory=mapping['category_id'])])
         guide = dict(version=1, createdAt=catalog['createdAt'],
-                     priceGuides=[dict(idProduct=999, idCategory=1052, trend=200.00)])
+                     priceGuides=[dict(idProduct=999, idCategory=1052, trend=200.00, low=150.00, avg7=200.00)])
         self.state['cardmarket_daily'] = {'13': {'products':cm.join(catalog, guide, [mapping], now)}}
 
     def test_real_live_price_becomes_separate_retail_anchor_same_run(self):
@@ -170,7 +170,7 @@ class ResearchTests(unittest.TestCase):
         sent=[]
         result=d.run(self.cfg,self.state,NOW,lambda msg:sent.append(msg) or 'receipt')
         self.assertEqual(result['offers_sent'],1)
-        self.assertIn('Gute Angebote heute',sent[0]['embeds'][0]['title'])
+        self.assertIn('Geprüfte Preiskandidaten heute',sent[0]['embeds'][0]['title'])
         self.assertIn('benchmark.test',sent[0]['embeds'][0]['description'])
 
     def test_cardmarket_is_never_retail_evidence(self):

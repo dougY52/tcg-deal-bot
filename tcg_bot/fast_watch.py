@@ -354,10 +354,21 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     delivery_failed = bool(drops['errors'])
     def deliver(found, lane_audit):
         nonlocal delivery_failed
+        # Guard actual Discord delivery, not only the wording of its embed.
+        # A blocked deal is never recorded as sent; a later better price can alert.
+        from .price_comparison import purchase_alert_block
+        actionable = []
+        for deal in found:
+            blocked = purchase_alert_block(deal, cfg, state, now)
+            if blocked:
+                reason = 'PRICE_GUARD_' + blocked.upper()
+                report['skipped'][reason] = report['skipped'].get(reason, 0) + 1
+            else:
+                actionable.append(deal)
         limit = cfg.get('max_alerts_per_run') or 1000
         remaining = max(0, limit - len(report['alerts']))
-        report['pending_alerts'] += max(0, len(found) - remaining)
-        for deal in sorted(found, key=lambda o: (priority(o), -o['priority_score']))[:remaining]:
+        report['pending_alerts'] += max(0, len(actionable) - remaining)
+        for deal in sorted(actionable, key=lambda o: (priority(o), -o['priority_score']))[:remaining]:
             if delivery_failed:
                 break
             from .price_comparison import decorate
@@ -375,10 +386,11 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
                 lane_audit['sent'] += 1
                 if checkpoint:
                     checkpoint(state)
-    deliver(deals, audit)
-    # Daily download follows urgent alerts; cached data is used immediately.
+    # Refresh the daily comparison before the first price-qualified delivery;
+    # the refresh routine already caches downloads and backs off on errors.
     from .cardmarket import refresh
     report['cardmarket'] = refresh(cfg, state, client, now)
+    deliver(deals, audit)
     state['fast_last_run'] = now
     if checkpoint:
         checkpoint(state)
