@@ -71,7 +71,7 @@ def eligible(cfg, state, now, daily_only=True, near_retail_only=False):
                 continue  # Keep reference-less prices in chat, not as a Discord retail deal.
             if settings.get('require_good_retail', False):
                 from .price_comparison import assess
-                if assess(row, cfg, state, now)['code'] not in ('retail_deal', 'near_retail'):
+                if assess(row, cfg, state, now)['code'] != 'retail_deal':
                     continue
             record = state.get('preorder_products', {}).get(key, {})
             episode = record.get('episode', 0)
@@ -118,7 +118,7 @@ def message(rows, now, near_retail=False, repeat_daily=False):
                      f"{safe(row['seller'], 50)} · {row['language']} · **{money(row['price'])}** · {status}\n"
                      f"{costs}\n{row.get('daily_comparison') or row.get('daily_note', 'Preisvergleich offen; kein bestätigter UVP-Deal')}\n[Zum Angebot]({url})")
     return {'allowed_mentions': {'parse': []}, 'embeds': [{
-        'title': ('📋 Gute Angebote heute · ' if repeat_daily and near_retail else '📊 Neue geprüfte Angebote · ' if near_retail and any(r.get('daily_comparison') for r in rows) else '✅ Neue Angebote nahe Retail · ' if near_retail else '📋 Tägliche Preise · ') + local.strftime('%d.%m.%Y'),
+        'title': ('📋 Geprüfte Preiskandidaten heute · ' if repeat_daily and near_retail else '📊 Neue geprüfte Angebote · ' if near_retail and any(r.get('daily_comparison') for r in rows) else '✅ Neue Angebote nahe Retail · ' if near_retail else '📋 Tägliche Preise · ') + local.strftime('%d.%m.%Y'),
         'color': 0x3498DB,
         'description': '\n\n'.join(lines),
         'footer': {'text': 'Live geprüft ' + local.strftime('%H:%M') +
