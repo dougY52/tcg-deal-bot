@@ -17,6 +17,7 @@ class MarketPriceCoverage(unittest.TestCase):
         self.cfg['preorder_watch'].update(price_references=[], user_price_guides=[])
         self.cfg['price_comparison']['products'] = []
         self.cfg['price_comparison']['market_candidate_enabled'] = True
+        self.cfg['price_comparison']['retail_caps'] = []
         self.cfg['community_watch']['enabled'] = False
         self.cfg['drop_watch']['enabled'] = False
         self.configure('Dragon Ball Fusion World FB99 Future Dawn Display EN',
@@ -104,6 +105,10 @@ class MarketPriceCoverage(unittest.TestCase):
         self.configure('Pokémon Future Dawn Display DE','36 Booster',6000,6,
                        'Future Dawn Booster Box',53,'100','95','100','105')
         row = self.live_quote()
+        self.assertIsNone(pc.market_only_candidate(row,self.cfg,self.state,NOW))
+        self.cfg['price_comparison']['retail_caps']=[dict(id='fixture-normal',franchise='Pokémon',
+            language='DE',product_type='display',title_pattern='Future Dawn',packs=36,
+            price_eur='75',kind='observed_retail',verified_on='2026-10-01',url='https://example.test/normal',note='fixture')]
         result = pc.market_only_candidate(row,self.cfg,self.state,NOW)
         self.assertEqual(result['max_total_eur'],'80.90')
         self.assertEqual(result['max_shipping_eur'],'20.90')
@@ -144,6 +149,65 @@ class MarketPriceCoverage(unittest.TestCase):
         self.snapshot()['avg7']=None
         self.snapshot()['avg30']=None
         self.assertEqual(pc.purchase_alert_block(row,self.cfg,self.state,NOW),'market_candidate_not_confirmed')
+
+    def test_inflated_figure_collection_not_a_candidate_even_with_high_cm(self):
+        self.configure('Pokémon 30 Jahre Figuren-Kollektion Mewtu – Deutsch','5 Booster',5499,6,
+                       '30th Celebration Mewtwo Figure Collection',1015,'100','90','95','95')
+        self.cfg['price_comparison']['retail_caps']=[dict(id='figure',franchise='Pokémon',
+            language='DE',product_type='collection',title_pattern='30 Jahre.*Figuren-Kollektion.*Mewtu',
+            packs=5,price_eur='36.99',kind='observed_retail',verified_on='2026-10-01',
+            url='https://example.test/normal',note='fixture')]
+        row = self.live_quote()
+        self.assertEqual(pc.assess(row,self.cfg,self.state,NOW)['code'],'retail_cap_exceeded')
+        self.assertEqual(pc.purchase_alert_block(row,self.cfg,self.state,NOW),'retail_cap_exceeded')
+        self.assertIsNone(pc.market_only_candidate(row,self.cfg,self.state,NOW))
+        diagnostic={}
+        self.assertIsNone(preorders.price_check(row,[row],self.cfg,NOW,diagnostics=diagnostic,state=self.state))
+        self.assertEqual(diagnostic['reason'],'ABOVE_REVIEWED_RETAIL_CAP')
+        self.assertIn('+48.7 %', pc.normal_price_text(pc.normal_price_context(row,self.cfg,NOW),Decimal('54.99'),self.cfg))
+        report,sent=self.lane.run_fast(NOW)
+        self.assertEqual(sent,[])
+
+    def test_moderate_premium_still_possible_with_independent_market_evidence(self):
+        row=self.live_quote()
+        self.cfg['price_comparison']['retail_caps']=[dict(id='fixture',franchise='Dragon Ball',
+            language='EN',product_type='display',title_pattern='Future Dawn',packs=24,
+            price_eur='75',kind='observed_retail',verified_on='2026-10-01',
+            url='https://example.test/retail',note='fixture')]
+        candidate=pc.market_only_candidate(row,self.cfg,self.state,NOW)
+        self.assertIsNotNone(candidate)
+        self.assertEqual(pc.assess(row,self.cfg,self.state,NOW)['code'],'retail_premium')
+        self.assertIsNone(pc.purchase_alert_block(dict(row,pricing=candidate),self.cfg,self.state,NOW))
+        self.snapshot()['low']='70'
+        self.assertIsNone(pc.market_only_candidate(row,self.cfg,self.state,NOW))
+
+    def test_official_msrp_and_lower_retail_remain_separate(self):
+        row=self.live_quote()
+        self.cfg['preorder_watch']['price_references']=[dict(comparison_key=row['comparison_key'],
+            price_eur='100',kind='msrp',verified_on='2026-09-01',valid_until='2026-09-30',
+            note='fixture manufacturer source',evidence_url='https://example.test/msrp')]
+        self.cfg['price_comparison']['retail_caps']=[dict(id='retail',franchise='Dragon Ball',
+            language='EN',product_type='display',title_pattern='Future Dawn',packs=24,
+            price_eur='75',kind='observed_retail',verified_on='2026-10-01',
+            url='https://example.test/retail',note='fixture')]
+        ctx=pc.normal_price_context(row,self.cfg,NOW)
+        self.assertEqual(ctx['msrp']['price_eur'],'100')
+        self.assertEqual(ctx['normal']['price_eur'],'75')
+        self.assertIsNone(pc.retail_reference(row,self.cfg,NOW))
+        text=pc.normal_price_text(ctx,Decimal('80'),self.cfg)
+        self.assertIn('Hersteller-UVP: **100.00 €**',text)
+        self.assertIn('75.00 €',text)
+
+    def test_normal_price_policy_applies_to_one_piece_and_naruto_not_just_pokemon(self):
+        for family,title in [('One Piece','One Piece OP99 Future Dawn Display EN'),
+                             ('Naruto','Naruto Mythos Future Dawn First Edition Display EN')]:
+            row,error=preorders.identity(dict(self.lane.offer,title=title,description='24 Booster',price='90'),self.cfg)
+            self.assertIsNone(error)
+            self.cfg['preorder_watch']['price_references']=[dict(comparison_key=row['comparison_key'],
+                price_eur='60',kind='observed_retail',verified_on='2026-09-01',valid_until='2026-09-30',
+                note='fixture historical retailer',evidence_url='https://example.test/normal')]
+            self.assertTrue(pc.over_reviewed_price_cap(row,self.cfg,NOW))
+            self.assertEqual(pc.purchase_alert_block(row,self.cfg,self.state,NOW),'retail_cap_exceeded')
 
     def test_exact_date_suffix_is_logistics_not_another_sku(self):
         row = self.live_quote()
