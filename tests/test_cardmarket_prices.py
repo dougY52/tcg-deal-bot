@@ -40,13 +40,13 @@ class CardmarketPrices(unittest.TestCase):
 
     def test_over_retail_under_resale_is_not_deal(self):
         result = pc.assess(self.o, self.cfg, self.state, NOW)
-        self.assertEqual(result['code'], 'resale_only')
+        self.assertEqual(result['code'], 'retail_cap_exceeded')
         self.assertEqual(result['retail']['price_eur'], '29.99')
         self.assertEqual(result['cardmarket']['trend'], '69.99')
         self.assertNotIn('Bestpreis', result['label'])
 
     def test_retail_and_five_percent_threshold(self):
-        for price, code in [('29.99','shipping_unverified'),('30.99','near_retail'),('70','above_retail')]:
+        for price, code in [('29.99','shipping_unverified'),('30.99','retail_premium_open'),('70','retail_cap_exceeded')]:
             with self.subTest(price=price):
                 self.assertEqual(pc.assess(self.o|{'price':price},self.cfg,self.state,NOW)['code'],code)
 
@@ -55,13 +55,16 @@ class CardmarketPrices(unittest.TestCase):
         for price, code in [('5','resale_unverified'),('90','cm_above')]:
             self.assertEqual(pc.assess(self.o|{'price':price},self.cfg,self.state,NOW)['code'],code)
 
-    def test_expired_retail_becomes_unknown(self):
+    def test_expired_retail_remains_historical_orientation_not_current_anchor(self):
         self.mapping['retail']['valid_until'] = '2026-10-24'
-        self.assertEqual(pc.assess(self.o,self.cfg,self.state,NOW)['code'],'resale_unverified')
+        result=pc.assess(self.o,self.cfg,self.state,NOW)
+        self.assertIsNone(result['retail'])
+        self.assertEqual(result['normal_price_context']['normal']['price_eur'],'29.99')
+        self.assertEqual(result['code'],'retail_cap_exceeded')
 
     def test_inflated_cm_does_not_change_retail(self):
         self.state['cardmarket_daily']['6']['products'][str(self.mapping['product_id'])]['trend']='9999'
-        self.assertEqual(pc.assess(self.o,self.cfg,self.state,NOW)['code'],'resale_only')
+        self.assertEqual(pc.assess(self.o,self.cfg,self.state,NOW)['code'],'retail_cap_exceeded')
         self.assertEqual(pc.retail_reference(self.o,self.cfg,NOW)['price_eur'],'29.99')
 
     def test_exact_pack_count_and_language(self):
@@ -99,7 +102,7 @@ class CardmarketPrices(unittest.TestCase):
                 self.assertIsNone(pc.match_product(row|changes,self.cfg))
         result = pc.assess(row|{'price':'99.99'}, self.cfg, self.state, NOW)
         self.assertEqual(result['retail']['price_eur'], '85.00')
-        self.assertEqual(result['code'], 'above_retail')
+        self.assertEqual(result['code'], 'retail_cap_exceeded')
 
     def test_near_retail_threshold_rounds_to_currency_cent(self):
         row = offer('Dragon Ball Fusion World FB04 Ultra Limit Display EN', price='83.99', packs=24)
@@ -215,8 +218,8 @@ class CardmarketPrices(unittest.TestCase):
         old={'embeds':[{'title':'BESTPREIS','color':0x26A269,'description':'Live geprüft\n💡 Super Deal',
                        'fields':[{'name':'Warum qualifiziert?','value':'günstig'},{'name':'Händler','value':'Geprüft'}]}]}
         new=pc.decorate(old,self.o,self.cfg,self.state,NOW)['embeds'][0]
-        self.assertIn('kein Retail-Deal',new['title'])
-        self.assertEqual(new['color'],0xE66100)
+        self.assertIn('Hoher Retail-Aufschlag',new['title'])
+        self.assertEqual(new['color'],0xC01C28)
         self.assertNotIn('Super Deal',str(new))
         self.assertNotIn('Warum qualifiziert?',str(new))
         self.assertIn('keine sprach-/de-verkäuferfilter',str(new).lower())
@@ -227,7 +230,7 @@ class CardmarketPrices(unittest.TestCase):
 
     def test_compact_feed_same_verdict(self):
         text=pc.compact(self.o,self.cfg,self.state,NOW)
-        for expected in ['kein Retail-Deal','29.99','69.99','kein Liveangebot','UVP laut Händler']:
+        for expected in ['Hoher Retail-Aufschlag','29.99','69.99','kein Liveangebot','UVP laut Händler','+100.0 %']:
             self.assertIn(expected,text)
 
     def test_disabled_preserves_legacy_message(self):

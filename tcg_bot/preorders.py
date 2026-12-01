@@ -325,6 +325,17 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
     price = Decimal(o['price'])
     if not price.is_finite() or price <= 0 or o['currency'] != 'EUR' or price > Decimal(str(settings.get('max_price_eur', 200))):
         return None
+    from .price_comparison import normal_price_context, reviewed_price_limit, reviewed_price_cap
+    policy = cfg.get('price_comparison',{}).get('normal_price_context_enabled',False)
+    orientation = normal_price_context(o,cfg,now) if policy else {}
+    normal = orientation.get('normal')
+    if diagnostics is not None and policy:
+        diagnostics['normal_price'] = ('manufacturer_msrp' if orientation.get('msrp') else
+                                      'documented_retail' if normal else 'reference_open')
+    if normal and price > reviewed_price_limit(normal,cfg):
+        if diagnostics is not None:
+            diagnostics['reason'] = 'ABOVE_REVIEWED_RETAIL_CAP'
+        return None
     today = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
     anchors = []
     for ref in cfg.get('references', []):
@@ -352,6 +363,11 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
     reviewed = retail_reference(o, cfg, now)
     if reviewed:
         anchors.append((Decimal(reviewed['price_eur']), 'msrp' if reviewed['kind']=='msrp' else 'observed_retail', 'Produktspezifisch belegter Retailpreis'))
+    cap = reviewed_price_cap(o,cfg,now) if policy else None
+    if cap and state is not None and (datetime.fromtimestamp(now,timezone.utc).date() -
+            date.fromisoformat(cap['verified_on'])).days <= 30:
+        anchors.append((Decimal(cap['price_eur']), 'normal_reference',
+                        'Dokumentierter Normalpreis; kein aktueller Bestandsbeleg'))
     near_pct = Decimal(str(settings.get('near_retail_tolerance_pct', 10)))
     if not Decimal('0') <= near_pct <= Decimal('15'):
         raise ValueError('near_retail_tolerance_pct must be 0..15')
@@ -359,6 +375,12 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
     retail_ceilings = [a * (Decimal('1.05') if k == 'msrp' else 1 + near_pct / 100)
                        for a, k, _ in anchors if k in ('msrp', 'observed_retail')]
     if retail_ceilings and price > min(retail_ceilings).quantize(Decimal('.01')):
+        # The regular price is an orientation, not a rigid UVP cutoff. Any
+        # premium beyond the legacy tolerance must pass the independent CM
+        # WATCH route, including the normal-price and investment guards.
+        if state is not None and cfg.get('price_comparison',{}).get('normal_price_context_enabled',False):
+            from .price_comparison import market_only_candidate
+            return market_only_candidate(o,cfg,state,now,diagnostics=diagnostics)
         return None
     for anchor, kind, note in sorted(anchors):
         ceiling = anchor * (Decimal('1.05') if kind == 'msrp' else
@@ -368,7 +390,7 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
             near_note = (f' (bis {near_pct}% über belegtem Händler-Retailpreis; keine UVP)'
                          if kind == 'observed_retail' and price > anchor else '')
             return {'baseline': str(anchor), 'why': note + f': {anchor:.2f} €.' + near_note,
-                    'strong': price <= anchor * Decimal('.9')}
+                    'strong': price <= anchor * Decimal('.9'), 'basis_kind':kind}
     if diagnostics is not None and not anchors:
         diagnostics['reason'] = 'MISSING_PRICE_REFERENCE'
     # Use at most one live price per independently configured retailer group.
@@ -388,10 +410,10 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
         if price <= anchor and price <= cheapest * Decimal('1.05') and (not ceilings or price <= min(ceilings)):
             return {'baseline': str(anchor),
                     'why': f'Nahe dem günstigsten von {len(groups)} frisch geprüften Händlern (ab {cheapest:.2f} €); keine Hersteller-UVP.',
-                    'strong': price <= anchor * Decimal('.9')}
+                    'strong': price <= anchor * Decimal('.9'), 'basis_kind':'live_peer_comparison'}
     # Exact, fresh CM market data is a separate fallback, not an MSRP. Never
     # bypass a real retail ceiling, and never use this path for stale quotes.
-    if not anchors and state is not None:
+    if state is not None and (not anchors or (policy and normal)):
         from .price_comparison import market_only_candidate
         return market_only_candidate(o, cfg, state, now, diagnostics=diagnostics)
     return None
@@ -573,11 +595,14 @@ def scan(offers, cfg, state, client, now):
             client.deadline = original_deadline
     deals = []
     market_coverage = Counter()
+    normal_coverage = Counter()
     for o in valid:
         diagnostic = {}
         pricing = price_check(o, list(quotes.values()), cfg, now, table.values(), diagnostic, state=state)
         if diagnostic.get('market_reason'):
             market_coverage[diagnostic['market_reason']] += 1
+        if diagnostic.get('normal_price'):
+            normal_coverage[diagnostic['normal_price']] += 1
         if pricing and cfg.get('_fast_lane') and re.search(r'wachsendes chaos|optimale ordnung|ME[ -]?0[34]\b', o['title'], re.I) and o['franchise'] == 'Pokémon':
             if Decimal(o['price']) > Decimal(pricing['baseline']) * Decimal('.80'):
                 pricing = None
@@ -586,7 +611,7 @@ def scan(offers, cfg, state, client, now):
             continue
         record = table[o['product_key']]
         # Do not perpetually renew a historical anchor from its own derived verdict.
-        if (pricing.get('basis_kind') != 'cardmarket_candidate' and
+        if (pricing.get('basis_kind') in ('msrp','observed_retail','user_reference') and
                 not pricing['why'].startswith('Zuletzt qualifizierter')):
             record['retail_observation'] = {'at': now, 'price': o['price'], 'comparison_key': o['comparison_key']}
         sent = record.get('last_alert')
@@ -599,6 +624,7 @@ def scan(offers, cfg, state, client, now):
         deals.append(o)
     report['rejected'] = dict(rejected)
     report['market_coverage'] = dict(market_coverage)
+    report['normal_price_coverage'] = dict(normal_coverage)
     unique = {o['product_key']: o for o in deals}
     return ordinary, sorted(unique.values(), key=lambda o: (-o['priority_score'], Decimal(o['price']))), report
 

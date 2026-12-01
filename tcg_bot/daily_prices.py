@@ -73,7 +73,12 @@ def eligible(cfg, state, now, daily_only=True, near_retail_only=False):
                 from .price_comparison import assess
                 verdict = assess(row, cfg, state, now)['code']
                 if verdict != 'retail_deal' and not (
-                        verdict == 'cm_candidate' and pricing.get('basis_kind') == 'cardmarket_candidate'):
+                        verdict in ('cm_candidate','retail_premium') and
+                        pricing.get('basis_kind') == 'cardmarket_candidate'):
+                    continue
+            if cfg.get('price_comparison',{}).get('normal_price_context_enabled',False):
+                from .price_comparison import purchase_alert_block
+                if purchase_alert_block(dict(row,pricing=pricing),cfg,state,now):
                     continue
             record = state.get('preorder_products', {}).get(key, {})
             episode = record.get('episode', 0)

@@ -493,6 +493,13 @@ def summary(report):
         text += '## CM-Preisabdeckung ohne gültigen Retail-Beleg\n\n'
         text += '\n'.join(f'- {reason}: {count}' for reason, count in sorted(market_coverage.items())) + '\n\n'
         text += 'QUALIFIED = bedingter Preiskandidat; kein bestätigtes Live-CM-Angebot, keine UVP.\n\n'
+    normal_coverage = Counter()
+    for lane in ('preorder_watch','fresh_watch'):
+        normal_coverage.update(report.get(lane,{}).get('normal_price_coverage',{}))
+    if normal_coverage:
+        text += '## UVP / Normalpreis-Abdeckung (verifizierte Angebotsvarianten)\n\n'
+        text += '\n'.join(f'- {reason}: {count}' for reason,count in sorted(normal_coverage.items())) + '\n\n'
+        text += 'Hersteller-UVP, Händlerpreis und unbekannte Referenz werden getrennt gezählt.\n\n'
     if report.get('fast_watch'):
         fast = report['fast_watch']
         text += f"## Fast Watch\n\nBekannte Ziele: {fast.get('targets', 0)} · ausgewählt: {fast.get('selected', 0)} · live geprüft: {fast.get('checked', 0)}\n\n"
