@@ -46,13 +46,13 @@ class CardmarketPrices(unittest.TestCase):
         self.assertNotIn('Bestpreis', result['label'])
 
     def test_retail_and_five_percent_threshold(self):
-        for price, code in [('29.99','retail_deal'),('30.99','near_retail'),('70','above_retail')]:
+        for price, code in [('29.99','shipping_unverified'),('30.99','near_retail'),('70','above_retail')]:
             with self.subTest(price=price):
                 self.assertEqual(pc.assess(self.o|{'price':price},self.cfg,self.state,NOW)['code'],code)
 
     def test_missing_retail_never_promotes_market_price(self):
         self.mapping.pop('retail')
-        for price, code in [('5','resale_unverified'),('90','unknown')]:
+        for price, code in [('5','resale_unverified'),('90','cm_above')]:
             self.assertEqual(pc.assess(self.o|{'price':price},self.cfg,self.state,NOW)['code'],code)
 
     def test_expired_retail_becomes_unknown(self):
@@ -90,7 +90,7 @@ class CardmarketPrices(unittest.TestCase):
         row.update(description='', gtin='810059786523', price='85')
         result = pc.assess(row, self.cfg, self.state, NOW)
         self.assertIsNotNone(result['cardmarket'])
-        self.assertEqual(result['code'], 'retail_deal')
+        self.assertEqual(result['code'], 'cm_above')
         # The same barcode must never override a contradictory selected package.
         for changes in ({'gtin':'9999999999999'}, {'variant':'1 Booster'},
                         {'description':'12 Booster'}, {'packs':12},
@@ -103,8 +103,55 @@ class CardmarketPrices(unittest.TestCase):
 
     def test_near_retail_threshold_rounds_to_currency_cent(self):
         row = offer('Dragon Ball Fusion World FB04 Ultra Limit Display EN', price='83.99', packs=24)
-        self.assertEqual(pc.assess(row,self.cfg,self.state,NOW)['code'],'near_retail')
+        self.assertEqual(pc.assess(row,self.cfg,self.state,NOW)['code'],'cm_above')
         self.assertEqual(pc.assess(row|{'price':'84.00'},self.cfg,self.state,NOW)['code'],'above_retail')
+
+    def test_shipping_in_total_cancels_claimed_retail_bargain(self):
+        row = self.o | {'price': '29.99', 'shipping_cost': '45.00'}
+        verdict = pc.assess(row, self.cfg, self.state, NOW)
+        self.assertEqual(verdict['code'], 'cm_above')
+        self.assertIn('74.99', verdict['explanation'])
+        self.assertNotIn('Bestpreis', verdict['label'])
+
+    def test_current_cardmarket_cheaper_forbids_positive_rating(self):
+        row = self.o | {'price': '29.99', 'shipping_cost': '0'}
+        pid = str(self.mapping['product_id'])
+        self.state['cardmarket_daily']['6']['products'][pid]['trend'] = '25'
+        verdict = pc.assess(row, self.cfg, self.state, NOW)
+        self.assertEqual(verdict['code'], 'cm_above')
+        embed = pc.decorate({'embeds': [{'title': '🔥🔥 BESTPREIS', 'description': 'ok', 'fields': []}]},
+                            row, self.cfg, self.state, NOW)['embeds'][0]
+        self.assertNotIn('BESTPREIS', embed['title'])
+        self.assertEqual(embed['color'], 0xE66100)
+
+    def test_trend_near_shop_price_is_not_a_good_deal(self):
+        row = self.o | {'price': '29.99', 'shipping_cost': '0'}
+        pid = str(self.mapping['product_id'])
+        self.state['cardmarket_daily']['6']['products'][pid]['trend'] = '34.99'
+        self.assertEqual(pc.assess(row, self.cfg, self.state, NOW)['code'], 'cm_thin')
+
+    def test_only_substantial_cm_gap_and_known_shipping_allows_green(self):
+        row = self.o | {'price': '29.99', 'shipping_cost': '0'}
+        self.assertEqual(pc.assess(row, self.cfg, self.state, NOW)['code'], 'retail_deal')
+        row['shipping_cost'] = '35'
+        self.assertEqual(pc.assess(row, self.cfg, self.state, NOW)['code'], 'cm_thin')
+
+    def test_live_exact_peer_cheaper_vetoes_positive_label(self):
+        row = self.o | {'price': '29.99', 'shipping_cost': '0', 'comparison_key': 'same-sku',
+                        'shop': 'our-shop', 'seller': 'Seller One'}
+        self.state['preorder_quotes'] = {'peer': {
+            'comparison_key': 'same-sku', 'shop': 'another-shop', 'seller': 'Seller Two',
+            'currency': 'EUR', 'price': '24.99', 'shipping_cost': '0',
+            'validated_at': NOW, 'live_validated': True,
+            'add_to_cart_available': True, 'availability_status': 'in_stock'}}
+        self.assertEqual(pc.assess(row, self.cfg, self.state, NOW)['code'], 'peer_cheaper')
+        self.state['preorder_quotes']['peer']['comparison_key'] = 'different-art'
+        self.assertEqual(pc.assess(row, self.cfg, self.state, NOW)['code'], 'retail_deal')
+
+    def test_cm_unavailable_never_green(self):
+        self.state['cardmarket_daily'] = {}
+        row = self.o | {'price': '29.99', 'shipping_cost': '0'}
+        self.assertEqual(pc.assess(row, self.cfg, self.state, NOW)['code'], 'cm_unverified')
 
     def test_expired_or_future_market_data_is_not_used(self):
         for at in [NOW-48*3600-1,NOW+1]:
@@ -225,7 +272,7 @@ class CardmarketDeliveryIntegration(unittest.TestCase):
     def test_real_restock_and_duplicate_keep_comparison(self):
         report,sent=self.lane.run_fast(NOW)
         self.assertEqual(report['sent'],1)
-        self.assertIn('Guter Retailpreis',sent[0]['embeds'][0]['title'])
+        self.assertIn('Kein Preisvorteil zum CM-Trend',sent[0]['embeds'][0]['title'])
         self.assertIn('69.99',str(sent[0]))
         self.assertIn('79,99',sent[0]['embeds'][0]['description'])  # live price beats search 69.99
         self.assertEqual(self.lane.run_fast(NOW+300)[1],[])

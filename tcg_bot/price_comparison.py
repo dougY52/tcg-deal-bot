@@ -129,8 +129,88 @@ def assess(o, cfg, state, now):
         code = 'resale_unverified' if under_cm else 'unknown'
         label = '🟠 Unter CM-Trend – Retail ungeprüft' if under_cm else '⚪ Retail ungeprüft – kein bestätigter Deal'
         explanation = 'Kein gültiger produktspezifischer Retail-/UVP-Beleg vorhanden. Händlervergleich oder Cardmarket-Trend allein bestätigen keinen guten Retail-Deal.'
+    # A reviewed retail reference is NOT proof that this is today's best deal.
+    # Cardmarket's public daily guide is an unfiltered trend, not a live,
+    # language-specific or shipping-inclusive listing. Use it as a conservative
+    # warning/green-light veto, never as proof of a buyable cheaper offer.
+    landed = price
+    shipping = o.get('shipping_cost')
+    shipping_verified = False
+    if shipping is not None:
+        try:
+            shipping_value = Decimal(str(shipping))
+            if shipping_value.is_finite() and shipping_value >= 0:
+                landed += shipping_value
+                shipping_verified = True
+        except (ValueError, ArithmeticError):
+            pass
+    if cm:
+        trend = Decimal(cm['trend'])
+        advantage = trend - landed
+        # A few euros under an unfiltered trend is not a real resale margin.
+        minimum = max(Decimal('8'), trend * Decimal('0.10'))
+        compared = 'Gesamtpreis inkl. bekanntem Versand' if shipping_verified else 'Artikelpreis ohne ungeklärten Versand'
+        if landed >= trend:
+            if code != 'above_retail':
+                code, label = 'cm_above', '🟠 Kein Preisvorteil zum CM-Trend'
+            explanation += f' {compared} {landed:.2f} € liegt nicht unter dem CM-Trend von {trend:.2f} €. Keine Bestpreis-Behauptung.'
+        elif not shipping_verified and code == 'retail_deal':
+            code, label = 'shipping_unverified', '⚪ Versand offen – kein bestätigter Bestpreis'
+            explanation += (' Der Cardmarket-Abstand wurde nur anhand des Artikelpreises geprüft. '
+                            'Ohne belegte Versandkosten gibt es keine grüne Deal-Bewertung.')
+        elif advantage < minimum:
+            if code in ('retail_deal', 'near_retail', 'unknown', 'resale_unverified'):
+                code, label = 'cm_thin', '🟡 CM-Abstand zu klein – kein Schnäppchen'
+            explanation += f' {compared} {landed:.2f} € ist nur {advantage:.2f} € unter CM-Trend {trend:.2f} €; Sicherheitsabstand mindestens {minimum:.2f} €.'
+        elif code == 'retail_deal':
+            label = '🟢 Retailpreis mit ausreichendem CM-Trendabstand'
+            explanation += f' {compared} {landed:.2f} € liegt {advantage:.2f} € unter dem CM-Trend; keine bestätigte Live-Bestpreisgarantie.'
+    elif code in ('retail_deal', 'near_retail'):
+        code, label = 'cm_unverified', '⚪ CM-Vergleich offen – kein bestätigter Bestpreis'
+        explanation += ' Ein aktueller, exakt zugeordneter Cardmarket-Datensatz fehlt. Daher keine grüne Deal-Bewertung.'
+    # Only current, validated exact-SKU peer quotes may veto a best-price label.
+    # Do not silently pool variants, languages, editions or older cached listings.
+    competitor = None
+    own_key = o.get('comparison_key')
+    if own_key:
+        for peer in state.get('preorder_quotes', {}).values():
+            if (peer.get('comparison_key') != own_key or peer.get('currency') != 'EUR' or
+                    peer.get('validated_at') != now or peer.get('live_validated') is not True or
+                    peer.get('add_to_cart_available') is not True or
+                    peer.get('availability_status') not in ('in_stock', 'preorder') or
+                    (peer.get('shop'), peer.get('seller')) == (o.get('shop'), o.get('seller'))):
+                continue
+            try:
+                peer_price = Decimal(str(peer['price']))
+                if not peer_price.is_finite() or peer_price <= 0:
+                    continue
+            except (ArithmeticError, ValueError, KeyError):
+                continue
+            # A lower item price is a warning, not proof of a lower delivered price.
+            # When both shipping amounts are known, compare the actual totals.
+            peer_shipping = peer.get('shipping_cost')
+            if peer_shipping is not None and shipping_verified:
+                try:
+                    postage = Decimal(str(peer_shipping))
+                    if postage.is_finite() and postage >= 0:
+                        peer_price += postage
+                        comparable = landed
+                    else:
+                        comparable = price
+                except (ArithmeticError, ValueError):
+                    comparable = price
+            else:
+                comparable = price
+            if peer_price < comparable and (competitor is None or peer_price < competitor):
+                competitor = peer_price
+    if competitor is not None:
+        if code in ('retail_deal', 'near_retail', 'cm_thin', 'shipping_unverified', 'cm_unverified'):
+            code, label = 'peer_cheaper', '🟠 Anderer Live-Händler günstiger – kein Bestpreis'
+        explanation += (f' Eine frisch bestätigte exakt zugeordnete Händler-Variante ist schon ab '
+                        f'{competitor:.2f} € zu haben; Versand bei beiden Angeboten separat beachten.')
     return {'code':code,'label':label,'explanation':explanation,'retail':retail,'cardmarket':cm,
-            'mapping':mapping,'under_cardmarket_trend':under_cm}
+            'mapping':mapping,'under_cardmarket_trend':under_cm,
+            'shipping_verified':shipping_verified, 'lower_peer_price':str(competitor) if competitor is not None else None}
 
 
 def decorate(message, o, cfg, state, now):
@@ -141,7 +221,9 @@ def decorate(message, o, cfg, state, now):
     e = msg['embeds'][0]
     event = ('FILIALBESTAND' if o.get('channel')=='pickup' else 'PREORDER' if o.get('preorder_status') or o.get('preorder') else 'RESTOCK' if o.get('episode',0)>0 else 'ANGEBOT')
     e['title'] = (result['label']+' · '+event+' · '+o['title'])[:250]
-    e['color'] = {'retail_deal':0x26A269,'near_retail':0xE5A50A,'resale_only':0xE66100,'above_retail':0xC01C28,'resale_unverified':0xE66100,'unknown':0x777777}[result['code']]
+    e['color'] = {'retail_deal':0x26A269,'near_retail':0xE5A50A,'resale_only':0xE66100,'above_retail':0xC01C28,'resale_unverified':0xE66100,'unknown':0x777777,
+                 'cm_above':0xE66100,'cm_thin':0xE5A50A,'cm_unverified':0x777777,
+                 'shipping_unverified':0x777777,'peer_cheaper':0xE66100}[result['code']]
     # Replace old market-median-based praise instead of displaying contradictions.
     e['description'] = re.sub(r'\n?💡[^\n]*','',e.get('description',''))
     removed = {'Einordnung','Vergleichsbasis','Preisquellen und Zeitpunkt','Hersteller-UVP','Geprüfter Normalpreis (keine UVP)','Aktueller Marktvergleich (Normalpreis/UVP unbekannt)','Preisbewertung','Warum qualifiziert?'}

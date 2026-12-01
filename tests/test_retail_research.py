@@ -25,6 +25,24 @@ class ResearchTests(unittest.TestCase):
                            key='benchmark:123',url='https://benchmark.test/products/fb11?variant=123')
         self.state['fast_targets'] = {'source':{'offer':self.source}}
 
+    def comparable_cm(self, now):
+        """Synthetic exact-SKU price guide plus confirmed shipping for delivery tests."""
+        from datetime import datetime, timezone
+        from tcg_bot import cardmarket as cm
+        mapping = dict(game_id=13, product_id=999, category_id=1052,
+                       catalog_name='Brightness of Hope Booster Box', pattern=r'FB11',
+                       set_code='FB11', product_type='display', packs=24,
+                       language='EN', pokemon_center=False)
+        self.cfg['price_comparison']['products'] = [mapping]
+        self.target['packs'] = 24
+        self.target['shipping_cost'] = '0'
+        catalog = dict(version=1, createdAt=datetime.fromtimestamp(now, timezone.utc).isoformat(),
+                       products=[dict(idProduct=999, name=mapping['catalog_name'],
+                                      idCategory=mapping['category_id'])])
+        guide = dict(version=1, createdAt=catalog['createdAt'],
+                     priceGuides=[dict(idProduct=999, idCategory=1052, trend=200.00)])
+        self.state['cardmarket_daily'] = {'13': {'products':cm.join(catalog, guide, [mapping], now)}}
+
     def test_real_live_price_becomes_separate_retail_anchor_same_run(self):
         self.source['price']='1.00'  # Stale discovery price never becomes evidence.
         result = r.run(self.cfg,self.state,self.client,NOW)
@@ -34,7 +52,7 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(ref['source_shop'],'benchmark')
         self.assertEqual(ref['kind'],'observed_retail')
         self.assertIn('keine Hersteller-UVP',ref['note'])
-        self.assertEqual(assess(self.target,self.cfg,self.state,NOW)['code'],'retail_deal')
+        self.assertEqual(assess(self.target,self.cfg,self.state,NOW)['code'],'cm_unverified')
         self.assertIsNone(retail_reference(self.target,self.cfg,NOW+86400))
 
     def test_current_quotes_reused_without_duplicate_network_requests(self):
@@ -148,6 +166,7 @@ class ResearchTests(unittest.TestCase):
                                         repeat_daily=True,require_good_retail=True)
         self.assertEqual(d.run(self.cfg,self.state,NOW)['eligible'],0)
         r.run(self.cfg,self.state,self.client,NOW)
+        self.comparable_cm(NOW)
         sent=[]
         result=d.run(self.cfg,self.state,NOW,lambda msg:sent.append(msg) or 'receipt')
         self.assertEqual(result['offers_sent'],1)
@@ -164,6 +183,7 @@ class ResearchTests(unittest.TestCase):
         now=datetime(2026,10,27,23,58,tzinfo=d.BERLIN).timestamp()
         self.target['validated_at']=now
         r.run(self.cfg,self.state,self.client,now)
+        self.comparable_cm(now)
         self.cfg['daily_prices'].update(enabled=True,discord_enabled=True,discord_near_retail_only=True,
                                         repeat_daily=True,require_good_retail=True)
         def fail(_):raise RuntimeError('simulated Discord error')
@@ -212,6 +232,7 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(result['reused'],1)
         ref=retail_reference(self.target,self.cfg,NOW)
         self.assertIs(ref['source_available'],False)
+        self.comparable_cm(NOW)
         self.cfg['daily_prices'].update(enabled=True,discord_enabled=True,discord_near_retail_only=True,
                                         repeat_daily=True,require_good_retail=True)
         sent=[]
