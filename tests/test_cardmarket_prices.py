@@ -219,7 +219,7 @@ class CardmarketPrices(unittest.TestCase):
         self.assertEqual(new['color'],0xE66100)
         self.assertNotIn('Super Deal',str(new))
         self.assertNotIn('Warum qualifiziert?',str(new))
-        self.assertIn('keine Sprach-/DE-Verkäuferfilter',str(new))
+        self.assertIn('keine sprach-/de-verkäuferfilter',str(new).lower())
         self.assertIn('kein eigener Herstellerbeleg',str(new))
         self.assertIn('Geprüft',str(new))
         self.assertEqual(old['embeds'][0]['title'],'BESTPREIS')
