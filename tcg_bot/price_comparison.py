@@ -193,7 +193,7 @@ def cm_values_text(cm):
             " Marktstatistiken, keine einzelnen sprachspezifischen Verkaufsbelege.")
 
 
-def reviewed_price_cap(o, cfg):
+def reviewed_price_cap(o, cfg, now=None):
     """Reviewed product-specific normal-price orientation; independent of stock.
 
     A restricted/sold-out normal retail price is still evidence of the user's
@@ -214,20 +214,89 @@ def reviewed_price_cap(o, cfg):
     kind = product_kind(title)
     matches = [r for r in settings.get('retail_caps', [])
                if r['franchise'] == family and r['language'] == lang and
-               r['product_type'] == kind and re.search(r['title_pattern'], title, re.I)]
+               r['product_type'] == kind and re.search(r['title_pattern'], title, re.I)
+               and (now is None or r['verified_on'] <= datetime.fromtimestamp(now, timezone.utc).date().isoformat())]
     return min(matches, key=lambda r: Decimal(r['price_eur'])) if matches else None
 
 
-def reviewed_price_limit(cap):
-    # A deliberately modest allowance, not a second MSRP. All premiums must
-    # still pass market, shipping, seller and investment filters.
-    return (Decimal(cap['price_eur']) * (1 + Decimal(str(cap.get('max_premium_pct', 15))) / 100)).quantize(Decimal('.01'))
+def normal_price_context(o, cfg, now, mapping=None, retail=None):
+    """Keep actual manufacturer MSRP and documented retail history separate.
+
+    An expired exact-SKU price remains a dated orientation, never current stock
+    or a current retail anchor. A speculative CM value is never a normal price.
+    """
+    if not cfg.get('price_comparison', {}).get('enabled'):
+        return {'normal': None, 'msrp': None, 'retailer_msrp': None}
+    today = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
+    refs = []
+    def add(ref, price_key='price_eur', url_key='url'):
+        if not ref or ref.get('kind') not in ('msrp','observed_retail','retailer_msrp'):
+            return
+        price = money_value(ref.get(price_key))
+        if not price or not ref.get('verified_on') or ref['verified_on'] > today:
+            return
+        url = ref.get(url_key)
+        if not isinstance(url,str) or not url.startswith('https://'):
+            return
+        refs.append(dict(ref, price_eur=str(price), url=url))
+    cap = reviewed_price_cap(o, cfg, now)
+    if cap:
+        add(dict(cap, kind=cap.get('kind','observed_retail')))
+    mapping = mapping or match_product(o,cfg)
+    if mapping and mapping.get('retail'):
+        add(mapping['retail'])
+    from .preorders import reference_matches
+    for ref in cfg.get('references', []):
+        if reference_matches(o,ref) and region_edition(o) == 'standard':
+            add(dict(ref,url=ref['evidence'][0]['url']), 'retail_eur')
+    for ref in cfg.get('preorder_watch', {}).get('price_references', []):
+        if o.get('comparison_key') and ref['comparison_key'] == o['comparison_key']:
+            add(ref, url_key='evidence_url')
+    for ref in cfg.get('market', {}).get('price_references', []):
+        if o.get('identity') and ref['identity'] == o['identity']:
+            add(ref, url_key='evidence_url')
+    add(retail if retail is not None else retail_reference(o,cfg,now,mapping))
+    normal = min(refs,key=lambda r:Decimal(r['price_eur'])) if refs else None
+    official = [r for r in refs if r['kind']=='msrp']
+    claimed = [r for r in refs if r['kind']=='retailer_msrp']
+    return {'normal': normal,
+            'msrp': min(official,key=lambda r:Decimal(r['price_eur'])) if official else None,
+            'retailer_msrp': min(claimed,key=lambda r:Decimal(r['price_eur'])) if claimed else None}
 
 
-def over_reviewed_price_cap(o, cfg):
-    cap = reviewed_price_cap(o, cfg)
+def reviewed_price_limit(ref, cfg):
+    # Alert threshold, not a universal buying rule. May be overridden by a
+    # documented product-specific orientation, never by a CM markup.
+    premium = Decimal(str(ref.get('max_premium_pct',
+        cfg.get('price_comparison',{}).get('normal_price_premium_pct',15))))
+    return (Decimal(ref['price_eur']) * (1 + premium/100)).quantize(Decimal('.01'))
+
+
+def over_reviewed_price_cap(o, cfg, now, mapping=None, retail=None):
+    if not cfg.get('price_comparison',{}).get('normal_price_context_enabled',False):
+        return False
+    normal = normal_price_context(o,cfg,now,mapping,retail)['normal']
     price = money_value(o.get('price'))
-    return bool(cap and price is not None and price > reviewed_price_limit(cap))
+    return bool(normal and price is not None and price > reviewed_price_limit(normal,cfg))
+
+
+def normal_price_text(context, price, cfg):
+    normal, msrp, claimed = context['normal'], context['msrp'], context['retailer_msrp']
+    def line(ref, name):
+        base = Decimal(ref['price_eur'])
+        delta = (price/base-1)*100
+        return (f"{name}: **{base:.2f} €** · Artikelpreis {price-base:+.2f} € ({delta:+.1f} %) "
+                f"· Stand {ref['verified_on']} · [Beleg]({ref['url']})")
+    parts = [line(msrp,'Hersteller-UVP') if msrp else 'Hersteller-UVP (EUR): nicht verifiziert.']
+    if claimed and not msrp:
+        parts.append(line(claimed,'UVP laut Händler (kein Herstellerbeleg)'))
+    if normal and (not msrp or normal['kind']!='msrp'):
+        parts.append(line(normal,'Dokumentierter Normal-/Händlerpreis' if normal['kind']!='retailer_msrp' else 'Händler-UVP als Preisorientierung'))
+    if normal:
+        parts.append(f"Prüfgrenze für den Artikelpreis: {reviewed_price_limit(normal,cfg):.2f} € (kein Kaufversprechen). Historische/limitierte Preise sind kein aktueller Bestandsbeleg.")
+    else:
+        parts.append('Regulärer Preis: offen; CM-Trend ersetzt keine UVP.')
+    return '\n'.join(parts)
 
 
 def market_only_candidate(o, cfg, state, now, mapping=None, cm=None, diagnostics=None):
@@ -293,15 +362,13 @@ def market_only_candidate(o, cfg, state, now, mapping=None, cm=None, diagnostics
     # advertised as a valid MSRP. An expired cheap price cannot cause a positive
     # market verdict for a much more expensive listing.
     historic = historical_ceiling(o, cfg)
-    cap = reviewed_price_cap(o, cfg)
-    if cap and price > reviewed_price_limit(cap):
-        return reject('ABOVE_REVIEWED_RETAIL_CAP')
-    # A high speculative CM guide alone must not qualify an ordinary sealed
-    # investment. Require independently documented normal retail or an explicit
-    # reviewed product target; never infer that target from reseller statistics.
-    if family in INVESTMENT_GAMES and cap is None and historic is None:
-        return reject('NO_INDEPENDENT_RETAIL_BENCHMARK')
-    if historic is not None and price > historic * Decimal('1.15'):
+    normal = normal_price_context(o,cfg,now,mapping)['normal']
+    if cfg.get('price_comparison',{}).get('normal_price_context_enabled',False):
+        if normal and price > reviewed_price_limit(normal,cfg):
+            return reject('ABOVE_REVIEWED_RETAIL_CAP')
+        if family in INVESTMENT_GAMES and normal is None:
+            return reject('NO_INDEPENDENT_RETAIL_BENCHMARK')
+    elif historic is not None and price > historic * Decimal('1.10'):
         return reject('ABOVE_HISTORICAL_RETAIL')
     for guide in cfg.get('preorder_watch', {}).get('user_price_guides', []):
         if (guide.get('franchise') == family and guide.get('set_code') == o.get('set_code') and
@@ -330,7 +397,8 @@ def market_only_candidate(o, cfg, state, now, mapping=None, cm=None, diagnostics
         shipping_note = f'Gesamtpreis {price + actual:.2f} €; Modellgrenze {maximum:.2f} €.'
     if diagnostics is not None:
         diagnostics['market_reason'] = 'QUALIFIED'
-    return {'baseline': str(basis), 'why': f'CM-Preiskandidat (keine Retail-/UVP-Referenz): '
+    basis_note = 'mit datierter Normalpreis-Orientierung' if normal else 'keine Retail-/UVP-Referenz'
+    return {'baseline': str(basis), 'why': f'CM-Preiskandidat ({basis_note}): '
             f'konservative Marktgrenze {maximum:.2f} € inkl. Einkaufversand. {shipping_note} '
             'Sprachübergreifende Tagesdaten; kein bestätigtes Liveangebot und kein BUY.',
             'strong': False, 'basis_kind': 'cardmarket_candidate', 'max_total_eur': str(maximum),
@@ -346,14 +414,17 @@ def purchase_alert_block(o, cfg, state, now):
     """
     if not cfg.get('price_comparison', {}).get('enabled'):
         return None
-    if over_reviewed_price_cap(o, cfg):
+    if over_reviewed_price_cap(o, cfg, now):
         return 'retail_cap_exceeded'
     result = assess(o, cfg, state, now)
     code = result['code']
     if o.get('pricing', {}).get('basis_kind') == 'cardmarket_candidate' and code not in ('cm_candidate', 'retail_deal', 'retail_premium'):
         return 'market_candidate_not_confirmed'
-    if code in ('cm_above', 'peer_cheaper', 'investment_thin', 'above_retail', 'resale_only', 'retail_cap_exceeded'):
+    if code in ('cm_above', 'peer_cheaper', 'investment_thin', 'retail_cap_exceeded') or (
+            code == 'above_retail' and result['cardmarket']):
         return code
+    if cfg.get('price_comparison',{}).get('normal_price_context_enabled',False) and code == 'resale_only':
+        return 'retail_premium_not_confirmed'
     scenario = result['investment_scenario']
     if scenario and scenario['profit'] is not None and scenario['profit'] < scenario['minimum']:
         return 'investment_thin'
@@ -513,25 +584,25 @@ def assess(o, cfg, state, now):
                         + (f' [Angebot]({competitor_url})' if isinstance(competitor_url, str) and
                            competitor_url.startswith('https://') and not re.search(r'[()\s]', competitor_url) else ''))
     market_candidate = None
-    if not retail and code == 'resale_unverified':
+    policy = cfg.get('price_comparison',{}).get('normal_price_context_enabled',False)
+    context = normal_price_context(o,cfg,now,mapping,retail)
+    normal = context['normal']
+    if (not retail and code == 'resale_unverified') or (
+            policy and normal and code in ('near_retail','resale_only')):
         market_candidate = market_only_candidate(o, cfg, state, now, mapping, cm)
         if market_candidate:
             code, label = 'cm_candidate', '🟡 CM-Preiskandidat – WATCH, kein bestätigter Deal'
             explanation = market_candidate['why']
-    cap = reviewed_price_cap(o, cfg)
-    if cap:
-        cap_price = Decimal(cap['price_eur'])
-        premium = (price / cap_price - 1) * 100
-        if price > reviewed_price_limit(cap):
+    if policy and normal:
+        base = Decimal(normal['price_eur'])
+        if price > reviewed_price_limit(normal,cfg):
             code, label = 'retail_cap_exceeded', '🔴 Hoher Retail-Aufschlag – kein Deal'
             market_candidate = None
-        elif price > cap_price and code in ('retail_deal', 'near_retail', 'cm_candidate'):
+        elif price > base and code in ('retail_deal','near_retail','cm_candidate'):
             code, label = 'retail_premium', '🟡 Moderater Retail-Aufschlag – WATCH'
-        explanation += (f" Regulärer Händlerpreis: {cap_price:.2f} € Artikelpreis "
-                        f"(Stand {cap['verified_on']}; keine bestätigte Hersteller-UVP oder Live-Verfügbarkeit). "
-                        f"Abstand {price-cap_price:+.2f} € ({premium:+.1f} %). [Preisbeleg]({cap['url']})")
+        explanation += f" Zum dokumentierten Normalpreis: {price-base:+.2f} € ({(price/base-1)*100:+.1f} %)."
     return {'code':code,'label':label,'explanation':explanation,'retail':retail,'cardmarket':cm,
-            'retail_cap':cap, 'market_candidate':market_candidate,
+            'normal_price_context':context, 'market_candidate':market_candidate,
             'mapping':mapping,'under_cardmarket_trend':under_cm,
             'shipping_verified':shipping_verified, 'lower_peer_price':str(competitor) if competitor is not None else None,
             'low_status':low_status, 'investment_scenario':scenario}
@@ -571,6 +642,9 @@ def decorate(message, o, cfg, state, now):
     e['fields'] += [{'name':'Retail / UVP – getrennte Referenz','value':retail},
                     {'name':'Cardmarket – Wiederverkaufsmarkt','value':cm_text},
                     {'name':'Dealbewertung','value':result['explanation'][:1024]}]
+    if cfg.get('price_comparison',{}).get('normal_price_context_enabled',False):
+        e['fields'].insert(0,{'name':'UVP / regulärer Preis – Aufschlag',
+                             'value':normal_price_text(result['normal_price_context'],Decimal(str(o['price'])),cfg)[:1024]})
     if result['investment_scenario']:
         e['fields'].append({'name':'Investment – konservatives Netto-Szenario',
                             'value':scenario_text(result['investment_scenario'])[:1024]})
@@ -588,6 +662,8 @@ def compact(o, cfg, state, now):
     text += ("\n" + cm_values_text(cm) +
              f"\n{datetime.fromtimestamp(cm['at'],timezone.utc):%d.%m.%Y} · ID {cm['product_id']} · [Quelle]({cm['source_url']})"
              if cm else '\nCardmarket: keine eindeutige Zuordnung oder kein frischer Datensatz.')
+    if cfg.get('price_comparison',{}).get('normal_price_context_enabled',False):
+        text += '\n'+normal_price_text(result['normal_price_context'],Decimal(str(o['price'])),cfg)
     text += '\n'+result['explanation']
     if result['investment_scenario']:
         text += '\n' + scenario_text(result['investment_scenario'])
@@ -598,10 +674,13 @@ def validate_config(settings):
     assert isinstance(settings.get('enabled'),bool)
     assert isinstance(settings.get('automatic_catalog',False),bool)
     assert isinstance(settings.get('market_candidate_enabled',False),bool)
+    assert isinstance(settings.get('normal_price_context_enabled',False),bool)
+    assert 0 <= Decimal(str(settings.get('normal_price_premium_pct',15))) <= 25
     cap_ids = set()
     for cap in settings.get('retail_caps', []):
         assert cap['id'] not in cap_ids
         cap_ids.add(cap['id'])
+        assert cap.get('kind','observed_retail') in ('msrp','observed_retail','retailer_msrp')
         assert cap['franchise'] in ('Pokémon', 'Dragon Ball', 'One Piece', 'Naruto')
         assert cap['language'] in ('DE', 'EN')
         assert cap['product_type'] in ('display','bundle','etb','collection','box','tin','mini_tin')
