@@ -9,7 +9,16 @@ from .product_types import product_kind, single_pack_variant
 from .rules import franchise, language
 
 
+def region_edition(o):
+    text = ' '.join(str(o.get(k, '')) for k in ('title', 'variant', 'description'))
+    if re.search(r'\bAsia(?:n)?[ -]+(?:Region[ -]+Legal|Region|Version|Edition)\b', text, re.I):
+        return 'asia'
+    return 'standard'
+
+
 def match_product(o, cfg, state=None):
+    if region_edition(o) == 'asia':
+        return None
     reviewed = reviewed_match_product(o,cfg)
     if reviewed or state is None:
         return reviewed
@@ -305,6 +314,8 @@ def assess(o, cfg, state, now):
             if any(o.get(k) is not None and peer.get(k) is not None and o[k] != peer[k]
                    for k in ('franchise', 'language', 'edition', 'product_type', 'packs', 'set_code')):
                 continue
+            if region_edition(o) != region_edition(peer):
+                continue
             if peer.get('comparison_key') != own_key:
                 if not mapping or not peer.get('title') or not all(o.get(k) and o.get(k) == peer.get(k)
                         for k in ('franchise', 'language', 'edition', 'product_type')):
@@ -321,12 +332,14 @@ def assess(o, cfg, state, now):
             # A lower item price is a warning, not proof of a lower delivered price.
             # When both shipping amounts are known, compare the actual totals.
             peer_shipping = peer.get('shipping_cost')
+            compared_totals = False
             if peer_shipping is not None and shipping_verified:
                 try:
                     postage = Decimal(str(peer_shipping))
                     if postage.is_finite() and postage >= 0:
                         peer_price += postage
                         comparable = landed
+                        compared_totals = True
                     else:
                         comparable = price
                 except (ArithmeticError, ValueError):
@@ -335,7 +348,7 @@ def assess(o, cfg, state, now):
                 comparable = price
             if peer_price < comparable and (competitor is None or peer_price < competitor):
                 competitor = peer_price
-                competitor_total = comparable == landed and shipping_verified and peer_shipping is not None and money_value(peer_shipping) is not None
+                competitor_total = compared_totals
                 competitor_url = peer.get('url')
     if competitor is not None:
         if code not in ('cm_above', 'above_retail'):
