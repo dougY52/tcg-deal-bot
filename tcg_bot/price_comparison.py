@@ -11,7 +11,12 @@ from .rules import franchise, language
 
 def region_edition(o):
     text = ' '.join(str(o.get(k, '')) for k in ('title', 'variant', 'description'))
-    if re.search(r'\bAsia(?:n)?[ -]+(?:Region[ -]+Legal|Region|Version|Edition)\b', text, re.I):
+    if re.search(r'\bAsia(?:n)?[ -]+(?:Region[ -]+Legal|Region|Version|Edition|English)\b', text, re.I):
+        return 'asia'
+    title = str(o.get('title', '')) + ' ' + str(o.get('variant', ''))
+    if re.search(r'fusion\s*world|one\s*piece|\bFB[ -]?\d+\b', title, re.I) and re.search(
+            r'\b(?:6\s*(?:karten|cards)\s*(?:pro|per|je)\s*(?:booster|pack)|24\s*[x×]\s*6\s*(?:karten|cards))\b',
+            text, re.I):
         return 'asia'
     return 'standard'
 
@@ -210,7 +215,8 @@ def market_only_candidate(o, cfg, state, now, mapping=None, cm=None, diagnostics
         return reject('LANGUAGE')
     quote = state.get('preorder_quotes', {}).get(o.get('product_key'))
     if (not quote or quote.get('validated_at') != now or
-            any(quote.get(k) != o.get(k) for k in ('shop', 'seller', 'variant_id', 'price', 'comparison_key')) or
+            any(quote.get(k) != o.get(k) for k in ('shop', 'seller', 'variant_id', 'price', 'comparison_key',
+                'title', 'variant', 'description', 'currency', 'language', 'edition', 'product_type', 'shipping_cost')) or
             quote.get('live_validated') is not True or quote.get('available') is not True or
             quote.get('add_to_cart_available') is not True or
             quote.get('availability_status') not in ('in_stock', 'preorder')):
@@ -297,6 +303,8 @@ def purchase_alert_block(o, cfg, state, now):
         return None
     result = assess(o, cfg, state, now)
     code = result['code']
+    if o.get('pricing', {}).get('basis_kind') == 'cardmarket_candidate' and code not in ('cm_candidate', 'retail_deal'):
+        return 'market_candidate_not_confirmed'
     if code in ('cm_above', 'peer_cheaper', 'investment_thin') or (
             code == 'above_retail' and result['cardmarket']):
         return code
