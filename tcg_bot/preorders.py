@@ -318,7 +318,7 @@ def seller_confidence(o, shop, settings):
             'note': (shop.get('trust_note') or 'Händler-Basisprüfung: Impressum und Kontakt geprüft.' if shop.get('trust_evidence') else 'Händler auf der konfigurierten Vertrauensliste.') if known else 'Geprüfte Firmendaten, Käuferschutz und Händlerhistorie laut hinterlegtem Nachweis.'}
 
 
-def price_check(o, peers, cfg, now, history=(), diagnostics=None):
+def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
     settings = cfg['preorder_watch']
     if diagnostics is not None:
         diagnostics['reason'] = 'PRICE_TOO_HIGH'
@@ -389,6 +389,11 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None):
             return {'baseline': str(anchor),
                     'why': f'Nahe dem günstigsten von {len(groups)} frisch geprüften Händlern (ab {cheapest:.2f} €); keine Hersteller-UVP.',
                     'strong': price <= anchor * Decimal('.9')}
+    # Exact, fresh CM market data is a separate fallback, not an MSRP. Never
+    # bypass a real retail ceiling, and never use this path for stale quotes.
+    if not anchors and state is not None:
+        from .price_comparison import market_only_candidate
+        return market_only_candidate(o, cfg, state, now, diagnostics=diagnostics)
     return None
 
 
@@ -567,9 +572,12 @@ def scan(offers, cfg, state, client, now):
         if original_deadline is not None:
             client.deadline = original_deadline
     deals = []
+    market_coverage = Counter()
     for o in valid:
         diagnostic = {}
-        pricing = price_check(o, list(quotes.values()), cfg, now, table.values(), diagnostic)
+        pricing = price_check(o, list(quotes.values()), cfg, now, table.values(), diagnostic, state=state)
+        if diagnostic.get('market_reason'):
+            market_coverage[diagnostic['market_reason']] += 1
         if pricing and cfg.get('_fast_lane') and re.search(r'wachsendes chaos|optimale ordnung|ME[ -]?0[34]\b', o['title'], re.I) and o['franchise'] == 'Pokémon':
             if Decimal(o['price']) > Decimal(pricing['baseline']) * Decimal('.80'):
                 pricing = None
@@ -578,7 +586,8 @@ def scan(offers, cfg, state, client, now):
             continue
         record = table[o['product_key']]
         # Do not perpetually renew a historical anchor from its own derived verdict.
-        if not pricing['why'].startswith('Zuletzt qualifizierter'):
+        if (pricing.get('basis_kind') != 'cardmarket_candidate' and
+                not pricing['why'].startswith('Zuletzt qualifizierter')):
             record['retail_observation'] = {'at': now, 'price': o['price'], 'comparison_key': o['comparison_key']}
         sent = record.get('last_alert')
         drop = Decimal(str(settings.get('price_drop_pct', 5))) / 100
@@ -589,6 +598,7 @@ def scan(offers, cfg, state, client, now):
         o['priority_score'] = (100 if o['set_code'] == 'FB11' else 0) + (30 if o['product_type'] == 'display' else 10) + (20 if o['edition'] == 'first' else -10 if o['edition'] == 'second' else 0) + (30 if pricing['strong'] else 0) + o['seller_confidence']['score'] // 10
         deals.append(o)
     report['rejected'] = dict(rejected)
+    report['market_coverage'] = dict(market_coverage)
     unique = {o['product_key']: o for o in deals}
     return ordinary, sorted(unique.values(), key=lambda o: (-o['priority_score'], Decimal(o['price']))), report
 

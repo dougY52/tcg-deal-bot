@@ -11,7 +11,12 @@ from .rules import franchise, language
 
 def region_edition(o):
     text = ' '.join(str(o.get(k, '')) for k in ('title', 'variant', 'description'))
-    if re.search(r'\bAsia(?:n)?[ -]+(?:Region[ -]+Legal|Region|Version|Edition)\b', text, re.I):
+    if re.search(r'\bAsia(?:n)?[ -]+(?:Region[ -]+Legal|Region|Version|Edition|English)\b', text, re.I):
+        return 'asia'
+    title = str(o.get('title', '')) + ' ' + str(o.get('variant', ''))
+    if re.search(r'fusion\s*world|one\s*piece|\bFB[ -]?\d+\b', title, re.I) and re.search(
+            r'\b(?:6\s*(?:karten|cards)\s*(?:pro|per|je)\s*(?:booster|pack)|24\s*[x×]\s*6\s*(?:karten|cards))\b',
+            text, re.I):
         return 'asia'
     return 'standard'
 
@@ -188,6 +193,105 @@ def cm_values_text(cm):
             " Marktstatistiken, keine einzelnen sprachspezifischen Verkaufsbelege.")
 
 
+def market_only_candidate(o, cfg, state, now, mapping=None, cm=None, diagnostics=None):
+    """Independent, conservative market route when no valid retail anchor exists.
+
+    A public unfiltered price guide cannot establish a live best price, UVP or
+    investment profit. Never turn this fallback into a historical retail anchor.
+    Only a same-run, trusted exact-variant quote can qualify.
+    """
+    def reject(reason):
+        if diagnostics is not None:
+            diagnostics['market_reason'] = reason
+        return None
+
+    settings = cfg.get('price_comparison', {})
+    if not settings.get('enabled') or not settings.get('market_candidate_enabled', False):
+        return reject('DISABLED')
+    family = o.get('franchise')
+    if family not in ('Pokémon', 'Dragon Ball', 'One Piece'):
+        return reject('NO_SUPPORTED_MARKET')
+    if o.get('language') != ('DE' if family == 'Pokémon' else 'EN'):
+        return reject('LANGUAGE')
+    quote = state.get('preorder_quotes', {}).get(o.get('product_key'))
+    if (not quote or quote.get('validated_at') != now or
+            any(quote.get(k) != o.get(k) for k in ('shop', 'seller', 'variant_id', 'price', 'comparison_key',
+                'title', 'variant', 'description', 'currency', 'language', 'edition', 'product_type', 'shipping_cost')) or
+            quote.get('live_validated') is not True or quote.get('available') is not True or
+            quote.get('add_to_cart_available') is not True or
+            quote.get('availability_status') not in ('in_stock', 'preorder')):
+        return reject('NO_CURRENT_QUOTE')
+    from .retail_research import trusted_live, historical_ceiling
+    shop = next((s for s in cfg['shops'] if s['id'] == quote['shop'] and s.get('enabled', True)), None)
+    if not shop or not trusted_live(quote, shop, cfg, now):
+        return reject('SELLER_OR_DELIVERY')
+    text = ' '.join(str(o.get(k, '')) for k in ('title', 'variant', 'description'))
+    if (region_edition(o) != 'standard' or o.get('import_costs') or
+            re.search(r'\b(?:anzahlung|deposit|teilzahlung|partial payment|down payment|resealed|b-ware|unsealed|folienloch|folienriss)\b|(?:folie|versiegelung|verpackung).{0,30}(?:beschädigt|beschädigung|löcher|risse)', text, re.I)):
+        return reject('REGION_CONDITION_OR_DEPOSIT')
+    mapping = mapping or match_product(o, cfg, state)
+    if not mapping:
+        return reject('NO_EXACT_CM_ID')
+    cm = cm or cardmarket.lookup(mapping, state, now)
+    if not cm:
+        return reject('NO_FRESH_CM_PRICE')
+    price = money_value(o.get('price'))
+    if not price or price > Decimal(str(cfg.get('preorder_watch', {}).get('max_price_eur', 200))):
+        return reject('INVALID_PRICE')
+    low_status, low = cm_low_context(cm, price)
+    if low_status != 'not_below_shop':
+        return reject('LOW_' + low_status.upper())
+    averages = [v for k in ('avg1', 'avg7', 'avg30') if (v := money_value(cm.get(k))) is not None]
+    if not any(money_value(cm.get(k)) is not None for k in ('avg7', 'avg30')):
+        return reject('NO_SALES_HISTORY')
+    basis = min([Decimal(cm['trend'])] + averages)
+    if family in INVESTMENT_GAMES:
+        fee = (basis * SELLING_FEE).quantize(Decimal('.01'), rounding='ROUND_UP')
+        proceeds = basis - fee - SELLING_COST_RESERVE
+        maximum = min(low, basis - max(Decimal('8'), basis * Decimal('.10')),
+                      proceeds - MIN_NET_EUR, proceeds / (1 + MIN_NET_ROI))
+    else:
+        maximum = min(low, basis - max(Decimal('3'), basis * Decimal('.03')))
+    # Old exact retail observations remain a safety ceiling, never refreshed or
+    # advertised as a valid MSRP. An expired cheap price cannot cause a positive
+    # market verdict for a much more expensive listing.
+    historic = historical_ceiling(o, cfg)
+    if historic is not None and price > historic * Decimal('1.10'):
+        return reject('ABOVE_HISTORICAL_RETAIL')
+    for guide in cfg.get('preorder_watch', {}).get('user_price_guides', []):
+        if (guide.get('franchise') == family and guide.get('set_code') == o.get('set_code') and
+                guide.get('language') == o.get('language') and o.get('product_type') == 'display' and
+                price > Decimal(guide['ceiling_eur'])):
+            return reject('ABOVE_USER_ORIENTATION')
+    maximum = maximum.quantize(Decimal('.01'), rounding='ROUND_DOWN')
+    headroom = maximum - price
+    shipping = o.get('shipping_cost')
+    if shipping is None:
+        # A modeled reserve is not known shipping. Unknown delivery can only
+        # qualify as a yellow conditional WATCH with a useful safety buffer.
+        required_reserve = Decimal('8')
+        if headroom < required_reserve:
+            return reject('SHIPPING_HEADROOM_TOO_SMALL')
+        shipping_note = f'Versand offen; höchstens {headroom:.2f} € zusätzlich (Modell).'
+    else:
+        try:
+            actual = Decimal(str(shipping))
+            if isinstance(shipping, bool) or not actual.is_finite() or actual < 0:
+                return reject('INVALID_SHIPPING')
+        except (ValueError, ArithmeticError):
+            return reject('INVALID_SHIPPING')
+        if actual > headroom:
+            return reject('ABOVE_MARKET_CEILING')
+        shipping_note = f'Gesamtpreis {price + actual:.2f} €; Modellgrenze {maximum:.2f} €.'
+    if diagnostics is not None:
+        diagnostics['market_reason'] = 'QUALIFIED'
+    return {'baseline': str(basis), 'why': f'CM-Preiskandidat (keine Retail-/UVP-Referenz): '
+            f'konservative Marktgrenze {maximum:.2f} € inkl. Einkaufversand. {shipping_note} '
+            'Sprachübergreifende Tagesdaten; kein bestätigtes Liveangebot und kein BUY.',
+            'strong': False, 'basis_kind': 'cardmarket_candidate', 'max_total_eur': str(maximum),
+            'max_shipping_eur': str(headroom), 'shipping_known': shipping is not None}
+
+
 def purchase_alert_block(o, cfg, state, now):
     """Stop clearly uncompetitive purchase notifications, retain uncertain stock info.
 
@@ -199,6 +303,8 @@ def purchase_alert_block(o, cfg, state, now):
         return None
     result = assess(o, cfg, state, now)
     code = result['code']
+    if o.get('pricing', {}).get('basis_kind') == 'cardmarket_candidate' and code not in ('cm_candidate', 'retail_deal'):
+        return 'market_candidate_not_confirmed'
     if code in ('cm_above', 'peer_cheaper', 'investment_thin') or (
             code == 'above_retail' and result['cardmarket']):
         return code
@@ -360,7 +466,14 @@ def assess(o, cfg, state, now):
                         + (' Gesamtpreis.' if competitor_total else ' Preisvergleich; Versand separat prüfen.')
                         + (f' [Angebot]({competitor_url})' if isinstance(competitor_url, str) and
                            competitor_url.startswith('https://') and not re.search(r'[()\s]', competitor_url) else ''))
+    market_candidate = None
+    if not retail and code == 'resale_unverified':
+        market_candidate = market_only_candidate(o, cfg, state, now, mapping, cm)
+        if market_candidate:
+            code, label = 'cm_candidate', '🟡 CM-Preiskandidat – WATCH, kein bestätigter Deal'
+            explanation = market_candidate['why']
     return {'code':code,'label':label,'explanation':explanation,'retail':retail,'cardmarket':cm,
+            'market_candidate':market_candidate,
             'mapping':mapping,'under_cardmarket_trend':under_cm,
             'shipping_verified':shipping_verified, 'lower_peer_price':str(competitor) if competitor is not None else None,
             'low_status':low_status, 'investment_scenario':scenario}
@@ -378,7 +491,7 @@ def decorate(message, o, cfg, state, now):
                  'cm_above':0xE66100,'cm_thin':0xE5A50A,'cm_unverified':0x777777,
                  'shipping_unverified':0x777777,'peer_cheaper':0xE66100,
                  'cm_low_warning':0xE66100,'cm_low_unverified':0x777777,
-                 'investment_thin':0xE66100,'investment_history_open':0x777777}[result['code']]
+                 'investment_thin':0xE66100,'investment_history_open':0x777777,'cm_candidate':0xE5A50A}[result['code']]
     # Replace old market-median-based praise instead of displaying contradictions.
     e['description'] = re.sub(r'\n?💡[^\n]*','',e.get('description',''))
     removed = {'Einordnung','Vergleichsbasis','Preisquellen und Zeitpunkt','Hersteller-UVP','Geprüfter Normalpreis (keine UVP)','Aktueller Marktvergleich (Normalpreis/UVP unbekannt)','Preisbewertung','Warum qualifiziert?'}
@@ -426,6 +539,7 @@ def compact(o, cfg, state, now):
 def validate_config(settings):
     assert isinstance(settings.get('enabled'),bool)
     assert isinstance(settings.get('automatic_catalog',False),bool)
+    assert isinstance(settings.get('market_candidate_enabled',False),bool)
     for source, aliases in settings.get('name_aliases',{}).items():
         assert source in ('pokemon','fw','masters','op') and isinstance(aliases,dict)
         assert all(isinstance(k,str) and isinstance(v,str) and k and v for k,v in aliases.items())

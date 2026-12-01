@@ -58,3 +58,40 @@ autorisiertes Testresultat vorliegen.
 
 Keine neuen Accounts, API-Keys, Secrets, Webhooks oder bezahlten Dienste
 eingerichtet. Keine Umgehung von Cardmarket-Zugriffsbeschränkungen.
+
+## Preisabdeckung ohne gültigen Retail-Beleg
+
+Ein fehlender separater Retail-Beleg ist nicht automatisch ein Preis- oder
+Bestandsfehler. Der Markt-Kandidatenpfad darf für exakt identifizierte,
+im selben Lauf durch einen vertrauenswürdigen deutschen Händler bestätigte
+Pokémon-DE-, Dragon-Ball-EN- und One-Piece-EN-Produkte die vorhandene
+offizielle Tagesdatei zusätzlich verwenden. Andere Sprachen/Importe,
+uneindeutige Varianten, nicht bestellbare Produkte, Anzahlungen und
+explizite regionale/Verpackungsabweichungen werden nicht dadurch freigegeben.
+
+- Gültiger, frischer Datensatz mit exakter Produkt-ID und brauchbarem LOW
+  sowie mindestens AVG7 oder AVG30. Basis = Minimum der vorhandenen
+  Trend-/Durchschnittswerte. Kein neuer Retail- oder UVP-Beleg.
+- Der Modell-Gesamtpreis muss bei Dragon Ball mindestens 3 EUR und 3 %
+  unter dieser Basis liegen und darf LOW nicht übersteigen.
+  Für Pokémon/One Piece bleiben Netto-Puffer (mindestens 5 EUR und 10 %),
+  Trendabstand (mindestens 8 EUR und 10 %) sowie LOW als zusätzliche
+  Modellgrenze erhalten.
+- Unbekannter Einkaufversand: gelber WATCH nur mit mindestens 8 EUR
+  Versand-Spielraum unter der Modell-Grenze. Der maximale sinnvolle
+  Zusatzbetrag wird angezeigt; keine angenommene Versandgebühr wird
+  als tatsächlicher Preis ausgegeben.
+- Bestehende gültige Retail-Obergrenzen, exakt dokumentierte historische
+  günstigere Referenzen (maximal 10 % Aufschlag) und Nutzerorientierungen
+  bleiben Sicherheitsgrenzen; abgelaufene Belege werden nicht als gültige
+  UVP ausgegeben. Kein neuer historischer Retail-Beleg aus CM.
+- Erneute Prüfung vor Discord-Zustellung, unveränderte Restock-/Preisdrop-
+  Deduplizierung. Preisvergleich mit exakten Händler-Peers bleibt aktiv.
+- Neuer Bericht `CM-Preisabdeckung ohne gültigen Retail-Beleg` zeigt
+  QUALIFIED und getrennte Ablehnungsgründe (z. B. NO_EXACT_CM_ID,
+  NO_FRESH_CM_PRICE, LOW_BELOW_SHOP, SHIPPING_HEADROOM_TOO_SMALL).
+  Er zählt geprüfte Kandidaten, nicht zusätzliche sichere Schnäppchen.
+
+Naruto Mythos hat in der bestehenden offiziellen Cardmarket-Datei keinen
+passenden Markt. Der bestehende Händlervergleich bleibt dafür erhalten.
+Keine neue API, kein Account, keine zusätzlichen Kosten oder Zeitpläne.

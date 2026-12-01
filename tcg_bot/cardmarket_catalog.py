@@ -160,6 +160,9 @@ DESCRIPTORS=[(r'ultra premium (?:kollektion|collection|box)|\bupc\b','ultra prem
 
 
 def canonical(title,game,aliases):
+    # Retailer suffixes with an explicit date are logistics, not product
+    # identities. Preserve every non-date qualifier (art, version, edition).
+    title=re.sub(r'\b(?:eta|release(?:datum)?|erscheint(?:\s+am)?|lieferbar\s+ab|versand\s+ab)\s*[:\-]?\s*(?:\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.\d{4})\b', ' ', title, flags=re.I)
     n=fold(title)
     if game==6:
         n=re.sub(r'\b(sv|swsh|sm|xy|me)[ -]+(\d+(?:\.\d+)?)\b',r'\1\2',n)

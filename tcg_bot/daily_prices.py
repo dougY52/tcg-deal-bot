@@ -61,7 +61,7 @@ def eligible(cfg, state, now, daily_only=True, near_retail_only=False):
             continue
         pricing = preorders.price_check(row, list(state.get('preorder_quotes', {}).values()),
                                         dict(cfg, _fast_lane=True), now,
-                                        state.get('preorder_products', {}).values())
+                                        state.get('preorder_products', {}).values(), state=state)
         # Keep the user's explicit exclusions for ordinary ME03/ME04 offers.
         if row['franchise'] == 'Pokémon' and re.search(r'wachsendes chaos|optimale ordnung|ME[ -]?0[34]\b', row['title'], re.I):
             if not pricing or price > Decimal(pricing['baseline']) * Decimal('.80'):
@@ -71,7 +71,9 @@ def eligible(cfg, state, now, daily_only=True, near_retail_only=False):
                 continue  # Keep reference-less prices in chat, not as a Discord retail deal.
             if settings.get('require_good_retail', False):
                 from .price_comparison import assess
-                if assess(row, cfg, state, now)['code'] != 'retail_deal':
+                verdict = assess(row, cfg, state, now)['code']
+                if verdict != 'retail_deal' and not (
+                        verdict == 'cm_candidate' and pricing.get('basis_kind') == 'cardmarket_candidate'):
                     continue
             record = state.get('preorder_products', {}).get(key, {})
             episode = record.get('episode', 0)
