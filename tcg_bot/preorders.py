@@ -326,7 +326,7 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
     if not price.is_finite() or price <= 0 or o['currency'] != 'EUR' or price > Decimal(str(settings.get('max_price_eur', 200))):
         return None
     from .price_comparison import over_reviewed_price_cap
-    if over_reviewed_price_cap(o, cfg):
+    if over_reviewed_price_cap(o, cfg, now):
         if diagnostics is not None:
             diagnostics['reason'] = 'ABOVE_REVIEWED_RETAIL_CAP'
         return None
@@ -364,6 +364,12 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
     retail_ceilings = [a * (Decimal('1.05') if k == 'msrp' else 1 + near_pct / 100)
                        for a, k, _ in anchors if k in ('msrp', 'observed_retail')]
     if retail_ceilings and price > min(retail_ceilings).quantize(Decimal('.01')):
+        # The regular price is an orientation, not a rigid UVP cutoff. Any
+        # premium beyond the legacy tolerance must pass the independent CM
+        # WATCH route, including the normal-price and investment guards.
+        if state is not None and cfg.get('price_comparison',{}).get('normal_price_context_enabled',False):
+            from .price_comparison import market_only_candidate
+            return market_only_candidate(o,cfg,state,now,diagnostics=diagnostics)
         return None
     for anchor, kind, note in sorted(anchors):
         ceiling = anchor * (Decimal('1.05') if kind == 'msrp' else
@@ -373,7 +379,7 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
             near_note = (f' (bis {near_pct}% über belegtem Händler-Retailpreis; keine UVP)'
                          if kind == 'observed_retail' and price > anchor else '')
             return {'baseline': str(anchor), 'why': note + f': {anchor:.2f} €.' + near_note,
-                    'strong': price <= anchor * Decimal('.9')}
+                    'strong': price <= anchor * Decimal('.9'), 'basis_kind':kind}
     if diagnostics is not None and not anchors:
         diagnostics['reason'] = 'MISSING_PRICE_REFERENCE'
     # Use at most one live price per independently configured retailer group.
@@ -393,7 +399,7 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
         if price <= anchor and price <= cheapest * Decimal('1.05') and (not ceilings or price <= min(ceilings)):
             return {'baseline': str(anchor),
                     'why': f'Nahe dem günstigsten von {len(groups)} frisch geprüften Händlern (ab {cheapest:.2f} €); keine Hersteller-UVP.',
-                    'strong': price <= anchor * Decimal('.9')}
+                    'strong': price <= anchor * Decimal('.9'), 'basis_kind':'live_peer_comparison'}
     # Exact, fresh CM market data is a separate fallback, not an MSRP. Never
     # bypass a real retail ceiling, and never use this path for stale quotes.
     if not anchors and state is not None:
@@ -591,7 +597,7 @@ def scan(offers, cfg, state, client, now):
             continue
         record = table[o['product_key']]
         # Do not perpetually renew a historical anchor from its own derived verdict.
-        if (pricing.get('basis_kind') != 'cardmarket_candidate' and
+        if (pricing.get('basis_kind') in ('msrp','observed_retail','user_reference') and
                 not pricing['why'].startswith('Zuletzt qualifizierter')):
             record['retail_observation'] = {'at': now, 'price': o['price'], 'comparison_key': o['comparison_key']}
         sent = record.get('last_alert')
