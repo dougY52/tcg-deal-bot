@@ -202,6 +202,9 @@ def purchase_alert_block(o, cfg, state, now):
     if code in ('cm_above', 'peer_cheaper', 'investment_thin') or (
             code == 'above_retail' and result['cardmarket']):
         return code
+    scenario = result['investment_scenario']
+    if scenario and scenario['profit'] is not None and scenario['profit'] < scenario['minimum']:
+        return 'investment_thin'
     if result['low_status'] == 'below_shop' and not (o.get('episode', 0) > 0 or
             o.get('preorder_status') or o.get('preorder')):
         return 'cm_low_warning'
