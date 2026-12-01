@@ -325,6 +325,11 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
     price = Decimal(o['price'])
     if not price.is_finite() or price <= 0 or o['currency'] != 'EUR' or price > Decimal(str(settings.get('max_price_eur', 200))):
         return None
+    from .price_comparison import over_reviewed_price_cap
+    if over_reviewed_price_cap(o, cfg):
+        if diagnostics is not None:
+            diagnostics['reason'] = 'ABOVE_REVIEWED_RETAIL_CAP'
+        return None
     today = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
     anchors = []
     for ref in cfg.get('references', []):
