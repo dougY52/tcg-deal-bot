@@ -61,7 +61,7 @@ class ReceiptAudit(unittest.TestCase):
         self.assertIsNone(error)
         now=datetime(2026,11,1,tzinfo=timezone.utc).timestamp()
         result=price_comparison.assess(en,cfg,{},now)
-        self.assertEqual(result['code'],'retail_deal')
+        self.assertEqual(result['code'],'cm_unverified')
         self.assertIs(result['retail']['source_available'],False)
         self.assertNotIn('available',en)
         de,_=preorders.identity(dict(offer,title=offer['title'].replace('Englisch','Deutsch')),cfg)
