@@ -340,6 +340,10 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
         if item['live_deferred']:
             report['warnings'].append('STOCK_LIVE_DEFERRED: ' + item['shop'])
     record_fetch(state,live_cfg['_fast_preloaded'],now)
+    # Price qualification itself now needs the current official CM snapshot.
+    # The daily downloader still caches and backs off; stock checks stay first.
+    from .cardmarket import refresh
+    report['cardmarket'] = refresh(cfg, state, client, now)
     _, deals, audit = preorders.scan(selected, live_cfg, state, client, now)
     report['preorder_watch'] = audit
     remember(live_cfg.get('_fast_observed', []), cfg, state, now)
@@ -386,10 +390,6 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
                 lane_audit['sent'] += 1
                 if checkpoint:
                     checkpoint(state)
-    # Refresh the daily comparison before the first price-qualified delivery;
-    # the refresh routine already caches downloads and backs off on errors.
-    from .cardmarket import refresh
-    report['cardmarket'] = refresh(cfg, state, client, now)
     deliver(deals, audit)
     state['fast_last_run'] = now
     if checkpoint:
