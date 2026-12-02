@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-02T00:50:30.555450+00:00",
+  "checked_at": "2026-12-02T00:55:26.578968+00:00",
   "sources": [
     {
       "id": "pc-de-store",
@@ -12,57 +12,58 @@
       "retry_at": 1796175640.9144866
     },
     {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 14,
-      "notes": [],
-      "error": null,
-      "seconds": 1.29
-    },
-    {
       "id": "bisafans-public",
       "status": "ok",
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.61
+      "seconds": 1.71
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 14,
+      "notes": [],
+      "error": null,
+      "seconds": 1.85
     },
     {
       "id": "drop-uk-public",
       "status": "ok",
-      "items": 17,
+      "items": 22,
       "notes": [],
       "error": null,
-      "seconds": 1.53
+      "seconds": 1.55
     },
     {
       "id": "drop-us-public",
       "status": "ok",
-      "items": 19,
+      "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.01
+      "seconds": 1.13
     },
     {
       "id": "switchstock-public",
       "status": "ok",
-      "items": 19,
+      "items": 31,
       "notes": [],
       "error": null,
-      "seconds": 0.93
+      "seconds": 1.37
     },
     {
       "id": "pokehunt-public",
       "status": "ok",
-      "items": 18,
+      "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.96
+      "seconds": 0.47
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 100,
-    "GERMANY_NOT_EXPLICIT": 7
+    "NOT_POKEMON_CENTER": 119,
+    "GERMANY_NOT_EXPLICIT": 8,
+    "SPECULATION": 1
   },
   "alerts": [],
   "sent": 0,
@@ -78,8 +79,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796172624.443,
-      "age_seconds": 4.71
+      "checked_at": 1796172926.088,
+      "age_seconds": 0
     }
   },
   "schedule": {
@@ -115,10 +116,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796172459844,
-    "last_stream_at": 1796172459572,
-    "last_cycle_at": 1796172458081,
-    "next_alarm": 1796172759082,
+    "last_inbox_at": 1796172701266,
+    "last_stream_at": 1796172701059,
+    "last_cycle_at": 1796172699535,
+    "next_alarm": 1796173000537,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
