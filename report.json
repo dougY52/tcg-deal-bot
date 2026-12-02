@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-02T10:25:58.581274+00:00",
+  "checked_at": "2026-12-02T10:30:50.922048+00:00",
   "sources": [
     {
       "id": "drop-uk-public",
@@ -32,15 +32,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.56
-    },
-    {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 2.03
+      "seconds": 1.24
     },
     {
       "id": "pc-de-store",
@@ -50,6 +42,14 @@
         "BLOCKED_NOT_STOCK",
         "QUEUE_FRAME_READ"
       ],
+      "error": null,
+      "seconds": 2.05
+    },
+    {
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
+      "notes": [],
       "error": null,
       "seconds": 2.06
     }
@@ -68,9 +68,11 @@
     "credits_reserved_this_run": 0,
     "credit_provider_enabled": false,
     "signal": {
-      "state": "unknown",
+      "state": "open",
       "trigger": false,
-      "reason": "PUBLIC_SIGNAL_UNAVAILABLE"
+      "germany_confirmed": false,
+      "checked_at": 1796207420.209,
+      "age_seconds": 28.98
     }
   },
   "schedule": {
@@ -106,10 +108,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796206932802,
-    "last_stream_at": 1796206932402,
-    "last_cycle_at": 1796206930729,
-    "next_alarm": 1796207231729,
+    "last_inbox_at": 1796207415944,
+    "last_stream_at": 1796207415503,
+    "last_cycle_at": 1796207413919,
+    "next_alarm": 1796207714920,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
