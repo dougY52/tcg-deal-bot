@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-02T18:55:28.043132+00:00",
+  "checked_at": "2026-12-02T18:56:25.088098+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -12,7 +12,7 @@
       "items": 15,
       "notes": [],
       "error": null,
-      "seconds": 1.26
+      "seconds": 1.54
     },
     {
       "id": "bisafans-public",
@@ -20,7 +20,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.84
+      "seconds": 1.94
     },
     {
       "id": "pc-de-store",
@@ -31,7 +31,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.07
+      "seconds": 2.1
     },
     {
       "id": "drop-uk-public",
@@ -39,7 +39,7 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 2.65
+      "seconds": 1.79
     },
     {
       "id": "drop-us-public",
@@ -47,7 +47,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.36
+      "seconds": 0.83
     },
     {
       "id": "switchstock-public",
@@ -55,20 +55,20 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.74
+      "seconds": 0.97
     },
     {
       "id": "pokehunt-public",
       "status": "ok",
-      "items": 18,
+      "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 2.72
+      "seconds": 0.95
     }
   ],
   "rejected": {
     "GERMANY_NOT_EXPLICIT": 10,
-    "NOT_POKEMON_CENTER": 102
+    "NOT_POKEMON_CENTER": 105
   },
   "alerts": [],
   "sent": 0,
@@ -84,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796237719.77,
-      "age_seconds": 6.84
+      "checked_at": 1796237779.439,
+      "age_seconds": 4.2
     }
   },
   "schedule": {
@@ -97,13 +97,13 @@
     "sources": [
       {
         "id": "mydealz-pokemon",
-        "status": "unavailable",
-        "error": "FetchError"
+        "status": "ok",
+        "items": 30
       },
       {
         "id": "mydealz-new",
-        "status": "unavailable",
-        "error": "FetchError"
+        "status": "ok",
+        "items": 30
       },
       {
         "id": "restockradar",
