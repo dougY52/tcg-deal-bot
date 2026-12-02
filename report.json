@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-02T11:25:25.803152+00:00",
+  "checked_at": "2026-12-02T11:30:43.981541+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -7,20 +7,20 @@
       "retry_at": 1796213439.683788
     },
     {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 1.8
-    },
-    {
       "id": "galar-public-discord",
       "status": "ok",
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.96
+      "seconds": 1.36
+    },
+    {
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 1.64
     },
     {
       "id": "pc-de-store",
@@ -31,7 +31,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.09
+      "seconds": 2.04
     },
     {
       "id": "drop-uk-public",
@@ -39,7 +39,7 @@
       "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 1.89
+      "seconds": 1.6
     },
     {
       "id": "drop-us-public",
@@ -47,7 +47,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.71
+      "seconds": 0.9
     },
     {
       "id": "switchstock-public",
@@ -55,7 +55,7 @@
       "items": 19,
       "notes": [],
       "error": null,
-      "seconds": 0.91
+      "seconds": 0.94
     },
     {
       "id": "pokehunt-public",
@@ -63,7 +63,7 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 0.89
+      "seconds": 1.02
     }
   ],
   "rejected": {
@@ -84,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796210712.729,
-      "age_seconds": 11.17
+      "checked_at": 1796211042.485,
+      "age_seconds": 0.04
     }
   },
   "schedule": {
@@ -97,13 +97,13 @@
     "sources": [
       {
         "id": "mydealz-pokemon",
-        "status": "unavailable",
-        "error": "FetchError"
+        "status": "ok",
+        "items": 30
       },
       {
         "id": "mydealz-new",
-        "status": "unavailable",
-        "error": "FetchError"
+        "status": "ok",
+        "items": 30
       },
       {
         "id": "restockradar",
@@ -121,10 +121,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796210569534,
-    "last_stream_at": 1796210568256,
-    "last_cycle_at": 1796210566674,
-    "next_alarm": 1796210867674,
+    "last_inbox_at": 1796211051722,
+    "last_stream_at": 1796211051351,
+    "last_cycle_at": 1796211049753,
+    "next_alarm": 1796211350754,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
