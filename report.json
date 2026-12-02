@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-02T08:50:40.647935+00:00",
+  "checked_at": "2026-12-02T08:55:25.999315+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -12,7 +12,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.37
+      "seconds": 1.27
     },
     {
       "id": "bisafans-public",
@@ -20,7 +20,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.65
+      "seconds": 1.86
     },
     {
       "id": "pc-de-store",
@@ -31,7 +31,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.05
+      "seconds": 2.11
     },
     {
       "id": "drop-uk-public",
@@ -39,7 +39,7 @@
       "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 1.6
+      "seconds": 1.71
     },
     {
       "id": "drop-us-public",
@@ -47,15 +47,15 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.95
+      "seconds": 1.0
     },
     {
       "id": "switchstock-public",
       "status": "ok",
-      "items": 19,
+      "items": 31,
       "notes": [],
       "error": null,
-      "seconds": 0.87
+      "seconds": 0.89
     },
     {
       "id": "pokehunt-public",
@@ -63,11 +63,11 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 0.97
+      "seconds": 1.0
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 101,
+    "NOT_POKEMON_CENTER": 113,
     "GERMANY_NOT_EXPLICIT": 7
   },
   "alerts": [],
@@ -84,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796201432.482,
-      "age_seconds": 6.45
+      "checked_at": 1796201704.554,
+      "age_seconds": 19.56
     }
   },
   "schedule": {
@@ -97,13 +97,13 @@
     "sources": [
       {
         "id": "mydealz-pokemon",
-        "status": "ok",
-        "items": 30
+        "status": "unavailable",
+        "error": "FetchError"
       },
       {
         "id": "mydealz-new",
-        "status": "ok",
-        "items": 30
+        "status": "unavailable",
+        "error": "FetchError"
       },
       {
         "id": "restockradar",
@@ -121,10 +121,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796201313639,
-    "last_stream_at": 1796201313277,
-    "last_cycle_at": 1796201311708,
-    "next_alarm": 1796201612709,
+    "last_inbox_at": 1796201555143,
+    "last_stream_at": 1796201554790,
+    "last_cycle_at": 1796201553239,
+    "next_alarm": 1796201854241,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
