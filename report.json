@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-02T08:10:36.736343+00:00",
+  "checked_at": "2026-12-02T08:15:38.195598+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -12,7 +12,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.2
+      "seconds": 1.37
     },
     {
       "id": "bisafans-public",
@@ -31,60 +31,59 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.04
+      "seconds": 2.05
     },
     {
       "id": "drop-uk-public",
-      "status": "unavailable",
-      "items": 0,
+      "status": "ok",
+      "items": 17,
       "notes": [],
-      "error": "FetchError",
-      "seconds": 1.12
+      "error": null,
+      "seconds": 1.57
     },
     {
       "id": "drop-us-public",
-      "status": "unavailable",
-      "items": 0,
+      "status": "ok",
+      "items": 20,
       "notes": [],
-      "error": "FetchError",
-      "seconds": 0.98
+      "error": null,
+      "seconds": 1.2
     },
     {
       "id": "switchstock-public",
-      "status": "unavailable",
-      "items": 0,
+      "status": "ok",
+      "items": 19,
       "notes": [],
-      "error": "FetchError",
-      "seconds": 0.96
+      "error": null,
+      "seconds": 0.67
     },
     {
       "id": "pokehunt-public",
-      "status": "unavailable",
-      "items": 0,
+      "status": "ok",
+      "items": 18,
       "notes": [],
-      "error": "FetchError",
-      "seconds": 1.01
+      "error": null,
+      "seconds": 0.96
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 34
+    "NOT_POKEMON_CENTER": 101,
+    "GERMANY_NOT_EXPLICIT": 7
   },
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 2,
+  "readable_sources": 6,
   "queue_gate": {
     "status": "no_live_trigger",
     "germany_confirmed": false,
     "credits_reserved_this_run": 0,
     "credit_provider_enabled": false,
     "signal": {
-      "state": "open",
+      "state": "unknown",
       "trigger": false,
-      "germany_confirmed": false,
-      "checked_at": 1796198992.015,
-      "age_seconds": 42.05
+      "reason": "PUBLIC_SIGNAL_UNAVAILABLE"
     }
   },
   "schedule": {
@@ -120,10 +119,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796198898476,
-    "last_stream_at": 1796198898002,
-    "last_cycle_at": 1796198894939,
-    "next_alarm": 1796199195941,
+    "last_inbox_at": 1796199139724,
+    "last_stream_at": 1796199139435,
+    "last_cycle_at": 1796199137937,
+    "next_alarm": 1796199438939,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
