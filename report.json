@@ -1,6 +1,11 @@
 {
-  "checked_at": "2026-12-03T18:32:17.462582+00:00",
+  "checked_at": "2026-12-03T18:33:04.599466+00:00",
   "sources": [
+    {
+      "id": "switchstock-public",
+      "status": "backoff",
+      "retry_at": 1796323037.4625819
+    },
     {
       "id": "reddit-de-public",
       "status": "backoff",
@@ -12,7 +17,7 @@
       "items": 15,
       "notes": [],
       "error": null,
-      "seconds": 1.29
+      "seconds": 1.32
     },
     {
       "id": "bisafans-public",
@@ -20,7 +25,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.85
+      "seconds": 1.8
     },
     {
       "id": "pc-de-store",
@@ -31,15 +36,15 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.05
+      "seconds": 2.1
     },
     {
       "id": "drop-uk-public",
       "status": "ok",
-      "items": 22,
+      "items": 19,
       "notes": [],
       "error": null,
-      "seconds": 1.71
+      "seconds": 1.67
     },
     {
       "id": "drop-us-public",
@@ -47,15 +52,7 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.89
-    },
-    {
-      "id": "switchstock-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 26.08
+      "seconds": 0.91
     },
     {
       "id": "pokehunt-public",
@@ -63,11 +60,11 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 0.58
+      "seconds": 1.37
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 89,
+    "NOT_POKEMON_CENTER": 86,
     "GERMANY_NOT_EXPLICIT": 7
   },
   "alerts": [],
@@ -84,8 +81,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796322713.246,
-      "age_seconds": 22.76
+      "checked_at": 1796322773.959,
+      "age_seconds": 9.21
     }
   },
   "schedule": {
