@@ -1,13 +1,10 @@
 {
-  "checked_at": "2026-12-03T03:50:33.482764+00:00",
+  "checked_at": "2026-12-03T03:55:29.838617+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.15
+      "status": "backoff",
+      "retry_at": 1796273433.4827645
     },
     {
       "id": "galar-public-discord",
@@ -15,7 +12,7 @@
       "items": 15,
       "notes": [],
       "error": null,
-      "seconds": 1.57
+      "seconds": 1.73
     },
     {
       "id": "bisafans-public",
@@ -23,7 +20,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.88
+      "seconds": 1.82
     },
     {
       "id": "pc-de-store",
@@ -34,7 +31,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.08
+      "seconds": 2.05
     },
     {
       "id": "drop-uk-public",
@@ -42,15 +39,15 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 1.79
+      "seconds": 1.9
     },
     {
       "id": "drop-us-public",
       "status": "ok",
-      "items": 19,
+      "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.94
+      "seconds": 0.75
     },
     {
       "id": "switchstock-public",
@@ -58,7 +55,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.9
+      "seconds": 1.0
     },
     {
       "id": "pokehunt-public",
@@ -66,12 +63,12 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 0.9
+      "seconds": 0.99
     }
   ],
   "rejected": {
     "GERMANY_NOT_EXPLICIT": 11,
-    "NOT_POKEMON_CENTER": 99
+    "NOT_POKEMON_CENTER": 100
   },
   "alerts": [],
   "sent": 0,
@@ -87,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796269821.586,
-      "age_seconds": 10.3
+      "checked_at": 1796270124.76,
+      "age_seconds": 3.09
     }
   },
   "schedule": {
@@ -124,10 +121,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796269786811,
-    "last_stream_at": 1796269786481,
-    "last_cycle_at": 1796269784956,
-    "next_alarm": 1796270085957,
+    "last_inbox_at": 1796270028345,
+    "last_stream_at": 1796270027993,
+    "last_cycle_at": 1796270026450,
+    "next_alarm": 1796270327451,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
