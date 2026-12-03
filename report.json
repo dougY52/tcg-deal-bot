@@ -1,10 +1,14 @@
 {
-  "checked_at": "2026-12-03T17:01:03.913371+00:00",
+  "checked_at": "2026-12-03T17:01:23.829179+00:00",
   "sources": [
     {
       "id": "pc-de-store",
       "status": "backoff",
       "retry_at": 1796318591.03398
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "not_due"
     },
     {
       "id": "drop-uk-public",
@@ -32,43 +36,21 @@
       "retry_at": 1796318189.3863947
     },
     {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 15,
-      "notes": [],
-      "error": null,
-      "seconds": 1.88
-    },
-    {
       "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 1.91
+      "status": "not_due"
     }
   ],
-  "rejected": {
-    "NOT_POKEMON_CENTER": 34,
-    "GERMANY_NOT_EXPLICIT": 1
-  },
+  "rejected": {},
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 2,
+  "readable_sources": 0,
   "queue_gate": {
-    "status": "no_live_trigger",
+    "status": "not_due",
     "germany_confirmed": false,
     "credits_reserved_this_run": 0,
-    "credit_provider_enabled": false,
-    "signal": {
-      "state": "open",
-      "trigger": false,
-      "germany_confirmed": false,
-      "checked_at": 1796317238.937,
-      "age_seconds": 23.51
-    }
+    "credit_provider_enabled": false
   },
   "schedule": {
     "timezone": "Europe/Berlin",
@@ -77,16 +59,6 @@
   },
   "mydealz": {
     "sources": [
-      {
-        "id": "mydealz-pokemon",
-        "status": "ok",
-        "items": 30
-      },
-      {
-        "id": "mydealz-new",
-        "status": "ok",
-        "items": 30
-      },
       {
         "id": "restockradar",
         "status": "unavailable",
@@ -103,10 +75,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796317034897,
-    "last_stream_at": 1796317034404,
-    "last_cycle_at": 1796317032639,
-    "next_alarm": 1796317333640,
+    "last_inbox_at": 1796317278556,
+    "last_stream_at": 1796317276180,
+    "last_cycle_at": 1796317274363,
+    "next_alarm": 1796317575364,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
