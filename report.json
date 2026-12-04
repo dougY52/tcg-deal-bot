@@ -1,18 +1,10 @@
 {
-  "checked_at": "2026-12-04T21:10:41.311271+00:00",
+  "checked_at": "2026-12-04T21:15:35.875765+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
       "status": "backoff",
       "retry_at": 1796421938.12282
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 18,
-      "notes": [],
-      "error": null,
-      "seconds": 1.23
     },
     {
       "id": "bisafans-public",
@@ -34,12 +26,20 @@
       "seconds": 2.04
     },
     {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 18,
+      "notes": [],
+      "error": null,
+      "seconds": 2.55
+    },
+    {
       "id": "drop-uk-public",
       "status": "ok",
       "items": 19,
       "notes": [],
       "error": null,
-      "seconds": 1.67
+      "seconds": 1.73
     },
     {
       "id": "drop-us-public",
@@ -47,7 +47,7 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.79
+      "seconds": 0.82
     },
     {
       "id": "switchstock-public",
@@ -55,7 +55,7 @@
       "items": 19,
       "notes": [],
       "error": null,
-      "seconds": 1.0
+      "seconds": 1.06
     },
     {
       "id": "pokehunt-public",
@@ -63,7 +63,7 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 0.97
+      "seconds": 0.8
     }
   ],
   "rejected": {
@@ -84,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796418631.663,
-      "age_seconds": 8.32
+      "checked_at": 1796418934.394,
+      "age_seconds": 0.14
     }
   },
   "schedule": {
@@ -121,10 +121,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796418593178,
-    "last_stream_at": 1796418427483,
-    "last_cycle_at": 1796418411432,
-    "next_alarm": 1796418726485,
+    "last_inbox_at": 1796418911284,
+    "last_stream_at": 1796418910756,
+    "last_cycle_at": 1796418908994,
+    "next_alarm": 1796419209994,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
