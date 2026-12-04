@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-04T06:45:38.443145+00:00",
+  "checked_at": "2026-12-04T06:55:35.979531+00:00",
   "sources": [
     {
       "id": "drop-uk-public",
@@ -27,20 +27,20 @@
       "retry_at": 1796370040.8774912
     },
     {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 1.58
-    },
-    {
       "id": "galar-public-discord",
       "status": "ok",
       "items": 15,
       "notes": [],
       "error": null,
-      "seconds": 1.62
+      "seconds": 1.41
+    },
+    {
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 2.03
     },
     {
       "id": "pc-de-store",
@@ -51,7 +51,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.03
+      "seconds": 2.06
     }
   ],
   "rejected": {
@@ -72,8 +72,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796366738.116,
-      "age_seconds": 0
+      "checked_at": 1796367311.057,
+      "age_seconds": 23.36
     }
   },
   "schedule": {
@@ -109,10 +109,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796366706221,
-    "last_stream_at": 1796366690688,
-    "last_cycle_at": 1796366689062,
-    "next_alarm": 1796366990063,
+    "last_inbox_at": 1796367261673,
+    "last_stream_at": 1796367261066,
+    "last_cycle_at": 1796367241672,
+    "next_alarm": 1796367556673,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
@@ -125,7 +125,7 @@
       "POKEMON"
     ],
     "dealz_threshold_percent": 5,
-    "discovery_articles": 32,
+    "discovery_articles": 34,
     "connection_fresh": true
   }
 }
