@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-04T17:41:33.648203+00:00",
+  "checked_at": "2026-12-04T17:42:22.360183+00:00",
   "sources": [
     {
       "id": "drop-uk-public",
@@ -7,24 +7,17 @@
       "retry_at": 1796406214.4073174
     },
     {
-      "id": "drop-us-public",
-      "status": "backoff",
-      "retry_at": 1796406140.8864007
-    },
-    {
-      "id": "switchstock-public",
-      "status": "backoff",
-      "retry_at": 1796406140.8864007
-    },
-    {
-      "id": "pokehunt-public",
-      "status": "backoff",
-      "retry_at": 1796406140.8864007
-    },
-    {
       "id": "reddit-de-public",
       "status": "backoff",
       "retry_at": 1796407297.9911711
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 16,
+      "notes": [],
+      "error": null,
+      "seconds": 1.16
     },
     {
       "id": "bisafans-public",
@@ -32,7 +25,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.02
+      "seconds": 1.66
     },
     {
       "id": "pc-de-store",
@@ -46,23 +39,39 @@
       "seconds": 2.05
     },
     {
-      "id": "galar-public-discord",
+      "id": "drop-us-public",
       "status": "ok",
-      "items": 16,
+      "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.43
+      "seconds": 1.55
+    },
+    {
+      "id": "switchstock-public",
+      "status": "ok",
+      "items": 21,
+      "notes": [],
+      "error": null,
+      "seconds": 0.94
+    },
+    {
+      "id": "pokehunt-public",
+      "status": "ok",
+      "items": 18,
+      "notes": [],
+      "error": null,
+      "seconds": 0.99
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 35,
-    "GERMANY_NOT_EXPLICIT": 1
+    "NOT_POKEMON_CENTER": 93,
+    "GERMANY_NOT_EXPLICIT": 2
   },
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 2,
+  "readable_sources": 5,
   "queue_gate": {
     "status": "no_live_trigger",
     "germany_confirmed": false,
@@ -72,8 +81,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796406089.299,
-      "age_seconds": 2.77
+      "checked_at": 1796406116.802,
+      "age_seconds": 24.21
     }
   },
   "schedule": {
