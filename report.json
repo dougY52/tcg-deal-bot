@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-04T08:50:32.596100+00:00",
+  "checked_at": "2026-12-04T08:55:27.347720+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -12,7 +12,7 @@
       "items": 15,
       "notes": [],
       "error": null,
-      "seconds": 1.38
+      "seconds": 1.48
     },
     {
       "id": "bisafans-public",
@@ -20,7 +20,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.74
+      "seconds": 1.83
     },
     {
       "id": "pc-de-store",
@@ -31,7 +31,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.04
+      "seconds": 2.06
     },
     {
       "id": "drop-uk-public",
@@ -39,7 +39,7 @@
       "items": 22,
       "notes": [],
       "error": null,
-      "seconds": 1.64
+      "seconds": 1.72
     },
     {
       "id": "drop-us-public",
@@ -52,10 +52,10 @@
     {
       "id": "switchstock-public",
       "status": "ok",
-      "items": 24,
+      "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.96
+      "seconds": 1.08
     },
     {
       "id": "pokehunt-public",
@@ -63,12 +63,12 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 1.05
+      "seconds": 0.91
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 109,
-    "GERMANY_NOT_EXPLICIT": 10
+    "NOT_POKEMON_CENTER": 108,
+    "GERMANY_NOT_EXPLICIT": 8
   },
   "alerts": [],
   "sent": 0,
@@ -84,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796374227.434,
-      "age_seconds": 3.75
+      "checked_at": 1796374501.091,
+      "age_seconds": 24.76
     }
   },
   "schedule": {
@@ -118,15 +118,16 @@
   },
   "cardpal_relay": {
     "configured": true,
-    "status": "stream_connected",
+    "status": "retry_wait",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796374007357,
-    "last_stream_at": 1796374006960,
-    "last_cycle_at": 1796374004942,
-    "next_alarm": 1796374305943,
+    "last_inbox_at": 1796374493346,
+    "last_stream_at": 1796374495296,
+    "last_cycle_at": 1796374510958,
+    "next_alarm": 1796374826003,
     "sent": 0,
-    "failures": 0,
+    "last_error": "CARDPAL_NETWORK",
+    "failures": 1,
     "browser_minutes_used": 0,
     "shop_drop_latency_verified": false,
     "pokemon_deals_enabled": true,
@@ -138,6 +139,6 @@
     ],
     "dealz_threshold_percent": 5,
     "discovery_articles": 50,
-    "connection_fresh": true
+    "connection_fresh": false
   }
 }
