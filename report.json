@@ -1,42 +1,30 @@
 {
-  "checked_at": "2026-12-04T06:25:35.287172+00:00",
+  "checked_at": "2026-12-04T06:30:52.189351+00:00",
   "sources": [
+    {
+      "id": "drop-uk-public",
+      "status": "backoff",
+      "retry_at": 1796366135.287172
+    },
+    {
+      "id": "drop-us-public",
+      "status": "backoff",
+      "retry_at": 1796366135.287172
+    },
+    {
+      "id": "switchstock-public",
+      "status": "backoff",
+      "retry_at": 1796366135.287172
+    },
+    {
+      "id": "pokehunt-public",
+      "status": "backoff",
+      "retry_at": 1796366135.287172
+    },
     {
       "id": "reddit-de-public",
       "status": "backoff",
       "retry_at": 1796366439.5307868
-    },
-    {
-      "id": "drop-uk-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 1.14
-    },
-    {
-      "id": "drop-us-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
-    },
-    {
-      "id": "switchstock-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
-    },
-    {
-      "id": "pokehunt-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
     },
     {
       "id": "galar-public-discord",
@@ -44,7 +32,7 @@
       "items": 15,
       "notes": [],
       "error": null,
-      "seconds": 1.47
+      "seconds": 1.38
     },
     {
       "id": "bisafans-public",
@@ -52,7 +40,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.64
+      "seconds": 1.6
     },
     {
       "id": "pc-de-store",
@@ -63,7 +51,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.03
+      "seconds": 2.02
     }
   ],
   "rejected": {
@@ -84,8 +72,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796365529.318,
-      "age_seconds": 4.65
+      "checked_at": 1796365833.664,
+      "age_seconds": 17.21
     }
   },
   "schedule": {
@@ -121,10 +109,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796365353175,
-    "last_stream_at": 1796365352717,
-    "last_cycle_at": 1796365350444,
-    "next_alarm": 1796365651444,
+    "last_inbox_at": 1796365829961,
+    "last_stream_at": 1796365724338,
+    "last_cycle_at": 1796365702472,
+    "next_alarm": 1796366017473,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
@@ -137,7 +125,7 @@
       "POKEMON"
     ],
     "dealz_threshold_percent": 5,
-    "discovery_articles": 29,
+    "discovery_articles": 30,
     "connection_fresh": true
   }
 }
