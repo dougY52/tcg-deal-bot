@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-04T18:01:24.957567+00:00",
+  "checked_at": "2026-12-04T18:01:40.866248+00:00",
   "sources": [
     {
       "id": "pc-de-store",
@@ -27,13 +27,16 @@
       "status": "not_due"
     },
     {
-      "id": "reddit-de-public",
-      "status": "backoff",
-      "retry_at": 1796407297.9911711
-    },
-    {
       "id": "bisafans-public",
       "status": "not_due"
+    },
+    {
+      "id": "reddit-de-public",
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.11
     }
   ],
   "rejected": {},
