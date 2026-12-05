@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-05T17:57:18.091554+00:00",
+  "checked_at": "2026-12-05T17:58:21.798170+00:00",
   "sources": [
     {
       "id": "pc-de-store",
@@ -8,11 +8,8 @@
     },
     {
       "id": "reddit-de-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.13
+      "status": "backoff",
+      "retry_at": 1796497038.0915544
     },
     {
       "id": "galar-public-discord",
@@ -20,7 +17,7 @@
       "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 1.19
+      "seconds": 1.14
     },
     {
       "id": "bisafans-public",
@@ -28,7 +25,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.75
+      "seconds": 1.65
     },
     {
       "id": "drop-uk-public",
@@ -36,7 +33,7 @@
       "items": 22,
       "notes": [],
       "error": null,
-      "seconds": 1.06
+      "seconds": 1.56
     },
     {
       "id": "drop-us-public",
@@ -44,27 +41,27 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.99
+      "seconds": 0.91
     },
     {
       "id": "switchstock-public",
       "status": "ok",
-      "items": 18,
+      "items": 25,
       "notes": [],
       "error": null,
-      "seconds": 1.0
+      "seconds": 0.98
     },
     {
       "id": "pokehunt-public",
       "status": "ok",
-      "items": 21,
+      "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 1.01
+      "seconds": 1.1
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 110,
+    "NOT_POKEMON_CENTER": 114,
     "GERMANY_NOT_EXPLICIT": 8
   },
   "alerts": [],
@@ -81,8 +78,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796493436.892,
-      "age_seconds": 0
+      "checked_at": 1796493495.095,
+      "age_seconds": 5.37
     }
   },
   "schedule": {
