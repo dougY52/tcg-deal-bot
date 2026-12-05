@@ -1,10 +1,13 @@
 {
-  "checked_at": "2026-12-05T07:40:37.933948+00:00",
+  "checked_at": "2026-12-05T07:45:28.602002+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
-      "status": "backoff",
-      "retry_at": 1796456439.3431973
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.1
     },
     {
       "id": "galar-public-discord",
@@ -12,7 +15,7 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 1.82
+      "seconds": 1.13
     },
     {
       "id": "bisafans-public",
@@ -20,7 +23,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.05
+      "seconds": 1.68
     },
     {
       "id": "pc-de-store",
@@ -31,7 +34,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.08
+      "seconds": 2.04
     },
     {
       "id": "drop-uk-public",
@@ -39,7 +42,7 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 1.67
+      "seconds": 1.43
     },
     {
       "id": "drop-us-public",
@@ -55,7 +58,7 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 0.92
+      "seconds": 0.99
     },
     {
       "id": "pokehunt-public",
@@ -63,7 +66,7 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 1.06
+      "seconds": 0.98
     }
   ],
   "rejected": {
@@ -84,8 +87,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796456421.67,
-      "age_seconds": 14.69
+      "checked_at": 1796456724.728,
+      "age_seconds": 2.45
     }
   },
   "schedule": {
@@ -121,10 +124,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796456351296,
-    "last_stream_at": 1796456350909,
-    "last_cycle_at": 1796456349293,
-    "next_alarm": 1796456650293,
+    "last_inbox_at": 1796456593021,
+    "last_stream_at": 1796456592457,
+    "last_cycle_at": 1796456590872,
+    "next_alarm": 1796456891872,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
@@ -137,7 +140,7 @@
       "POKEMON"
     ],
     "dealz_threshold_percent": 5,
-    "discovery_articles": 21,
+    "discovery_articles": 20,
     "connection_fresh": true
   }
 }
