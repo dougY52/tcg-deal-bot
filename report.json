@@ -1,10 +1,13 @@
 {
-  "checked_at": "2026-12-06T21:55:28.183930+00:00",
+  "checked_at": "2026-12-06T22:00:55.620143+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
-      "status": "backoff",
-      "retry_at": 1796594447.5896423
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.15
     },
     {
       "id": "galar-public-discord",
@@ -12,7 +15,7 @@
       "items": 16,
       "notes": [],
       "error": null,
-      "seconds": 1.44
+      "seconds": 1.48
     },
     {
       "id": "pc-de-store",
@@ -23,7 +26,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.06
+      "seconds": 2.05
     },
     {
       "id": "bisafans-public",
@@ -31,15 +34,15 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.08
+      "seconds": 1.98
     },
     {
       "id": "drop-uk-public",
       "status": "ok",
-      "items": 18,
+      "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.92
+      "seconds": 2.29
     },
     {
       "id": "drop-us-public",
@@ -47,7 +50,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.66
+      "seconds": 0.63
     },
     {
       "id": "switchstock-public",
@@ -55,7 +58,7 @@
       "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 1.17
+      "seconds": 1.07
     },
     {
       "id": "pokehunt-public",
@@ -63,11 +66,11 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 0.86
+      "seconds": 0.94
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 101,
+    "NOT_POKEMON_CENTER": 103,
     "GERMANY_NOT_EXPLICIT": 8
   },
   "alerts": [],
@@ -84,8 +87,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796594127.904,
-      "age_seconds": 0
+      "checked_at": 1796594433.819,
+      "age_seconds": 20.27
     }
   },
   "schedule": {
@@ -123,10 +126,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796594098675,
-    "last_stream_at": 1796594098250,
-    "last_cycle_at": 1796594096616,
-    "next_alarm": 1796594397616,
+    "last_inbox_at": 1796594340332,
+    "last_stream_at": 1796594339944,
+    "last_cycle_at": 1796594338206,
+    "next_alarm": 1796594639206,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
