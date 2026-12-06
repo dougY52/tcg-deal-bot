@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-06T17:14:27.623491+00:00",
+  "checked_at": "2026-12-06T17:15:34.556523+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -7,20 +7,12 @@
       "retry_at": 1796579457.5117757
     },
     {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 17,
-      "notes": [],
-      "error": null,
-      "seconds": 1.46
-    },
-    {
       "id": "bisafans-public",
       "status": "ok",
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.62
+      "seconds": 1.73
     },
     {
       "id": "pc-de-store",
@@ -31,7 +23,15 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.05
+      "seconds": 2.04
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 17,
+      "notes": [],
+      "error": null,
+      "seconds": 3.06
     },
     {
       "id": "drop-uk-public",
@@ -39,7 +39,7 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 1.68
+      "seconds": 1.74
     },
     {
       "id": "drop-us-public",
@@ -47,27 +47,27 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.8
+      "seconds": 0.71
     },
     {
       "id": "switchstock-public",
       "status": "ok",
-      "items": 17,
+      "items": 24,
       "notes": [],
       "error": null,
-      "seconds": 1.01
+      "seconds": 1.12
     },
     {
       "id": "pokehunt-public",
       "status": "ok",
-      "items": 18,
+      "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.97
+      "seconds": 0.95
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 103,
+    "NOT_POKEMON_CENTER": 113,
     "GERMANY_NOT_EXPLICIT": 8
   },
   "alerts": [],
@@ -84,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796577240.189,
-      "age_seconds": 26.12
+      "checked_at": 1796577333.23,
+      "age_seconds": 0
     }
   },
   "schedule": {
