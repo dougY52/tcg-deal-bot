@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-06T21:20:39.121649+00:00",
+  "checked_at": "2026-12-06T21:25:25.289518+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -7,12 +7,20 @@
       "retry_at": 1796594447.5896423
     },
     {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 16,
+      "notes": [],
+      "error": null,
+      "seconds": 1.23
+    },
+    {
       "id": "bisafans-public",
       "status": "ok",
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.63
+      "seconds": 1.96
     },
     {
       "id": "pc-de-store",
@@ -23,15 +31,15 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.04
+      "seconds": 2.06
     },
     {
       "id": "drop-uk-public",
       "status": "ok",
-      "items": 20,
+      "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 1.59
+      "seconds": 1.72
     },
     {
       "id": "drop-us-public",
@@ -39,7 +47,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.33
+      "seconds": 0.87
     },
     {
       "id": "switchstock-public",
@@ -47,27 +55,19 @@
       "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 0.57
+      "seconds": 1.2
     },
     {
       "id": "pokehunt-public",
       "status": "ok",
-      "items": 21,
+      "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 0.95
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 16,
-      "notes": [],
-      "error": null,
-      "seconds": 19.32
+      "seconds": 0.86
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 106,
+    "NOT_POKEMON_CENTER": 101,
     "GERMANY_NOT_EXPLICIT": 8
   },
   "alerts": [],
@@ -84,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796592029.277,
-      "age_seconds": 8.52
+      "checked_at": 1796592304.167,
+      "age_seconds": 19.44
     }
   },
   "schedule": {
@@ -123,10 +123,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796591921673,
-    "last_stream_at": 1796591921220,
-    "last_cycle_at": 1796591919604,
-    "next_alarm": 1796592220604,
+    "last_inbox_at": 1796592163291,
+    "last_stream_at": 1796592162902,
+    "last_cycle_at": 1796592161173,
+    "next_alarm": 1796592462173,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
