@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-07T15:58:22.815689+00:00",
+  "checked_at": "2026-12-07T15:59:21.672426+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -12,7 +12,7 @@
       "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 1.26
+      "seconds": 1.43
     },
     {
       "id": "bisafans-public",
@@ -20,7 +20,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.75
+      "seconds": 1.68
     },
     {
       "id": "pc-de-store",
@@ -31,15 +31,15 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.11
+      "seconds": 2.04
     },
     {
       "id": "drop-uk-public",
       "status": "ok",
-      "items": 20,
+      "items": 16,
       "notes": [],
       "error": null,
-      "seconds": 6.79
+      "seconds": 16.08
     },
     {
       "id": "drop-us-public",
@@ -47,34 +47,34 @@
       "items": 19,
       "notes": [],
       "error": null,
-      "seconds": 3.98
+      "seconds": 11.7
     },
     {
       "id": "switchstock-public",
-      "status": "ok",
-      "items": 18,
+      "status": "unavailable",
+      "items": 0,
       "notes": [],
-      "error": null,
-      "seconds": 4.45
+      "error": "FetchError",
+      "seconds": 2.27
     },
     {
       "id": "pokehunt-public",
-      "status": "ok",
-      "items": 18,
+      "status": "unavailable",
+      "items": 0,
       "notes": [],
-      "error": null,
-      "seconds": 4.48
+      "error": "FetchError",
+      "seconds": 0.0
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 101,
-    "GERMANY_NOT_EXPLICIT": 11
+    "NOT_POKEMON_CENTER": 64,
+    "GERMANY_NOT_EXPLICIT": 8
   },
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 6,
+  "readable_sources": 4,
   "queue_gate": {
     "status": "no_live_trigger",
     "germany_confirmed": false,
@@ -84,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796659097.956,
-      "age_seconds": 3.42
+      "checked_at": 1796659159.19,
+      "age_seconds": 1.13
     }
   },
   "schedule": {
