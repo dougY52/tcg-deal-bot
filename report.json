@@ -1,18 +1,10 @@
 {
-  "checked_at": "2026-12-08T16:09:26.033449+00:00",
+  "checked_at": "2026-12-08T16:10:33.414902+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
       "status": "backoff",
       "retry_at": 1796748062.739792
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 16,
-      "notes": [],
-      "error": null,
-      "seconds": 1.43
     },
     {
       "id": "bisafans-public",
@@ -23,6 +15,14 @@
       "seconds": 1.74
     },
     {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 16,
+      "notes": [],
+      "error": null,
+      "seconds": 1.8
+    },
+    {
       "id": "pc-de-store",
       "status": "blocked",
       "items": 0,
@@ -31,15 +31,15 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.09
+      "seconds": 2.05
     },
     {
       "id": "drop-uk-public",
       "status": "ok",
-      "items": 20,
+      "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 1.71
+      "seconds": 1.81
     },
     {
       "id": "drop-us-public",
@@ -47,28 +47,28 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 1.13
+      "seconds": 0.72
     },
     {
       "id": "switchstock-public",
       "status": "ok",
-      "items": 25,
+      "items": 15,
       "notes": [],
       "error": null,
-      "seconds": 1.49
+      "seconds": 1.31
     },
     {
       "id": "pokehunt-public",
       "status": "ok",
-      "items": 21,
+      "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 0.6
+      "seconds": 0.73
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 113,
-    "GERMANY_NOT_EXPLICIT": 10
+    "NOT_POKEMON_CENTER": 98,
+    "GERMANY_NOT_EXPLICIT": 9
   },
   "alerts": [],
   "sent": 0,
@@ -84,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796746156.583,
-      "age_seconds": 8.1
+      "checked_at": 1796746217.453,
+      "age_seconds": 14.57
     }
   },
   "schedule": {
