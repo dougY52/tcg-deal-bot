@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-08T18:00:49.812903+00:00",
+  "checked_at": "2026-12-08T18:01:09.405917+00:00",
   "sources": [
     {
       "id": "pc-de-store",
@@ -32,20 +32,20 @@
       "retry_at": 1796755298.7881334
     },
     {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 16,
-      "notes": [],
-      "error": null,
-      "seconds": 1.32
-    },
-    {
       "id": "bisafans-public",
       "status": "ok",
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.75
+      "seconds": 1.63
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 16,
+      "notes": [],
+      "error": null,
+      "seconds": 1.7
     }
   ],
   "rejected": {
@@ -65,8 +65,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796752830.883,
-      "age_seconds": 17.52
+      "checked_at": 1796752863.298,
+      "age_seconds": 4.77
     }
   },
   "schedule": {
@@ -100,27 +100,8 @@
     "errors": []
   },
   "cardpal_relay": {
-    "configured": true,
-    "status": "stream_connected",
-    "enabled_at": 1793565143326,
-    "baseline_at": 1793565144804,
-    "last_inbox_at": 1796752837655,
-    "last_stream_at": 1796752747184,
-    "last_cycle_at": 1796752745540,
-    "next_alarm": 1796753046540,
-    "sent": 0,
-    "failures": 0,
-    "browser_minutes_used": 0,
-    "shop_drop_latency_verified": false,
-    "pokemon_deals_enabled": true,
-    "tcg_deals_enabled": true,
-    "subscribed_franchises": [
-      "DRAGONBALL",
-      "ONEPIECE",
-      "POKEMON"
-    ],
-    "dealz_threshold_percent": 5,
-    "discovery_articles": 5,
-    "connection_fresh": true
+    "status": "unavailable",
+    "connection_fresh": false,
+    "shop_drop_latency_verified": false
   }
 }
