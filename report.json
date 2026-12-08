@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-08T16:08:23.987942+00:00",
+  "checked_at": "2026-12-08T16:09:26.033449+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -12,7 +12,15 @@
       "items": 16,
       "notes": [],
       "error": null,
-      "seconds": 1.56
+      "seconds": 1.43
+    },
+    {
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 1.74
     },
     {
       "id": "pc-de-store",
@@ -23,23 +31,15 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.05
-    },
-    {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 2.12
+      "seconds": 2.09
     },
     {
       "id": "drop-uk-public",
       "status": "ok",
-      "items": 17,
+      "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.09
+      "seconds": 1.71
     },
     {
       "id": "drop-us-public",
@@ -47,28 +47,28 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.97
+      "seconds": 1.13
     },
     {
       "id": "switchstock-public",
       "status": "ok",
-      "items": 15,
+      "items": 25,
       "notes": [],
       "error": null,
-      "seconds": 0.99
+      "seconds": 1.49
     },
     {
       "id": "pokehunt-public",
       "status": "ok",
-      "items": 18,
+      "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 1.0
+      "seconds": 0.6
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 98,
-    "GERMANY_NOT_EXPLICIT": 9
+    "NOT_POKEMON_CENTER": 113,
+    "GERMANY_NOT_EXPLICIT": 10
   },
   "alerts": [],
   "sent": 0,
@@ -84,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796746078.381,
-      "age_seconds": 24.08
+      "checked_at": 1796746156.583,
+      "age_seconds": 8.1
     }
   },
   "schedule": {
@@ -123,10 +123,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796745923032,
-    "last_stream_at": 1796745922574,
-    "last_cycle_at": 1796745920880,
-    "next_alarm": 1796746221881,
+    "last_inbox_at": 1796746164547,
+    "last_stream_at": 1796746164148,
+    "last_cycle_at": 1796746162536,
+    "next_alarm": 1796746463538,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
