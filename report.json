@@ -1,14 +1,10 @@
 {
-  "checked_at": "2026-12-08T17:41:38.788133+00:00",
+  "checked_at": "2026-12-08T17:42:33.830334+00:00",
   "sources": [
     {
       "id": "pc-de-store",
       "status": "backoff",
       "retry_at": 1796754275.670137
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "not_due"
     },
     {
       "id": "drop-uk-public",
@@ -31,29 +27,47 @@
       "retry_at": 1796754449.4603684
     },
     {
-      "id": "bisafans-public",
-      "status": "not_due"
+      "id": "reddit-de-public",
+      "status": "backoff",
+      "retry_at": 1796755298.7881334
     },
     {
-      "id": "reddit-de-public",
-      "status": "unavailable",
-      "items": 0,
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 16,
       "notes": [],
-      "error": "FetchError",
-      "seconds": 0.08
+      "error": null,
+      "seconds": 1.46
+    },
+    {
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 2.04
     }
   ],
-  "rejected": {},
+  "rejected": {
+    "NOT_POKEMON_CENTER": 36
+  },
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 0,
+  "readable_sources": 2,
   "queue_gate": {
-    "status": "not_due",
+    "status": "no_live_trigger",
     "germany_confirmed": false,
     "credits_reserved_this_run": 0,
-    "credit_provider_enabled": false
+    "credit_provider_enabled": false,
+    "signal": {
+      "state": "open",
+      "trigger": false,
+      "germany_confirmed": false,
+      "checked_at": 1796751744.147,
+      "age_seconds": 8.15
+    }
   },
   "schedule": {
     "timezone": "Europe/Berlin",
@@ -63,12 +77,24 @@
   "mydealz": {
     "sources": [
       {
+        "id": "mydealz-pokemon",
+        "status": "ok",
+        "items": 30
+      },
+      {
+        "id": "mydealz-new",
+        "status": "ok",
+        "items": 30
+      },
+      {
         "id": "restockradar",
         "status": "unavailable",
         "error": "FetchError"
       }
     ],
-    "rejected": {},
+    "rejected": {
+      "STALE_OR_UNDATED": 1
+    },
     "alerts": [],
     "sent": 0,
     "errors": []
