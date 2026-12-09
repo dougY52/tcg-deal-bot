@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-09T20:05:35.179247+00:00",
+  "checked_at": "2026-12-09T20:10:35.551208+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -12,7 +12,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.64
+      "seconds": 1.65
     },
     {
       "id": "pc-de-store",
@@ -23,7 +23,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.05
+      "seconds": 2.04
     },
     {
       "id": "drop-uk-public",
@@ -31,7 +31,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.73
+      "seconds": 2.53
     },
     {
       "id": "drop-us-public",
@@ -39,23 +39,23 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.42
+      "seconds": 0.78
     },
     {
       "id": "switchstock-public",
       "status": "ok",
-      "items": 24,
+      "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.06
+      "seconds": 1.24
     },
     {
       "id": "pokehunt-public",
       "status": "ok",
-      "items": 21,
+      "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 0.75
+      "seconds": 0.64
     },
     {
       "id": "galar-public-discord",
@@ -63,11 +63,11 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 6.39
+      "seconds": 21.16
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 95,
+    "NOT_POKEMON_CENTER": 88,
     "GERMANY_NOT_EXPLICIT": 22,
     "SPECULATION": 1,
     "NO_ACTIONABLE_SIGNAL": 1
@@ -86,8 +86,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796846708.679,
-      "age_seconds": 25.15
+      "checked_at": 1796847028.545,
+      "age_seconds": 5.67
     }
   },
   "schedule": {
@@ -114,23 +114,21 @@
       }
     ],
     "rejected": {
-      "STALE_OR_UNDATED": 2
+      "STALE_OR_UNDATED": 4
     },
     "alerts": [],
     "sent": 0,
-    "errors": [
-      "Community article: ValueError"
-    ]
+    "errors": []
   },
   "cardpal_relay": {
     "configured": true,
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796846568386,
-    "last_stream_at": 1796846567860,
-    "last_cycle_at": 1796846565932,
-    "next_alarm": 1796846866937,
+    "last_inbox_at": 1796847053066,
+    "last_stream_at": 1796847051582,
+    "last_cycle_at": 1796847049466,
+    "next_alarm": 1796847350468,
     "sent": 1,
     "failures": 0,
     "browser_minutes_used": 0,
