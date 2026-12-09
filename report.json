@@ -1,13 +1,10 @@
 {
-  "checked_at": "2026-12-08T23:55:32.814076+00:00",
+  "checked_at": "2026-12-09T00:00:51.722128+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.11
+      "status": "backoff",
+      "retry_at": 1796777732.8140757
     },
     {
       "id": "galar-public-discord",
@@ -23,7 +20,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.95
+      "seconds": 1.68
     },
     {
       "id": "pc-de-store",
@@ -34,7 +31,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.09
+      "seconds": 2.05
     },
     {
       "id": "drop-uk-public",
@@ -42,7 +39,7 @@
       "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 1.6
+      "seconds": 1.54
     },
     {
       "id": "drop-us-public",
@@ -50,7 +47,7 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 1.92
+      "seconds": 0.96
     },
     {
       "id": "switchstock-public",
@@ -58,7 +55,7 @@
       "items": 16,
       "notes": [],
       "error": null,
-      "seconds": 0.54
+      "seconds": 1.0
     },
     {
       "id": "pokehunt-public",
@@ -87,8 +84,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796774120.795,
-      "age_seconds": 10.49
+      "checked_at": 1796774421.6,
+      "age_seconds": 28.78
     }
   },
   "schedule": {
@@ -126,10 +123,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796773912384,
-    "last_stream_at": 1796773911965,
-    "last_cycle_at": 1796773910204,
-    "next_alarm": 1796774211205,
+    "last_inbox_at": 1796774395590,
+    "last_stream_at": 1796774395186,
+    "last_cycle_at": 1796774393553,
+    "next_alarm": 1796774694554,
     "sent": 0,
     "failures": 0,
     "browser_minutes_used": 0,
