@@ -1,0 +1,128 @@
+name: Discord Nachricht manuell senden
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: 'Text für den vorhandenen Discord-Channel'
+        required: true
+        type: string
+      gif_url:
+        description: 'Optional: direkte HTTPS-Adresse einer GIF-Datei'
+        required: false
+        type: string
+      gif_path:
+        description: 'Alternativ: GIF-Datei im Repository, z.B. manual-media/enton.gif'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-manual-send
+  cancel-in-progress: false
+
+jobs:
+  send:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Send text, then original GIF
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MESSAGE: ${{ inputs.message }}
+          GIF_URL: ${{ inputs.gif_url }}
+          GIF_PATH: ${{ inputs.gif_path }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, sys, urllib.parse, urllib.request, urllib.error, uuid, time
+
+          def fail(message):
+              sys.exit(message)
+
+          webhook = os.environ.get("DISCORD_WEBHOOK_URL", "")
+          try:
+              parsed = urllib.parse.urlsplit(webhook)
+              if parsed.scheme != "https" or parsed.hostname not in ("discord.com", "discordapp.com", "canary.discord.com", "ptb.discord.com") or not parsed.path.startswith("/api/webhooks/") or parsed.username or parsed.password:
+                  fail("Existing Discord webhook missing or invalid.")
+          except ValueError:
+              fail("Existing Discord webhook invalid.")
+          params = dict(urllib.parse.parse_qsl(parsed.query))
+          params["wait"] = "true"
+          webhook = urllib.parse.urlunsplit(parsed._replace(query=urllib.parse.urlencode(params), fragment=""))
+
+          message = os.environ.get("MESSAGE", "").strip()
+          if not message or len(message) > 2000:
+              fail("Message must contain 1-2000 characters.")
+
+          url = os.environ.get("GIF_URL", "").strip()
+          path = os.environ.get("GIF_PATH", "").strip()
+          if url and path:
+              fail("Provide either GIF_URL or GIF_PATH, not both.")
+          gif = None
+          limit = 8 * 1024 * 1024
+          if url:
+              try:
+                  source = urllib.parse.urlsplit(url)
+                  if source.scheme != "https" or not source.hostname or source.username or source.password:
+                      fail("GIF_URL must be an HTTPS file URL.")
+                  req = urllib.request.Request(url, headers={"User-Agent": "TCGManualSend/1.0"})
+                  with urllib.request.urlopen(req, timeout=15) as response:
+                      if urllib.parse.urlsplit(response.geturl()).scheme != "https":
+                          fail("GIF URL redirected away from HTTPS.")
+                      gif = response.read(limit + 1)
+              except (OSError, ValueError):
+                  fail("Could not retrieve GIF; no Discord message sent.")
+          elif path:
+              try:
+                  root = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+                  target = (root / path).resolve()
+                  if not target.is_relative_to(root) or target.suffix.lower() != ".gif":
+                      fail("GIF_PATH must point to a GIF inside the repository.")
+                  with target.open("rb") as f:
+                      gif = f.read(limit + 1)
+              except (OSError, ValueError):
+                  fail("Could not read GIF; no Discord message sent.")
+          if gif is not None and (len(gif) > limit or not gif.startswith((b"GIF87a", b"GIF89a"))):
+              fail("Invalid GIF or file exceeds 8 MiB; no Discord message sent.")
+
+          # Never forward credentials through a redirect.
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect)
+
+          def send(payload, content_type, label):
+              req = urllib.request.Request(webhook, data=payload, headers={"Content-Type": content_type, "User-Agent": "TCGManualSend/1.0"}, method="POST")
+              try:
+                  with opener.open(req, timeout=25) as response:
+                      data = json.loads(response.read(65536))
+                      if not data.get("id"):
+                          fail(label + ": Discord receipt missing.")
+                      print(label + " delivered; message ID " + str(data["id"]))
+              except urllib.error.HTTPError as error:
+                  fail(label + ": Discord HTTP " + str(error.code) + ". Do not rerun without checking the channel.")
+              except (OSError, ValueError):
+                  fail(label + ": delivery uncertain; check the channel before retrying.")
+
+          send(json.dumps({"content": message, "allowed_mentions": {"parse": []}}).encode(), "application/json", "Text")
+          if gif is not None:
+              time.sleep(1)
+              boundary = "tcg-" + uuid.uuid4().hex
+              prefix = (
+                  "--" + boundary + "\r\n"
+                  'Content-Disposition: form-data; name="payload_json"\r\n'
+                  "Content-Type: application/json\r\n\r\n"
+                  '{"allowed_mentions":{"parse":[]},"attachments":[{"id":0,"filename":"enton.gif"}]}' + "\r\n"
+                  "--" + boundary + "\r\n"
+                  'Content-Disposition: form-data; name="files[0]"; filename="enton.gif"\r\n'
+                  "Content-Type: image/gif\r\n\r\n"
+              ).encode()
+              body = prefix + gif + ("\r\n--" + boundary + "--\r\n").encode()
+              send(body, "multipart/form-data; boundary=" + boundary, "GIF")
+          PY
