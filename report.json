@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-09T17:44:23.440053+00:00",
+  "checked_at": "2026-12-09T17:45:32.922435+00:00",
   "sources": [
     {
       "id": "pc-de-store",
@@ -17,7 +17,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.2
+      "seconds": 1.22
     },
     {
       "id": "bisafans-public",
@@ -25,44 +25,44 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.06
+      "seconds": 1.8
     },
     {
       "id": "drop-uk-public",
       "status": "ok",
-      "items": 20,
+      "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 1.65
+      "seconds": 1.68
     },
     {
       "id": "drop-us-public",
       "status": "ok",
-      "items": 21,
+      "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.98
+      "seconds": 1.31
     },
     {
       "id": "switchstock-public",
       "status": "ok",
-      "items": 26,
+      "items": 19,
       "notes": [],
       "error": null,
-      "seconds": 1.01
+      "seconds": 0.58
     },
     {
       "id": "pokehunt-public",
       "status": "ok",
-      "items": 21,
+      "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 1.53
+      "seconds": 1.06
     }
   ],
   "rejected": {
-    "GERMANY_NOT_EXPLICIT": 16,
-    "NOT_POKEMON_CENTER": 104,
+    "GERMANY_NOT_EXPLICIT": 14,
+    "NOT_POKEMON_CENTER": 92,
     "SPECULATION": 1,
     "NO_ACTIONABLE_SIGNAL": 1
   },
@@ -72,15 +72,16 @@
   "inventory_confirmed": false,
   "readable_sources": 6,
   "queue_gate": {
-    "status": "no_live_trigger",
+    "status": "confirmation_not_enabled",
     "germany_confirmed": false,
     "credits_reserved_this_run": 0,
     "credit_provider_enabled": false,
     "signal": {
-      "state": "unknown",
-      "trigger": false,
+      "state": "live",
+      "trigger": true,
       "germany_confirmed": false,
-      "reason": "STALE_PUBLIC_SIGNAL"
+      "checked_at": 1796838316.25,
+      "age_seconds": 15.25
     }
   },
   "schedule": {
@@ -118,8 +119,8 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796838032106,
-    "last_stream_at": 1796838031699,
+    "last_inbox_at": 1796838273827,
+    "last_stream_at": 1796838273370,
     "last_cycle_at": 1796838271661,
     "next_alarm": 1796838572663,
     "sent": 0,
