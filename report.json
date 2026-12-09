@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-09T17:29:29.739001+00:00",
+  "checked_at": "2026-12-09T17:30:44.029788+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -12,7 +12,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.31
+      "seconds": 1.22
     },
     {
       "id": "bisafans-public",
@@ -20,18 +20,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.07
-    },
-    {
-      "id": "pc-de-store",
-      "status": "blocked",
-      "items": 0,
-      "notes": [
-        "BLOCKED_NOT_STOCK",
-        "QUEUE_FRAME_READ"
-      ],
-      "error": null,
-      "seconds": 2.07
+      "seconds": 1.62
     },
     {
       "id": "drop-uk-public",
@@ -39,36 +28,44 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.79
+      "seconds": 1.51
     },
     {
       "id": "drop-us-public",
       "status": "ok",
-      "items": 20,
+      "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.83
+      "seconds": 1.24
     },
     {
       "id": "switchstock-public",
       "status": "ok",
-      "items": 16,
+      "items": 26,
       "notes": [],
       "error": null,
-      "seconds": 1.12
+      "seconds": 0.96
     },
     {
       "id": "pokehunt-public",
       "status": "ok",
-      "items": 18,
+      "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.95
+      "seconds": 0.87
+    },
+    {
+      "id": "pc-de-store",
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "RemoteDisconnected",
+      "seconds": 14.89
     }
   ],
   "rejected": {
     "GERMANY_NOT_EXPLICIT": 12,
-    "NOT_POKEMON_CENTER": 94,
+    "NOT_POKEMON_CENTER": 108,
     "SPECULATION": 1,
     "NO_ACTIONABLE_SIGNAL": 1
   },
@@ -86,8 +83,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796837341.425,
-      "age_seconds": 26.78
+      "checked_at": 1796837430.306,
+      "age_seconds": 12.38
     }
   },
   "schedule": {
