@@ -1,10 +1,14 @@
 {
-  "checked_at": "2026-12-09T18:22:09.427840+00:00",
+  "checked_at": "2026-12-09T18:22:44.075763+00:00",
   "sources": [
     {
       "id": "pc-de-store",
       "status": "backoff",
       "retry_at": 1796841044.029788
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "not_due"
     },
     {
       "id": "drop-uk-public",
@@ -32,43 +36,21 @@
       "retry_at": 1796841993.3925474
     },
     {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 15,
-      "notes": [],
-      "error": null,
-      "seconds": 1.45
-    },
-    {
       "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 2.0
+      "status": "not_due"
     }
   ],
-  "rejected": {
-    "NOT_POKEMON_CENTER": 34,
-    "GERMANY_NOT_EXPLICIT": 1
-  },
+  "rejected": {},
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 2,
+  "readable_sources": 0,
   "queue_gate": {
-    "status": "confirmation_not_enabled",
+    "status": "not_due",
     "germany_confirmed": false,
     "credits_reserved_this_run": 0,
-    "credit_provider_enabled": false,
-    "signal": {
-      "state": "live",
-      "trigger": true,
-      "germany_confirmed": false,
-      "checked_at": 1796840519.762,
-      "age_seconds": 8.11
-    }
+    "credit_provider_enabled": false
   },
   "schedule": {
     "timezone": "Europe/Berlin",
@@ -78,29 +60,15 @@
   "mydealz": {
     "sources": [
       {
-        "id": "mydealz-pokemon",
-        "status": "ok",
-        "items": 30
-      },
-      {
-        "id": "mydealz-new",
-        "status": "ok",
-        "items": 30
-      },
-      {
         "id": "restockradar",
         "status": "unavailable",
         "error": "FetchError"
       }
     ],
-    "rejected": {
-      "STALE_OR_UNDATED": 1
-    },
+    "rejected": {},
     "alerts": [],
     "sent": 0,
-    "errors": [
-      "Community article: ValueError"
-    ]
+    "errors": []
   },
   "cardpal_relay": {
     "configured": true,
