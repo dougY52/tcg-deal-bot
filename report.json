@@ -1,10 +1,20 @@
 {
-  "checked_at": "2026-12-10T20:50:40.129854+00:00",
+  "checked_at": "2026-12-10T20:55:35.508428+00:00",
   "sources": [
     {
       "id": "pc-de-store",
       "status": "backoff",
       "retry_at": 1796937640.510019
+    },
+    {
+      "id": "switchstock-public",
+      "status": "backoff",
+      "retry_at": 1796936440.1298537
+    },
+    {
+      "id": "pokehunt-public",
+      "status": "backoff",
+      "retry_at": 1796936140.1298537
     },
     {
       "id": "reddit-de-public",
@@ -17,7 +27,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.33
+      "seconds": 1.76
     },
     {
       "id": "bisafans-public",
@@ -25,7 +35,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.01
+      "seconds": 2.05
     },
     {
       "id": "drop-uk-public",
@@ -41,23 +51,7 @@
       "items": 19,
       "notes": [],
       "error": null,
-      "seconds": 0.83
-    },
-    {
-      "id": "switchstock-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 1.12
-    },
-    {
-      "id": "pokehunt-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
+      "seconds": 0.84
     }
   ],
   "rejected": {
@@ -80,8 +74,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796935835.805,
-      "age_seconds": 2.79
+      "checked_at": 1796936133.162,
+      "age_seconds": 0.81
     }
   },
   "schedule": {
@@ -119,10 +113,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796935640321,
-    "last_stream_at": 1796935639912,
-    "last_cycle_at": 1796935638007,
-    "next_alarm": 1796935939008,
+    "last_inbox_at": 1796936124165,
+    "last_stream_at": 1796936123759,
+    "last_cycle_at": 1796936122012,
+    "next_alarm": 1796936423013,
     "sent": 1,
     "failures": 0,
     "browser_minutes_used": 0,
