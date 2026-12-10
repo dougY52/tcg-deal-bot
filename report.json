@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-10T12:30:51.075490+00:00",
+  "checked_at": "2026-12-10T12:35:24.447537+00:00",
   "sources": [
     {
       "id": "pc-de-store",
@@ -8,11 +8,8 @@
     },
     {
       "id": "reddit-de-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.1
+      "status": "backoff",
+      "retry_at": 1796909451.0754902
     },
     {
       "id": "galar-public-discord",
@@ -20,7 +17,7 @@
       "items": 12,
       "notes": [],
       "error": null,
-      "seconds": 1.32
+      "seconds": 1.19
     },
     {
       "id": "bisafans-public",
@@ -28,7 +25,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.58
+      "seconds": 1.75
     },
     {
       "id": "drop-uk-public",
@@ -36,7 +33,7 @@
       "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 1.24
+      "seconds": 1.28
     },
     {
       "id": "drop-us-public",
@@ -52,7 +49,7 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.88
+      "seconds": 1.0
     },
     {
       "id": "pokehunt-public",
@@ -60,7 +57,7 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 0.99
+      "seconds": 0.83
     }
   ],
   "rejected": {
@@ -83,8 +80,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1796905819.25,
-      "age_seconds": 30.49
+      "checked_at": 1796906120.574,
+      "age_seconds": 2.46
     }
   },
   "schedule": {
@@ -122,10 +119,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1796905641154,
-    "last_stream_at": 1796905640791,
-    "last_cycle_at": 1796905639121,
-    "next_alarm": 1796905940122,
+    "last_inbox_at": 1796906124323,
+    "last_stream_at": 1796906123949,
+    "last_cycle_at": 1796906122347,
+    "next_alarm": 1796906423348,
     "sent": 1,
     "failures": 0,
     "browser_minutes_used": 0,
