@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-11T18:00:52.879857+00:00",
+  "checked_at": "2026-12-11T18:01:17.730272+00:00",
   "sources": [
     {
       "id": "pc-de-store",
@@ -32,30 +32,30 @@
       "retry_at": 1797014183.2236128
     },
     {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 13,
-      "notes": [],
-      "error": null,
-      "seconds": 1.29
-    },
-    {
       "id": "bisafans-public",
       "status": "ok",
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.58
+      "seconds": 2.01
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 26.09
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 33
+    "NOT_POKEMON_CENTER": 20
   },
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 2,
+  "readable_sources": 1,
   "queue_gate": {
     "status": "no_live_trigger",
     "germany_confirmed": false,
@@ -65,8 +65,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797012033.374,
-      "age_seconds": 18.17
+      "checked_at": 1797012056.703,
+      "age_seconds": 19.44
     }
   },
   "schedule": {
