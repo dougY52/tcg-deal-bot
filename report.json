@@ -1,10 +1,15 @@
 {
-  "checked_at": "2026-12-11T18:01:17.730272+00:00",
+  "checked_at": "2026-12-11T18:02:14.362722+00:00",
   "sources": [
     {
       "id": "pc-de-store",
       "status": "backoff",
       "retry_at": 1797013110.7692235
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "backoff",
+      "retry_at": 1797012377.7302718
     },
     {
       "id": "drop-uk-public",
@@ -37,15 +42,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.01
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 26.09
+      "seconds": 1.99
     }
   ],
   "rejected": {
@@ -65,8 +62,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797012056.703,
-      "age_seconds": 19.44
+      "checked_at": 1797012110.063,
+      "age_seconds": 22.1
     }
   },
   "schedule": {
