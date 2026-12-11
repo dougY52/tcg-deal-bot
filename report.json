@@ -1,11 +1,6 @@
 {
-  "checked_at": "2026-12-11T18:18:22.717385+00:00",
+  "checked_at": "2026-12-11T18:19:27.631346+00:00",
   "sources": [
-    {
-      "id": "pc-de-store",
-      "status": "backoff",
-      "retry_at": 1797013110.7692235
-    },
     {
       "id": "drop-uk-public",
       "status": "backoff",
@@ -37,7 +32,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.17
+      "seconds": 1.47
     },
     {
       "id": "bisafans-public",
@@ -45,7 +40,18 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.68
+      "seconds": 1.59
+    },
+    {
+      "id": "pc-de-store",
+      "status": "blocked",
+      "items": 0,
+      "notes": [
+        "BLOCKED_NOT_STOCK",
+        "QUEUE_FRAME_READ"
+      ],
+      "error": null,
+      "seconds": 2.04
     }
   ],
   "rejected": {
@@ -65,8 +71,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797013099.247,
-      "age_seconds": 2.15
+      "checked_at": 1797013151.705,
+      "age_seconds": 14.6
     }
   },
   "schedule": {
