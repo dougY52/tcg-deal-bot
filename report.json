@@ -1,35 +1,53 @@
 {
-  "checked_at": "2026-12-12T12:15:39.525748+00:00",
+  "checked_at": "2026-12-12T12:20:30.872751+00:00",
   "sources": [
     {
-      "id": "galar-public-discord",
-      "status": "backoff",
-      "retry_at": 1797077739.6085408
+      "id": "reddit-de-public",
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.16
     },
     {
       "id": "drop-uk-public",
-      "status": "backoff",
-      "retry_at": 1797077739.7730548
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 1.25
     },
     {
       "id": "drop-us-public",
-      "status": "backoff",
-      "retry_at": 1797077739.7730548
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.0
     },
     {
       "id": "switchstock-public",
-      "status": "backoff",
-      "retry_at": 1797077739.7730548
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.0
     },
     {
       "id": "pokehunt-public",
-      "status": "backoff",
-      "retry_at": 1797077739.7730548
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.0
     },
     {
-      "id": "reddit-de-public",
-      "status": "backoff",
-      "retry_at": 1797077739.7730548
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 14,
+      "notes": [],
+      "error": null,
+      "seconds": 1.63
     },
     {
       "id": "bisafans-public",
@@ -37,7 +55,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.7
+      "seconds": 1.77
     },
     {
       "id": "pc-de-store",
@@ -48,17 +66,18 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.03
+      "seconds": 2.19
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 20
+    "GERMANY_NOT_EXPLICIT": 1,
+    "NOT_POKEMON_CENTER": 33
   },
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 1,
+  "readable_sources": 2,
   "queue_gate": {
     "status": "no_live_trigger",
     "germany_confirmed": false,
@@ -68,8 +87,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797077728.394,
-      "age_seconds": 9.81
+      "checked_at": 1797078003.634,
+      "age_seconds": 25.83
     }
   },
   "schedule": {
@@ -107,10 +126,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797077733095,
-    "last_stream_at": 1797077732593,
-    "last_cycle_at": 1797077730883,
-    "next_alarm": 1797078031884,
+    "last_inbox_at": 1797077974664,
+    "last_stream_at": 1797077974190,
+    "last_cycle_at": 1797077972517,
+    "next_alarm": 1797078273517,
     "sent": 1,
     "failures": 0,
     "browser_minutes_used": 0,
