@@ -1,6 +1,11 @@
 {
-  "checked_at": "2026-12-12T12:10:39.608541+00:00",
+  "checked_at": "2026-12-12T12:15:39.525748+00:00",
   "sources": [
+    {
+      "id": "galar-public-discord",
+      "status": "backoff",
+      "retry_at": 1797077739.6085408
+    },
     {
       "id": "drop-uk-public",
       "status": "backoff",
@@ -32,7 +37,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.05
+      "seconds": 1.7
     },
     {
       "id": "pc-de-store",
@@ -43,15 +48,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.05
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 26.09
+      "seconds": 2.03
     }
   ],
   "rejected": {
@@ -71,8 +68,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797077431.543,
-      "age_seconds": 6.54
+      "checked_at": 1797077728.394,
+      "age_seconds": 9.81
     }
   },
   "schedule": {
@@ -110,10 +107,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797077249261,
-    "last_stream_at": 1797077248865,
-    "last_cycle_at": 1797077247143,
-    "next_alarm": 1797077548144,
+    "last_inbox_at": 1797077733095,
+    "last_stream_at": 1797077732593,
+    "last_cycle_at": 1797077730883,
+    "next_alarm": 1797078031884,
     "sent": 1,
     "failures": 0,
     "browser_minutes_used": 0,
