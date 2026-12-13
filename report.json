@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-13T04:45:29.737099+00:00",
+  "checked_at": "2026-12-13T04:50:28.689528+00:00",
   "sources": [
     {
       "id": "drop-uk-public",
@@ -32,7 +32,7 @@
       "items": 13,
       "notes": [],
       "error": null,
-      "seconds": 1.35
+      "seconds": 1.21
     },
     {
       "id": "bisafans-public",
@@ -40,7 +40,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.95
+      "seconds": 1.94
     },
     {
       "id": "pc-de-store",
@@ -51,7 +51,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.37
+      "seconds": 2.05
     }
   ],
   "rejected": {
@@ -71,8 +71,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797137126.467,
-      "age_seconds": 1.74
+      "checked_at": 1797137420.643,
+      "age_seconds": 6.55
     }
   },
   "schedule": {
@@ -107,16 +107,15 @@
   },
   "cardpal_relay": {
     "configured": true,
-    "status": "retry_wait",
+    "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797136109967,
-    "last_stream_at": 1797136109467,
+    "last_inbox_at": 1797137417128,
+    "last_stream_at": 1797137416736,
     "last_cycle_at": 1797137116021,
-    "next_alarm": 1797137416021,
+    "next_alarm": 1797137716046,
     "sent": 1,
-    "last_error": "CARDPAL_HTTP_503",
-    "failures": 7,
+    "failures": 0,
     "browser_minutes_used": 0,
     "shop_drop_latency_verified": false,
     "last_publication_to_delivery_seconds": 2.248,
@@ -129,6 +128,6 @@
     ],
     "dealz_threshold_percent": 5,
     "discovery_articles": 3,
-    "connection_fresh": false
+    "connection_fresh": true
   }
 }
