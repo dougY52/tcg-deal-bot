@@ -1,30 +1,45 @@
 {
-  "checked_at": "2026-12-13T03:50:25.650072+00:00",
+  "checked_at": "2026-12-13T03:55:22.748621+00:00",
   "sources": [
     {
+      "id": "reddit-de-public",
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.12
+    },
+    {
       "id": "drop-uk-public",
-      "status": "backoff",
-      "retry_at": 1797133827.4559157
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 1.15
     },
     {
       "id": "drop-us-public",
-      "status": "backoff",
-      "retry_at": 1797133827.4559157
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.0
     },
     {
       "id": "switchstock-public",
-      "status": "backoff",
-      "retry_at": 1797133827.4559157
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.0
     },
     {
       "id": "pokehunt-public",
-      "status": "backoff",
-      "retry_at": 1797133827.4559157
-    },
-    {
-      "id": "reddit-de-public",
-      "status": "backoff",
-      "retry_at": 1797133827.4559157
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.0
     },
     {
       "id": "galar-public-discord",
@@ -32,7 +47,7 @@
       "items": 13,
       "notes": [],
       "error": null,
-      "seconds": 1.12
+      "seconds": 1.45
     },
     {
       "id": "bisafans-public",
@@ -51,7 +66,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.03
+      "seconds": 2.05
     }
   ],
   "rejected": {
@@ -71,8 +86,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797133800.959,
-      "age_seconds": 23.34
+      "checked_at": 1797134095.657,
+      "age_seconds": 25.24
     }
   },
   "schedule": {
@@ -110,10 +125,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797133635084,
-    "last_stream_at": 1797133634668,
-    "last_cycle_at": 1797133633051,
-    "next_alarm": 1797133934051,
+    "last_inbox_at": 1797134118361,
+    "last_stream_at": 1797134117983,
+    "last_cycle_at": 1797134116261,
+    "next_alarm": 1797134417262,
     "sent": 1,
     "failures": 0,
     "browser_minutes_used": 0,
