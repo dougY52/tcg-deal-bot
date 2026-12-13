@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-13T17:21:27.619391+00:00",
+  "checked_at": "2026-12-13T17:22:19.885182+00:00",
   "sources": [
     {
       "id": "pc-de-store",
@@ -37,7 +37,7 @@
       "items": 13,
       "notes": [],
       "error": null,
-      "seconds": 1.26
+      "seconds": 1.64
     },
     {
       "id": "bisafans-public",
@@ -45,7 +45,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.08
+      "seconds": 1.88
     }
   ],
   "rejected": {
@@ -58,15 +58,10 @@
   "inventory_confirmed": false,
   "readable_sources": 2,
   "queue_gate": {
-    "status": "no_live_trigger",
+    "status": "public_signal_backoff",
     "germany_confirmed": false,
     "credits_reserved_this_run": 0,
-    "credit_provider_enabled": false,
-    "signal": {
-      "state": "unknown",
-      "trigger": false,
-      "reason": "PUBLIC_SIGNAL_UNAVAILABLE"
-    }
+    "credit_provider_enabled": false
   },
   "schedule": {
     "timezone": "Europe/Berlin",
