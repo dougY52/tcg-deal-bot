@@ -1,30 +1,45 @@
 {
-  "checked_at": "2026-12-13T21:40:28.941271+00:00",
+  "checked_at": "2026-12-13T21:45:31.517166+00:00",
   "sources": [
     {
+      "id": "reddit-de-public",
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.09
+    },
+    {
       "id": "drop-uk-public",
-      "status": "backoff",
-      "retry_at": 1797198034.3653836
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 1.17
     },
     {
       "id": "drop-us-public",
-      "status": "backoff",
-      "retry_at": 1797198034.3653836
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.0
     },
     {
       "id": "switchstock-public",
-      "status": "backoff",
-      "retry_at": 1797198034.3653836
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.0
     },
     {
       "id": "pokehunt-public",
-      "status": "backoff",
-      "retry_at": 1797198034.3653836
-    },
-    {
-      "id": "reddit-de-public",
-      "status": "backoff",
-      "retry_at": 1797198034.3653836
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.0
     },
     {
       "id": "galar-public-discord",
@@ -32,7 +47,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.26
+      "seconds": 1.41
     },
     {
       "id": "bisafans-public",
@@ -40,7 +55,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.7
+      "seconds": 1.6
     },
     {
       "id": "pc-de-store",
@@ -51,7 +66,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.03
+      "seconds": 2.02
     }
   ],
   "rejected": {
@@ -72,8 +87,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797198016.042,
-      "age_seconds": 11.56
+      "checked_at": 1797198316.283,
+      "age_seconds": 13.87
     }
   },
   "schedule": {
@@ -111,10 +126,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797197982267,
-    "last_stream_at": 1797197981854,
-    "last_cycle_at": 1797197980244,
-    "next_alarm": 1797198281245,
+    "last_inbox_at": 1797198223732,
+    "last_stream_at": 1797198223387,
+    "last_cycle_at": 1797198221821,
+    "next_alarm": 1797198522822,
     "sent": 1,
     "failures": 0,
     "browser_minutes_used": 0,
