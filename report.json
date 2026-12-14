@@ -1,6 +1,14 @@
 {
-  "checked_at": "2026-12-14T18:59:22.284383+00:00",
+  "checked_at": "2026-12-14T19:00:53.228120+00:00",
   "sources": [
+    {
+      "id": "pc-de-store",
+      "status": "not_due"
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "not_due"
+    },
     {
       "id": "drop-uk-public",
       "status": "backoff",
@@ -28,80 +36,35 @@
     },
     {
       "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 1.85
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 13,
-      "notes": [],
-      "error": null,
-      "seconds": 1.87
-    },
-    {
-      "id": "pc-de-store",
-      "status": "blocked",
-      "items": 0,
-      "notes": [
-        "BLOCKED_NOT_STOCK",
-        "QUEUE_FRAME_READ"
-      ],
-      "error": null,
-      "seconds": 2.08
+      "status": "not_due"
     }
   ],
-  "rejected": {
-    "NOT_POKEMON_CENTER": 31,
-    "GERMANY_NOT_EXPLICIT": 2
-  },
+  "rejected": {},
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 2,
+  "readable_sources": 0,
   "queue_gate": {
-    "status": "confirmation_not_enabled",
+    "status": "not_due",
     "germany_confirmed": false,
     "credits_reserved_this_run": 0,
-    "credit_provider_enabled": false,
-    "signal": {
-      "state": "live",
-      "trigger": true,
-      "germany_confirmed": false,
-      "checked_at": 1797274736.46,
-      "age_seconds": 24.39
-    }
+    "credit_provider_enabled": false
   },
   "schedule": {
     "timezone": "Europe/Berlin",
-    "peak_window": true,
-    "interval_seconds": 60
+    "peak_window": false,
+    "interval_seconds": 300
   },
   "mydealz": {
     "sources": [
-      {
-        "id": "mydealz-pokemon",
-        "status": "ok",
-        "items": 30
-      },
-      {
-        "id": "mydealz-new",
-        "status": "ok",
-        "items": 30
-      },
       {
         "id": "restockradar",
         "status": "unavailable",
         "error": "FetchError"
       }
     ],
-    "rejected": {
-      "STALE_OR_UNDATED": 3
-    },
+    "rejected": {},
     "alerts": [],
     "sent": 0,
     "errors": []
@@ -111,10 +74,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797274536693,
-    "last_stream_at": 1797274536224,
-    "last_cycle_at": 1797274534495,
-    "next_alarm": 1797274835495,
+    "last_inbox_at": 1797274779541,
+    "last_stream_at": 1797274779115,
+    "last_cycle_at": 1797274776186,
+    "next_alarm": 1797275077187,
     "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
