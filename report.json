@@ -1,15 +1,6 @@
 {
-  "checked_at": "2026-12-14T18:46:23.112628+00:00",
+  "checked_at": "2026-12-14T18:47:27.200809+00:00",
   "sources": [
-    {
-      "id": "pc-de-store",
-      "status": "backoff",
-      "retry_at": 1797274023.628716
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "not_due"
-    },
     {
       "id": "drop-uk-public",
       "status": "backoff",
@@ -36,21 +27,53 @@
       "retry_at": 1797276081.7387018
     },
     {
+      "id": "pc-de-store",
+      "status": "blocked",
+      "items": 0,
+      "notes": [
+        "BLOCKED_NOT_STOCK"
+      ],
+      "error": null,
+      "seconds": 1.06
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 13,
+      "notes": [],
+      "error": null,
+      "seconds": 1.18
+    },
+    {
       "id": "bisafans-public",
-      "status": "not_due"
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 1.68
     }
   ],
-  "rejected": {},
+  "rejected": {
+    "GERMANY_NOT_EXPLICIT": 2,
+    "NOT_POKEMON_CENTER": 31
+  },
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 0,
+  "readable_sources": 2,
   "queue_gate": {
-    "status": "not_due",
+    "status": "confirmation_not_enabled",
     "germany_confirmed": false,
     "credits_reserved_this_run": 0,
-    "credit_provider_enabled": false
+    "credit_provider_enabled": false,
+    "signal": {
+      "state": "live",
+      "trigger": true,
+      "germany_confirmed": false,
+      "checked_at": 1797274045.258,
+      "age_seconds": 0.62
+    }
   },
   "schedule": {
     "timezone": "Europe/Berlin",
@@ -60,12 +83,24 @@
   "mydealz": {
     "sources": [
       {
+        "id": "mydealz-pokemon",
+        "status": "ok",
+        "items": 30
+      },
+      {
+        "id": "mydealz-new",
+        "status": "ok",
+        "items": 30
+      },
+      {
         "id": "restockradar",
         "status": "unavailable",
         "error": "FetchError"
       }
     ],
-    "rejected": {},
+    "rejected": {
+      "STALE_OR_UNDATED": 3
+    },
     "alerts": [],
     "sent": 0,
     "errors": []
@@ -77,8 +112,8 @@
     "baseline_at": 1793565144804,
     "last_inbox_at": 1797273811868,
     "last_stream_at": 1797273811404,
-    "last_cycle_at": 1797273809576,
-    "next_alarm": 1797274110577,
+    "last_cycle_at": 1797274051371,
+    "next_alarm": 1797274352373,
     "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
