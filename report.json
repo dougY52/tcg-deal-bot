@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-14T20:00:56.049504+00:00",
+  "checked_at": "2026-12-14T20:05:31.086134+00:00",
   "sources": [
     {
       "id": "drop-uk-public",
@@ -32,7 +32,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.04
+      "seconds": 1.6
     },
     {
       "id": "pc-de-store",
@@ -43,7 +43,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.07
+      "seconds": 2.02
     },
     {
       "id": "galar-public-discord",
@@ -51,7 +51,7 @@
       "items": 13,
       "notes": [],
       "error": null,
-      "seconds": 5.69
+      "seconds": 5.42
     }
   ],
   "rejected": {
@@ -72,8 +72,8 @@
       "state": "live",
       "trigger": true,
       "germany_confirmed": false,
-      "checked_at": 1797278426.078,
-      "age_seconds": 28.45
+      "checked_at": 1797278726.345,
+      "age_seconds": 3.39
     }
   },
   "schedule": {
@@ -104,20 +104,21 @@
     },
     "alerts": [],
     "sent": 0,
-    "errors": []
+    "errors": [
+      "Community article: ValueError"
+    ]
   },
   "cardpal_relay": {
     "configured": true,
-    "status": "retry_wait",
+    "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797278440005,
-    "last_stream_at": 1797278443101,
-    "last_cycle_at": 1797278459368,
-    "next_alarm": 1797278474368,
+    "last_inbox_at": 1797278718506,
+    "last_stream_at": 1797278718086,
+    "last_cycle_at": 1797278716180,
+    "next_alarm": 1797279017181,
     "sent": 2,
-    "last_error": "CARDPAL_NETWORK",
-    "failures": 1,
+    "failures": 0,
     "browser_minutes_used": 0,
     "shop_drop_latency_verified": false,
     "last_publication_to_delivery_seconds": 8.763,
@@ -130,6 +131,6 @@
     ],
     "dealz_threshold_percent": 5,
     "discovery_articles": 4,
-    "connection_fresh": false
+    "connection_fresh": true
   }
 }
