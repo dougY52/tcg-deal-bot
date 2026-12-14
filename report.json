@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-14T18:01:30.214067+00:00",
+  "checked_at": "2026-12-14T18:01:50.775484+00:00",
   "sources": [
     {
       "id": "pc-de-store",
@@ -47,17 +47,10 @@
   "inventory_confirmed": false,
   "readable_sources": 0,
   "queue_gate": {
-    "status": "confirmation_not_enabled",
+    "status": "not_due",
     "germany_confirmed": false,
     "credits_reserved_this_run": 0,
-    "credit_provider_enabled": false,
-    "signal": {
-      "state": "live",
-      "trigger": true,
-      "germany_confirmed": false,
-      "checked_at": 1797271268.195,
-      "age_seconds": 20.46
-    }
+    "credit_provider_enabled": false
   },
   "schedule": {
     "timezone": "Europe/Berlin",
@@ -67,24 +60,12 @@
   "mydealz": {
     "sources": [
       {
-        "id": "mydealz-pokemon",
-        "status": "ok",
-        "items": 30
-      },
-      {
-        "id": "mydealz-new",
-        "status": "ok",
-        "items": 30
-      },
-      {
         "id": "restockradar",
         "status": "unavailable",
         "error": "FetchError"
       }
     ],
-    "rejected": {
-      "STALE_OR_UNDATED": 3
-    },
+    "rejected": {},
     "alerts": [],
     "sent": 0,
     "errors": []
