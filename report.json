@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-14T17:09:22.887481+00:00",
+  "checked_at": "2026-12-14T17:10:40.267732+00:00",
   "sources": [
     {
       "id": "drop-uk-public",
@@ -32,7 +32,7 @@
       "items": 13,
       "notes": [],
       "error": null,
-      "seconds": 1.21
+      "seconds": 1.23
     },
     {
       "id": "bisafans-public",
@@ -40,7 +40,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.83
+      "seconds": 1.72
     },
     {
       "id": "pc-de-store",
@@ -51,7 +51,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.07
+      "seconds": 2.05
     }
   ],
   "rejected": {
@@ -64,16 +64,16 @@
   "inventory_confirmed": false,
   "readable_sources": 2,
   "queue_gate": {
-    "status": "no_live_trigger",
+    "status": "confirmation_not_enabled",
     "germany_confirmed": false,
     "credits_reserved_this_run": 0,
     "credit_provider_enabled": false,
     "signal": {
-      "state": "open",
-      "trigger": false,
+      "state": "live",
+      "trigger": true,
       "germany_confirmed": false,
-      "checked_at": 1797268146.902,
-      "age_seconds": 14.56
+      "checked_at": 1797268237.245,
+      "age_seconds": 1.69
     }
   },
   "schedule": {
@@ -111,15 +111,15 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797267969194,
-    "last_stream_at": 1797267967469,
-    "last_cycle_at": 1797267965902,
-    "next_alarm": 1797268266902,
-    "sent": 1,
+    "last_inbox_at": 1797268225713,
+    "last_stream_at": 1797268209073,
+    "last_cycle_at": 1797268207432,
+    "next_alarm": 1797268508432,
+    "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
     "shop_drop_latency_verified": false,
-    "last_publication_to_delivery_seconds": 2.248,
+    "last_publication_to_delivery_seconds": 8.763,
     "pokemon_deals_enabled": true,
     "tcg_deals_enabled": true,
     "subscribed_franchises": [
