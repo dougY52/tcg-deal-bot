@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-14T23:35:33.959295+00:00",
+  "checked_at": "2026-12-14T23:40:36.083134+00:00",
   "sources": [
     {
       "id": "drop-uk-public",
@@ -32,7 +32,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.25
+      "seconds": 1.24
     },
     {
       "id": "bisafans-public",
@@ -51,7 +51,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.06
+      "seconds": 2.08
     }
   ],
   "rejected": {
@@ -72,8 +72,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797291318.071,
-      "age_seconds": 14.36
+      "checked_at": 1797291617.864,
+      "age_seconds": 16.7
     }
   },
   "schedule": {
@@ -104,17 +104,20 @@
     },
     "alerts": [],
     "sent": 0,
-    "errors": []
+    "errors": [
+      "Community article: ValueError",
+      "Community article: ValueError"
+    ]
   },
   "cardpal_relay": {
     "configured": true,
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797291159777,
-    "last_stream_at": 1797291159408,
-    "last_cycle_at": 1797291157671,
-    "next_alarm": 1797291458672,
+    "last_inbox_at": 1797291401390,
+    "last_stream_at": 1797291400986,
+    "last_cycle_at": 1797291399377,
+    "next_alarm": 1797291700378,
     "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
