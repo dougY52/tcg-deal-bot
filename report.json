@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-14T19:55:31.077614+00:00",
+  "checked_at": "2026-12-14T20:00:56.049504+00:00",
   "sources": [
     {
       "id": "drop-uk-public",
@@ -27,22 +27,23 @@
       "retry_at": 1797279924.0083234
     },
     {
-      "id": "pc-de-store",
-      "status": "blocked",
-      "items": 0,
-      "notes": [
-        "BLOCKED_NOT_STOCK"
-      ],
-      "error": null,
-      "seconds": 1.05
-    },
-    {
       "id": "bisafans-public",
       "status": "ok",
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.59
+      "seconds": 2.04
+    },
+    {
+      "id": "pc-de-store",
+      "status": "blocked",
+      "items": 0,
+      "notes": [
+        "BLOCKED_NOT_STOCK",
+        "QUEUE_FRAME_READ"
+      ],
+      "error": null,
+      "seconds": 2.07
     },
     {
       "id": "galar-public-discord",
@@ -50,7 +51,7 @@
       "items": 13,
       "notes": [],
       "error": null,
-      "seconds": 2.67
+      "seconds": 5.69
     }
   ],
   "rejected": {
@@ -71,8 +72,8 @@
       "state": "live",
       "trigger": true,
       "germany_confirmed": false,
-      "checked_at": 1797278125.484,
-      "age_seconds": 4.26
+      "checked_at": 1797278426.078,
+      "age_seconds": 28.45
     }
   },
   "schedule": {
@@ -107,15 +108,16 @@
   },
   "cardpal_relay": {
     "configured": true,
-    "status": "stream_connected",
+    "status": "retry_wait",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797277934523,
-    "last_stream_at": 1797277933927,
-    "last_cycle_at": 1797277931862,
-    "next_alarm": 1797278232865,
+    "last_inbox_at": 1797278440005,
+    "last_stream_at": 1797278443101,
+    "last_cycle_at": 1797278459368,
+    "next_alarm": 1797278474368,
     "sent": 2,
-    "failures": 0,
+    "last_error": "CARDPAL_NETWORK",
+    "failures": 1,
     "browser_minutes_used": 0,
     "shop_drop_latency_verified": false,
     "last_publication_to_delivery_seconds": 8.763,
@@ -128,6 +130,6 @@
     ],
     "dealz_threshold_percent": 5,
     "discovery_articles": 4,
-    "connection_fresh": true
+    "connection_fresh": false
   }
 }
