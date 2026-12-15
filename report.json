@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-15T16:00:51.834212+00:00",
+  "checked_at": "2026-12-15T16:01:11.208913+00:00",
   "sources": [
     {
       "id": "pc-de-store",
@@ -7,29 +7,12 @@
       "retry_at": 1797353448.8464363
     },
     {
-      "id": "drop-uk-public",
-      "status": "backoff",
-      "retry_at": 1797350452.0707746
-    },
-    {
-      "id": "drop-us-public",
-      "status": "backoff",
-      "retry_at": 1797350452.0707746
-    },
-    {
-      "id": "switchstock-public",
-      "status": "backoff",
-      "retry_at": 1797350452.0707746
-    },
-    {
-      "id": "pokehunt-public",
-      "status": "backoff",
-      "retry_at": 1797350452.0707746
-    },
-    {
       "id": "reddit-de-public",
-      "status": "backoff",
-      "retry_at": 1797350452.0707746
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.14
     },
     {
       "id": "galar-public-discord",
@@ -37,7 +20,7 @@
       "items": 13,
       "notes": [],
       "error": null,
-      "seconds": 1.24
+      "seconds": 1.27
     },
     {
       "id": "bisafans-public",
@@ -45,18 +28,51 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.74
+      "seconds": 2.18
+    },
+    {
+      "id": "drop-uk-public",
+      "status": "ok",
+      "items": 11,
+      "notes": [],
+      "error": null,
+      "seconds": 1.31
+    },
+    {
+      "id": "drop-us-public",
+      "status": "ok",
+      "items": 21,
+      "notes": [],
+      "error": null,
+      "seconds": 1.02
+    },
+    {
+      "id": "switchstock-public",
+      "status": "ok",
+      "items": 17,
+      "notes": [],
+      "error": null,
+      "seconds": 1.04
+    },
+    {
+      "id": "pokehunt-public",
+      "status": "ok",
+      "items": 10,
+      "notes": [],
+      "error": null,
+      "seconds": 1.19
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 31,
-    "GERMANY_NOT_EXPLICIT": 2
+    "NOT_POKEMON_CENTER": 78,
+    "GERMANY_NOT_EXPLICIT": 13,
+    "SPECULATION": 1
   },
   "alerts": [],
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 2,
+  "readable_sources": 6,
   "queue_gate": {
     "status": "no_live_trigger",
     "germany_confirmed": false,
@@ -66,8 +82,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797350428.135,
-      "age_seconds": 22.31
+      "checked_at": 1797350458.0,
+      "age_seconds": 11.74
     }
   },
   "schedule": {
