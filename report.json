@@ -1,6 +1,11 @@
 {
-  "checked_at": "2026-12-16T14:45:36.760112+00:00",
+  "checked_at": "2026-12-16T14:50:31.681231+00:00",
   "sources": [
+    {
+      "id": "galar-public-discord",
+      "status": "backoff",
+      "retry_at": 1797432936.760112
+    },
     {
       "id": "reddit-de-public",
       "status": "backoff",
@@ -15,7 +20,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.07
+      "seconds": 2.05
     },
     {
       "id": "bisafans-public",
@@ -23,7 +28,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.19
+      "seconds": 2.17
     },
     {
       "id": "drop-uk-public",
@@ -31,7 +36,7 @@
       "items": 16,
       "notes": [],
       "error": null,
-      "seconds": 1.27
+      "seconds": 1.52
     },
     {
       "id": "drop-us-public",
@@ -39,7 +44,7 @@
       "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 0.89
+      "seconds": 0.83
     },
     {
       "id": "switchstock-public",
@@ -55,15 +60,7 @@
       "items": 10,
       "notes": [],
       "error": null,
-      "seconds": 0.85
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 26.13
+      "seconds": 0.89
     }
   ],
   "rejected": {
@@ -85,8 +82,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797432330.941,
-      "age_seconds": 4.3
+      "checked_at": 1797432631.008,
+      "age_seconds": 0
     }
   },
   "schedule": {
@@ -124,10 +121,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797432295223,
-    "last_stream_at": 1797432294739,
-    "last_cycle_at": 1797432293008,
-    "next_alarm": 1797432594010,
+    "last_inbox_at": 1797432536634,
+    "last_stream_at": 1797432536274,
+    "last_cycle_at": 1797432534704,
+    "next_alarm": 1797432835706,
     "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
