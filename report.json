@@ -1,6 +1,11 @@
 {
-  "checked_at": "2026-12-16T00:50:29.130372+00:00",
+  "checked_at": "2026-12-16T00:55:23.332762+00:00",
   "sources": [
+    {
+      "id": "galar-public-discord",
+      "status": "backoff",
+      "retry_at": 1797382529.1303716
+    },
     {
       "id": "reddit-de-public",
       "status": "backoff",
@@ -23,7 +28,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.08
+      "seconds": 2.05
     },
     {
       "id": "drop-uk-public",
@@ -31,7 +36,7 @@
       "items": 11,
       "notes": [],
       "error": null,
-      "seconds": 1.21
+      "seconds": 1.22
     },
     {
       "id": "drop-us-public",
@@ -39,7 +44,7 @@
       "items": 19,
       "notes": [],
       "error": null,
-      "seconds": 0.96
+      "seconds": 0.97
     },
     {
       "id": "switchstock-public",
@@ -47,7 +52,7 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 1.06
+      "seconds": 0.96
     },
     {
       "id": "pokehunt-public",
@@ -55,15 +60,7 @@
       "items": 10,
       "notes": [],
       "error": null,
-      "seconds": 0.89
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 26.1
+      "seconds": 0.92
     }
   ],
   "rejected": {
@@ -85,8 +82,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797382217.597,
-      "age_seconds": 10.18
+      "checked_at": 1797382517.737,
+      "age_seconds": 4.26
     }
   },
   "schedule": {
@@ -124,10 +121,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797382022968,
-    "last_stream_at": 1797382022582,
-    "last_cycle_at": 1797382021022,
-    "next_alarm": 1797382322022,
+    "last_inbox_at": 1797382506129,
+    "last_stream_at": 1797382505691,
+    "last_cycle_at": 1797382504113,
+    "next_alarm": 1797382805114,
     "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
