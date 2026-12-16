@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-16T13:25:27.896257+00:00",
+  "checked_at": "2026-12-16T13:30:52.314199+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -12,15 +12,7 @@
       "items": 13,
       "notes": [],
       "error": null,
-      "seconds": 1.22
-    },
-    {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 1.97
+      "seconds": 1.26
     },
     {
       "id": "pc-de-store",
@@ -31,7 +23,15 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.1
+      "seconds": 2.07
+    },
+    {
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 2.23
     },
     {
       "id": "drop-uk-public",
@@ -55,7 +55,7 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 0.94
+      "seconds": 1.11
     },
     {
       "id": "pokehunt-public",
@@ -63,7 +63,7 @@
       "items": 10,
       "notes": [],
       "error": null,
-      "seconds": 1.02
+      "seconds": 0.95
     }
   ],
   "rejected": {
@@ -85,8 +85,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797427497.423,
-      "age_seconds": 29.03
+      "checked_at": 1797427827.658,
+      "age_seconds": 23.12
     }
   },
   "schedule": {
@@ -121,16 +121,15 @@
   },
   "cardpal_relay": {
     "configured": true,
-    "status": "retry_wait",
+    "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797427418688,
-    "last_stream_at": 1797427418309,
-    "last_cycle_at": 1797427525622,
-    "next_alarm": 1797427540622,
+    "last_inbox_at": 1797427836755,
+    "last_stream_at": 1797427836249,
+    "last_cycle_at": 1797427834527,
+    "next_alarm": 1797428135528,
     "sent": 2,
-    "last_error": "NETWORK_OR_RUNTIME_ERROR",
-    "failures": 1,
+    "failures": 0,
     "browser_minutes_used": 0,
     "shop_drop_latency_verified": false,
     "last_publication_to_delivery_seconds": 8.763,
@@ -143,6 +142,6 @@
     ],
     "dealz_threshold_percent": 5,
     "discovery_articles": 2,
-    "connection_fresh": false
+    "connection_fresh": true
   }
 }
