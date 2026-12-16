@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-16T14:50:31.681231+00:00",
+  "checked_at": "2026-12-16T14:55:31.461399+00:00",
   "sources": [
     {
       "id": "galar-public-discord",
@@ -8,8 +8,11 @@
     },
     {
       "id": "reddit-de-public",
-      "status": "backoff",
-      "retry_at": 1797432925.7765265
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.1
     },
     {
       "id": "pc-de-store",
@@ -20,7 +23,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.05
+      "seconds": 2.07
     },
     {
       "id": "bisafans-public",
@@ -28,7 +31,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.17
+      "seconds": 2.2
     },
     {
       "id": "drop-uk-public",
@@ -36,7 +39,7 @@
       "items": 16,
       "notes": [],
       "error": null,
-      "seconds": 1.52
+      "seconds": 1.25
     },
     {
       "id": "drop-us-public",
@@ -44,7 +47,7 @@
       "items": 17,
       "notes": [],
       "error": null,
-      "seconds": 0.83
+      "seconds": 1.34
     },
     {
       "id": "switchstock-public",
@@ -52,7 +55,7 @@
       "items": 18,
       "notes": [],
       "error": null,
-      "seconds": 1.03
+      "seconds": 0.65
     },
     {
       "id": "pokehunt-public",
@@ -82,8 +85,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797432631.008,
-      "age_seconds": 0
+      "checked_at": 1797432901.271,
+      "age_seconds": 28.65
     }
   },
   "schedule": {
@@ -121,10 +124,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797432536634,
-    "last_stream_at": 1797432536274,
-    "last_cycle_at": 1797432534704,
-    "next_alarm": 1797432835706,
+    "last_inbox_at": 1797432778232,
+    "last_stream_at": 1797432777825,
+    "last_cycle_at": 1797432776242,
+    "next_alarm": 1797433077243,
     "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
