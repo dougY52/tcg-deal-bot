@@ -1,10 +1,21 @@
 {
-  "checked_at": "2026-12-17T19:40:30.665498+00:00",
+  "checked_at": "2026-12-17T19:45:31.714838+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
-      "status": "backoff",
-      "retry_at": 1797536480.114453
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.06
+    },
+    {
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 1.81
     },
     {
       "id": "galar-public-discord",
@@ -12,7 +23,7 @@
       "items": 15,
       "notes": [],
       "error": null,
-      "seconds": 1.2
+      "seconds": 1.95
     },
     {
       "id": "pc-de-store",
@@ -23,15 +34,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.05
-    },
-    {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 2.11
+      "seconds": 2.06
     },
     {
       "id": "drop-uk-public",
@@ -39,7 +42,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.38
+      "seconds": 1.59
     },
     {
       "id": "drop-us-public",
@@ -47,7 +50,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.87
+      "seconds": 0.66
     },
     {
       "id": "switchstock-public",
@@ -55,7 +58,7 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 1.08
+      "seconds": 1.0
     },
     {
       "id": "pokehunt-public",
@@ -86,8 +89,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797536424.342,
-      "age_seconds": 4.79
+      "checked_at": 1797536724.434,
+      "age_seconds": 5.86
     }
   },
   "schedule": {
@@ -125,10 +128,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797536282715,
-    "last_stream_at": 1797536282351,
-    "last_cycle_at": 1797536280801,
-    "next_alarm": 1797536581801,
+    "last_inbox_at": 1797536525324,
+    "last_stream_at": 1797536524825,
+    "last_cycle_at": 1797536522320,
+    "next_alarm": 1797536823320,
     "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
