@@ -1,15 +1,18 @@
 {
-  "checked_at": "2026-12-17T17:27:22.580433+00:00",
+  "checked_at": "2026-12-17T17:28:33.117944+00:00",
   "sources": [
-    {
-      "id": "galar-public-discord",
-      "status": "backoff",
-      "retry_at": 1797528502.3049126
-    },
     {
       "id": "reddit-de-public",
       "status": "backoff",
       "retry_at": 1797529249.1039574
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 15,
+      "notes": [],
+      "error": null,
+      "seconds": 1.29
     },
     {
       "id": "pc-de-store",
@@ -20,7 +23,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.1
+      "seconds": 2.08
     },
     {
       "id": "drop-uk-public",
@@ -28,7 +31,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.11
+      "seconds": 1.48
     },
     {
       "id": "drop-us-public",
@@ -36,7 +39,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.09
+      "seconds": 0.79
     },
     {
       "id": "switchstock-public",
@@ -44,7 +47,7 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.86
+      "seconds": 1.12
     },
     {
       "id": "pokehunt-public",
@@ -52,7 +55,7 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 1.12
+      "seconds": 1.05
     },
     {
       "id": "bisafans-public",
@@ -60,12 +63,12 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 4.75
+      "seconds": 5.98
     }
   ],
   "rejected": {
-    "NOT_POKEMON_CENTER": 91,
-    "GERMANY_NOT_EXPLICIT": 9,
+    "NOT_POKEMON_CENTER": 104,
+    "GERMANY_NOT_EXPLICIT": 11,
     "SPECULATION": 1,
     "NO_ACTIONABLE_SIGNAL": 1
   },
@@ -73,7 +76,7 @@
   "sent": 0,
   "errors": [],
   "inventory_confirmed": false,
-  "readable_sources": 5,
+  "readable_sources": 6,
   "queue_gate": {
     "status": "no_live_trigger",
     "germany_confirmed": false,
@@ -83,8 +86,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797528426.462,
-      "age_seconds": 14.71
+      "checked_at": 1797528486.479,
+      "age_seconds": 25.1
     }
   },
   "schedule": {
