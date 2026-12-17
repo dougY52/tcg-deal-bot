@@ -1,10 +1,18 @@
 {
-  "checked_at": "2026-12-17T14:10:31.586992+00:00",
+  "checked_at": "2026-12-17T14:15:29.555420+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
       "status": "backoff",
       "retry_at": 1797518132.7149532
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 14,
+      "notes": [],
+      "error": null,
+      "seconds": 1.17
     },
     {
       "id": "pc-de-store",
@@ -23,7 +31,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.38
+      "seconds": 3.37
     },
     {
       "id": "drop-uk-public",
@@ -31,7 +39,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.39
+      "seconds": 1.36
     },
     {
       "id": "drop-us-public",
@@ -39,7 +47,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.87
+      "seconds": 0.91
     },
     {
       "id": "switchstock-public",
@@ -47,7 +55,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.09
+      "seconds": 0.93
     },
     {
       "id": "pokehunt-public",
@@ -55,15 +63,7 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.93
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 14,
-      "notes": [],
-      "error": null,
-      "seconds": 11.63
+      "seconds": 0.96
     }
   ],
   "rejected": {
@@ -86,8 +86,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797516613.289,
-      "age_seconds": 16.85
+      "checked_at": 1797516912.878,
+      "age_seconds": 15.24
     }
   },
   "schedule": {
@@ -125,10 +125,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797516507127,
-    "last_stream_at": 1797516506662,
-    "last_cycle_at": 1797516504931,
-    "next_alarm": 1797516805932,
+    "last_inbox_at": 1797516748719,
+    "last_stream_at": 1797516748240,
+    "last_cycle_at": 1797516746628,
+    "next_alarm": 1797517047628,
     "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
