@@ -27,6 +27,13 @@ def priority(o):
 def remember(rows, cfg, state, now):
     table = state.setdefault('fast_targets', {})
     detail_sources = {'mueller','mediamarkt','saturn'} | {s['id'] for s in cfg['shops'] if s.get('live_language_discovery')}
+    # A full store sweep can contain thousands of variants. Index seller aliases
+    # once per batch instead of scanning the entire accumulated watch per row.
+    variants = {}
+    def variant_key(o):
+        return o['shop'], str(o['variant_id'])
+    for k, rec in table.items():
+        variants.setdefault(variant_key(rec['offer']), []).append(k)
     for o in rows:
         if excluded_franchise(o['title'] + ' ' + o.get('variant', ''), cfg):
             continue
@@ -49,14 +56,21 @@ def remember(rows, cfg, state, now):
                     old=r['offer']
                     if old['shop']==o['shop'] and old.get('discovery_only') and old.get('product_id')==o['product_id'] and (not old.get('seller_id') or old.get('seller_id')==o.get('seller_id')):del table[k]
             # Parser keys can change; a seller's concrete variant is still one target.
-            aliases = [k for k, r in table.items() if r['offer']['shop'] == o['shop'] and
-                       str(r['offer']['variant_id']) == str(o['variant_id']) and
+            keys = variants.setdefault(variant_key(o), [])
+            aliases = [k for k in keys if k in table and (r := table[k]) and
+                       variant_key(r['offer']) == variant_key(o) and
                        (r['offer'].get('seller') == o.get('seller') or (o.get('seller_id') and r['offer'].get('seller_id')==o.get('seller_id')))]
             alias = aliases[0] if aliases else o['key']
             for duplicate in aliases[1:]:
                 del table[duplicate]
             o = dict(o, key=alias)
+            if alias not in keys:
+                keys.append(alias)
             old = table.get(o['key'], {})
+            prev = old.get('offer', {})
+            if (not o.get('live_validated') and o.get('available') is True and
+                    (not prev.get('available') or Decimal(str(o['price'])) < Decimal(str(prev['price'])))):
+                old['signal_at'] = now
             if old.get('offer') and any(old['offer'].get(k) != o.get(k)
                     for k in ('price','available','title','variant','handle','url')):
                 old = {k:v for k,v in old.items() if k not in ('retry_after','failed_checks')}
@@ -134,8 +148,19 @@ def select(cfg, state, now=None):
             local=spread([r for r in bucket if shops[r['offer']['shop']].get('fast_priority')])[:3]
             bucket=local+[r for r in bucket if r not in local]
         if group == 0:
-            hot = [r for r in bucket if re.search(r'\bFB[ -]?11\b', r['offer']['title'], re.I)][:4]
+            hot = []
+            for code in cfg['fast_watch'].get('release_sets', ['FB11']):
+                pattern = r'\bFB[ -]?' + re.escape(code[2:]) + r'\b'
+                hot.extend(r for r in spread([r for r in bucket if re.search(
+                    pattern, r['offer']['title'], re.I)])[:4] if r not in hot)
             bucket = hot + [r for r in bucket if r not in hot]
+        if cfg['fast_watch'].get('prioritize_changes') and quota >= 2:
+            signals = [r for r in bucket if r.get('signal_at', 0) > r.get('checked_at', 0)
+                       and 0 <= now-r['signal_at'] <= 3600 and r['offer'].get('available')
+                       and 0 < Decimal(str(r['offer']['price'])) <= 200]
+            # Reserve room for ordinary rotation even on a large initial import.
+            front = spread(sorted(signals, key=lambda r: -r['signal_at']))[:quota//2]
+            bucket = front + [r for r in bucket if r not in front]
         selected.extend(r['offer'] for r in bucket[:quota])
     counts={};bounded=[]
     for o in selected:
@@ -203,6 +228,7 @@ def fetch_live(selected, cfg, client, now):
                 phase_seconds += 15 * min(1, cfg['fast_watch']['live_seconds'] / 140)
             phase_end = min(end, time.monotonic() + phase_seconds)
             if original is not None:
+                phase_end = min(phase_end, original)
                 client.deadline = phase_end
             batches = {}
             for o in selected:
@@ -211,11 +237,14 @@ def fetch_live(selected, cfg, client, now):
             work = [dict(shops[sid], adapter='mms' if shops[sid]['adapter'] == 'mms' else 'fast_live', _targets=rows) for sid, rows in batches.items()]
             def fetch(shop, transport):
                 rows = []
-                if hasattr(transport, 'deadline'):
+                if transport is not client and hasattr(transport, 'deadline'):
                     transport.deadline = min(transport.deadline, time.monotonic() + (35 if shop.get('stock_watch_each_run') else 20))
                 transport = ProductCache(transport)
                 for o in shop['_targets']:
-                    if time.monotonic() >= getattr(transport, 'deadline', phase_end):
+                    deadline = getattr(transport, 'deadline', phase_end)
+                    # A two-request Shopify check needs at least one host delay.
+                    reserve = getattr(transport, 'delay', 0) if shops[o['shop']]['adapter']=='shopify' else 0
+                    if time.monotonic() + reserve >= deadline:
                         break
                     try:
                         row, error = preorders.live(o, shops[o['shop']], transport, now)
@@ -225,6 +254,9 @@ def fetch_live(selected, cfg, client, now):
                         row, error = None, 'LIVE_CHECK_FAILED_'+detail
                     rows.append({'key': o['key'], 'row': row, 'error': error})
                 return rows, []
+            # Start long queues early. A browser shop uses the parent client
+            # and must not shorten the other hosts' deadlines.
+            work.sort(key=lambda s: -len(s['_targets']))
             source_seconds = 35 if any(s.get('stock_watch_each_run') for s in work) else 20
             for shop, rows, _, error, _ in collect(work, client, {'fast_live': fetch, 'mms': fetch}, cfg['fast_watch'].get('live_workers', 4), source_seconds):
                 for record in rows:
@@ -273,6 +305,35 @@ def coverage(cfg, state, selected, results):
             'confirmed':len(confirmed), 'unconfirmed':len(targets)-len(confirmed),
             'all_attempted':len(attempted)==len(targets),
             'all_confirmed':len(confirmed)==len(targets), 'by_shop':by_shop}
+
+
+def deferred(lane, key):
+    error = lane.get('_fast_preloaded', {}).get(key, (None, None))[1]
+    return bool(error and error.endswith('_budget_exhausted'))
+
+
+def quick_catalogs(cfg, state, now, full):
+    """One public first page from additional shops. Never move deep-scan cursors."""
+    limit = min(16, max(0, cfg['fast_watch'].get('quick_catalog_shops', 0)))
+    busy = {urlsplit(s['base_url']).netloc for s in full}
+    seen = state.get('quick_catalog_checks', {})
+    last = state.get('fast_catalog_checks', {})
+    def checked(s):
+        return max(seen.get(s['id'], 0), last.get(s['id'], 0))
+    jobs = []
+    for shop in sorted(cfg['shops'], key=checked):
+        if len(jobs) >= limit:
+            break
+        host = urlsplit(shop['base_url']).netloc
+        if (not shop.get('enabled', True) or shop.get('adapter') != 'shopify'
+                or shop.get('stock_watch_each_run') or shop.get('international')
+                or shop.get('marketplace') or host in busy or shop.get('catalog_interval_seconds')
+                or shop.get('min_live_interval_seconds') or now-checked(shop) < 600):
+            continue
+        busy.add(host)
+        jobs.append(dict(shop, _quick_catalog=True, max_pages=1,
+                         watch_handles=[], catalog_collections=[], _catalog_pages={}))
+    return jobs
 
 
 def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
@@ -352,12 +413,14 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
         report['skipped'][item['reason'].replace('REJECTED - ', 'REJECTED_')] = report['skipped'].get(item['reason'].replace('REJECTED - ', 'REJECTED_'), 0) + 1
     # Only actually attempted targets move to the back of the rotation.
     for key in live_cfg.get('_fast_attempted', []):
-        if key in state['fast_targets']:
+        if key in state['fast_targets'] and not deferred(live_cfg, key):
             state['fast_targets'][key]['checked_at'] = now
     report['fast_watch'] = {'targets': len(state.get('fast_targets', {})), 'selected': len(selected), 'checked': audit['checked']}
     delivery_failed = bool(drops['errors'])
     def deliver(found, lane_audit):
         nonlocal delivery_failed
+        from .deal_details import record_prices
+        record_prices(state, now)
         # Guard actual Discord delivery, not only the wording of its embed.
         # A blocked deal is never recorded as sent; a later better price can alert.
         from .price_comparison import purchase_alert_block
@@ -406,13 +469,24 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     due = [s for s in cfg['shops'] if s.get('enabled', True) and
            now-catalog_state.get(s['id'], 0) >= s.get('catalog_interval_seconds',settings['catalog_interval_seconds'])]
     due.sort(key=lambda s: catalog_state.get(s['id'], 0))
+    quick = quick_catalogs(cfg, state, now, due[:settings['catalog_shops_per_run']])
     cursors = state.setdefault('fast_catalog_cursors', {})
     due = [dict(s, _catalog_pages=dict(cursors.get(s['id'], {}))) for s in due[:settings['catalog_shops_per_run']]]
     original = getattr(client, 'deadline', None)
     if original is not None:
         client.deadline = time.monotonic() + settings['catalog_seconds']
     try:
-        for shop, rows, notes, error, seconds in collect(due, client, adapters, 4, 20):
+        for shop, rows, notes, error, seconds in collect(due + quick, client, adapters, 8, 20):
+            if shop.get('_quick_catalog'):
+                info = shop.get('_catalog_coverage', {})
+                pages = sum(x['pages'] for x in info.get('endpoints', []))
+                if pages:
+                    state.setdefault('quick_catalog_checks', {})[shop['id']] = now
+                report.setdefault('quick_catalogs', []).append(dict(
+                    shop=shop['id'], pages=pages, variants=len(rows), seconds=seconds,
+                    error=error or (None if pages else 'unavailable')))
+                remember(rows, cfg, state, now)
+                continue
             catalog_state[shop['id']] = now
             if shop.get('_catalog_next_pages'):
                 cursors[shop['id']] = shop['_catalog_next_pages']
@@ -446,7 +520,7 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
         _, new_deals, fresh_audit = preorders.scan(fresh, fresh_cfg, state, client, now)
         remember(fresh_cfg.get('_fast_observed', []), cfg, state, now)
         for key in fresh_cfg.get('_fast_attempted', []):
-            if key in state['fast_targets']:
+            if key in state['fast_targets'] and not deferred(fresh_cfg, key):
                 state['fast_targets'][key]['checked_at'] = now
         report['candidates'].extend(fresh_audit['candidates'])
         for item in fresh_audit['candidates']:

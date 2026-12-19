@@ -43,7 +43,14 @@
       "currency": "EUR",
       "enabled": true,
       "max_pages": 8,
-      "discovery_scope": "Bis zu 8 Gesamtkatalogseiten à 250 Produkte, plus konfigurierte Collections und explizite Referenzprodukte. Warnung bei Seitenlimit."
+      "discovery_scope": "Bis zu 8 Gesamtkatalogseiten à 250 Produkte, plus konfigurierte Collections und explizite Referenzprodukte. Warnung bei Seitenlimit.",
+      "de_shipping": {
+        "fee": "5.99",
+        "free_from": null,
+        "verified_on": "2026-12-19",
+        "valid_until": "2027-01-18",
+        "url": "https://cardbuddys.de/policies/shipping-policy"
+      }
     },
     {
       "id": "cardcosmos",
@@ -304,7 +311,14 @@
       "max_pages": 8,
       "discovery_scope": "Bis zu 8 Gesamtkatalogseiten à 250 Produkte, plus konfigurierte Collections und explizite Referenzprodukte. Warnung bei Seitenlimit.",
       "audit_checked_on": "2026-09-18",
-      "cloud_check_run": "35340269350"
+      "cloud_check_run": "35340269350",
+      "de_shipping": {
+        "fee": "5.50",
+        "free_from": "200",
+        "verified_on": "2026-12-19",
+        "valid_until": "2027-01-18",
+        "url": "https://www.play-maniac.de/policies/shipping-policy"
+      }
     },
     {
       "id": "kartenschatz",
@@ -341,7 +355,14 @@
       "discovery_scope": "Bis zu 8 Gesamtkatalogseiten à 250 Produkte, plus konfigurierte Collections und explizite Referenzprodukte. Warnung bei Seitenlimit.",
       "audit_checked_on": "2026-09-18",
       "cloud_check_run": "35340269350",
-      "browser_checkout": true
+      "browser_checkout": true,
+      "de_shipping": {
+        "fee": "5.99",
+        "free_from": "200",
+        "verified_on": "2026-12-19",
+        "valid_until": "2027-01-18",
+        "url": "https://adventurecardz.de/policies/shipping-policy"
+      }
     },
     {
       "id": "tenkaichi",
@@ -1316,7 +1337,14 @@
         "dragon-ball",
         "one-piece-tcg-1",
         "pokemon-gesamtes-sortiment"
-      ]
+      ],
+      "de_shipping": {
+        "fee": "4.90",
+        "free_from": "49",
+        "verified_on": "2026-12-19",
+        "valid_until": "2027-01-18",
+        "url": "https://feenturm.de/policies/shipping-policy"
+      }
     },
     {
       "id": "card-club",
@@ -1746,6 +1774,38 @@
       "shipping_eur": "6.99",
       "free_shipping_from_eur": "60.00",
       "shipping_evidence": "https://yonkaiberlin.de/zahlung-und-versand/"
+    },
+    {
+      "id": "hiveworld",
+      "name": "Hiveworld Köln",
+      "base_url": "https://www.hiveworld.de",
+      "adapter": "shopware",
+      "currency": "EUR",
+      "enabled": true,
+      "max_pages": 1,
+      "max_detail_pages": 5,
+      "rotate_catalogs": true,
+      "catalog_urls": [
+        "https://www.hiveworld.de/shop/sammelspiele/diverse-sammelspiele/",
+        "https://www.hiveworld.de/shop/sammelspiele/one-piece-card-game/",
+        "https://www.hiveworld.de/shop/sammelspiele/pokemon/"
+      ],
+      "product_link_pattern": "/shop/sammelspiele/[^/]+/[^/?]+-(?:BAN|POK)-[0-9]+$",
+      "product_urls": [
+        "https://www.hiveworld.de/shop/sammelspiele/diverse-sammelspiele/dragon-ball-super-card-game-fusion-world-booster-display-brightness-of-hope-fb11-en-BAN-502878",
+        "https://www.hiveworld.de/shop/sammelspiele/one-piece-card-game/one-piece-tcg-prb01-premium-booster-display-the-best-en-BAN-787285",
+        "https://www.hiveworld.de/shop/sammelspiele/one-piece-card-game/one-piece-card-game-booster-display-op-17-the-world-s-strongest-warriors-en-BAN-501970",
+        "https://www.hiveworld.de/shop/sammelspiele/one-piece-card-game/one-piece-tcg-booster-display-op-16-the-time-of-battle-en-BAN-500300"
+      ],
+      "live_language_discovery": true,
+      "seller_score": 75,
+      "trust_evidence": {
+        "legal_url": "https://www.hiveworld.de/informationen/impressum/",
+        "verified_on": "2026-12-19",
+        "scope": "Ladenlokal in Köln, Inhaber, Anschrift, Kontakt und USt-ID geprüft."
+      },
+      "payment_evidence": "https://www.hiveworld.de/informationen/versand-und-zahlungsbedingungen/",
+      "trust_note": "Impressum und PayPal geprüft. Keine Bewertung aus Drittquellen hinterlegt."
     }
   ],
   "references": [
@@ -2365,7 +2425,8 @@
       "kofuku",
       "herbtcg",
       "manaquelle",
-      "yonkai-berlin"
+      "yonkai-berlin",
+      "hiveworld"
     ],
     "seller_evidence": {},
     "shop_rules": {
@@ -2456,16 +2517,23 @@
     "catalog_interval_seconds": 900,
     "catalog_shops_per_run": 16,
     "catalog_seconds": 80,
-    "fresh_seconds": 25,
+    "fresh_seconds": 30,
     "fresh_quotas": [
-      6,
-      3,
       8,
-      3,
+      6,
+      8,
+      7,
       2,
-      1
+      4
     ],
-    "live_workers": 8
+    "live_workers": 8,
+    "quick_catalog_shops": 16,
+    "release_sets": [
+      "FB11",
+      "FB12",
+      "FB10"
+    ],
+    "prioritize_changes": true
   },
   "retailer_sources": [
     {

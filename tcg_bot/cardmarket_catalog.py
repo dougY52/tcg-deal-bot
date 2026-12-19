@@ -247,6 +247,8 @@ def match_offer(o,cfg,state):
     counts.update(int(n) for n in re.findall(r'\b(\d{1,2})er[ -]*(?:booster[ -]*)?display',title,re.I));counts.discard(1)
     if o.get('packs'):counts.add(int(o['packs']))
     from .price_comparison import reviewed_pack_counts
+    from .deal_details import pack_counts
+    counts.update(pack_counts(o))
     counts.update(reviewed_pack_counts(o,cfg))
     if kind in ('display','bundle'):
         if len(counts)!=1:return None

@@ -5,6 +5,7 @@ from decimal import Decimal
 import re
 
 from . import cardmarket
+from .deal_details import compatible, summary, pack_counts
 from .product_types import product_kind, single_pack_variant
 from .rules import franchise, language
 
@@ -62,6 +63,7 @@ def reviewed_match_product(o, cfg):
     counts.discard(1)
     if o.get('packs'):
         counts.add(int(o['packs']))
+    counts.update(pack_counts(o))
     counts.update(reviewed_pack_counts(o, cfg))
     pc = bool(re.search(r'pok[eé]mon[ -]*cent(?:er|re)|\bPC\s*(?:ETB|exclusive)', title,re.I))
     matches = []
@@ -219,6 +221,7 @@ def reviewed_price_cap(o, cfg, now=None):
     counts.update(int(n) for n in re.findall(r'\b(\d{1,2})er[ -]*(?:booster[ -]*)?display\b',title,re.I))
     if o.get('packs'):
         counts.add(int(o['packs']))
+    counts.update(pack_counts(o))
     matches = [r for r in settings.get('retail_caps', [])
                if r['franchise'] == family and r['language'] == lang and
                r['product_type'] == kind and re.search(r['title_pattern'], title, re.I)
@@ -424,6 +427,8 @@ def purchase_alert_block(o, cfg, state, now):
     """
     if not cfg.get('price_comparison', {}).get('enabled'):
         return None
+    if re.search(r'\b(?:anzahlung|deposit|teilzahlung|partial payment|down payment|b2b|resealed|unsealed|folienloch|folienriss)\b|(?:folie|versiegelung|verpackung).{0,30}(?:beschädigt|zerrissen|löcher|risse)', ' '.join(str(o.get(k,'')) for k in ('title','variant','description')), re.I):
+        return 'condition_or_deposit'
     if over_reviewed_price_cap(o, cfg, now):
         return 'retail_cap_exceeded'
     result = assess(o, cfg, state, now)
@@ -550,7 +555,7 @@ def assess(o, cfg, state, now):
             if any(o.get(k) is not None and peer.get(k) is not None and o[k] != peer[k]
                    for k in ('franchise', 'language', 'edition', 'product_type', 'packs', 'set_code')):
                 continue
-            if region_edition(o) != region_edition(peer):
+            if not compatible(o, peer):
                 continue
             if peer.get('comparison_key') != own_key:
                 if not mapping or not peer.get('title') or not all(o.get(k) and o.get(k) == peer.get(k)
@@ -638,6 +643,9 @@ def decorate(message, o, cfg, state, now):
     e['description'] = re.sub(r'\n?💡[^\n]*','',e.get('description',''))
     removed = {'Einordnung','Vergleichsbasis','Preisquellen und Zeitpunkt','Hersteller-UVP','Geprüfter Normalpreis (keine UVP)','Aktueller Marktvergleich (Normalpreis/UVP unbekannt)','Preisbewertung','Warum qualifiziert?'}
     e['fields'] = [f for f in e.get('fields',[]) if f['name'] not in removed]
+    e['description'] = summary(o, result, state, now) + '\n\n' + e['description']
+    if o.get('product_image') and o.get('live_validated') and o.get('variant_validated'):
+        e['thumbnail'] = {'url':o['product_image']}
     r = result['retail']
     labels = {'msrp':'Hersteller-UVP','observed_retail':'Belegter Händler-Retailpreis','retailer_msrp':'UVP laut Händler (kein eigener Herstellerbeleg)'}
     retail = (f"{labels[r['kind']]}: **{Decimal(r['price_eur']):.2f} €**\nStand {r['verified_on']} · [Beleg]({r['url']})" if r else 'Unbekannt / Beleg abgelaufen. Cardmarket ersetzt keinen Retailpreis.')

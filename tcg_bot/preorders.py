@@ -14,6 +14,7 @@ from statistics import median
 import time
 from urllib.parse import quote, urlsplit
 
+from .deal_details import apply_shipping, compatible, thumbnail
 from .rules import language, franchise
 from .sources import plain
 from .product_types import product_kind, product_token, EXCLUDED, single_pack_variant
@@ -84,6 +85,8 @@ def identity(o, cfg):
     text = o['title'] + ' ' + o.get('variant', '')
     from .product_types import NON_SEALED
     if re.search(NON_SEALED, text, re.I):
+        return None, 'UNSUPPORTED_PRODUCT'
+    if re.search(r'\b(?:b2b|nur für (?:fach)?händler|anzahlung|teilzahlung|deposit|down payment|partial payment)\b', text, re.I):
         return None, 'UNSUPPORTED_PRODUCT'
     family = franchise(dict(o, description=''), cfg)
     if not family:
@@ -283,6 +286,7 @@ def live(o, shop, client, now):
     if not order:
         reason = 'WAITLIST' if BLOCK.search(row['stock_text']) else 'OUT_OF_STOCK' if re.search(r'sold out|ausverkauft|nicht lieferbar|out of stock', row['stock_text'], re.I) else 'NO_CHECKOUT'
         return dict(row, availability_status='out_of_stock' if reason == 'OUT_OF_STOCK' else 'waitlist' if reason == 'WAITLIST' else 'unknown', preorder_status=False), reason
+    row['product_image'] = thumbnail(product, v, shop)
     row['add_to_cart_available'] = True
     # Notify widgets elsewhere on the page do not override an exact active cart form.
     text = row['title'] + ' ' + row['description'] + ' ' + row['stock_text']
@@ -397,6 +401,8 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
     groups = {}
     for p in peers:
         if p['comparison_key'] == o['comparison_key'] and p['currency'] == 'EUR' and 0 <= now-p.get('validated_at',now) <= 1800:
+            if not compatible(o,p):
+                continue
             group = p['retailer_group']
             groups[group] = min(groups.get(group, Decimal('Infinity')), Decimal(p['price']))
     if len(groups) >= 3:
@@ -588,6 +594,7 @@ def scan(offers, cfg, state, client, now):
                 reject(o, 'SELLER_RISK')
                 continue
             normalized.update(seller_confidence=confidence, retailer_group=shop.get('retailer_group', urlsplit(shop['base_url']).hostname))
+            apply_shipping(normalized, shop, now)
             valid.append(normalized)
             quotes[key] = dict(normalized, validated_at=now)
     finally:
@@ -620,7 +627,7 @@ def scan(offers, cfg, state, client, now):
             reject(o, 'DUPLICATE')
             continue
         o.update(pricing=pricing, episode=record['episode'])
-        o['priority_score'] = (100 if o['set_code'] == 'FB11' else 0) + (30 if o['product_type'] == 'display' else 10) + (20 if o['edition'] == 'first' else -10 if o['edition'] == 'second' else 0) + (30 if pricing['strong'] else 0) + o['seller_confidence']['score'] // 10
+        o['priority_score'] = (100 if o['set_code'] in ('FB11','FB12') else 0) + (30 if o['product_type'] == 'display' else 10) + (20 if o['edition'] == 'first' else -10 if o['edition'] == 'second' else 0) + (30 if pricing['strong'] else 0) + o['seller_confidence']['score'] // 10
         deals.append(o)
     report['rejected'] = dict(rejected)
     report['market_coverage'] = dict(market_coverage)
