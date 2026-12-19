@@ -50,7 +50,11 @@
         "verified_on": "2026-12-19",
         "valid_until": "2027-01-18",
         "url": "https://cardbuddys.de/policies/shipping-policy"
-      }
+      },
+      "catalog_collections": [
+        "pokemon-boxen"
+      ],
+      "priority_collection": "pokemon-boxen"
     },
     {
       "id": "cardcosmos",
@@ -239,7 +243,11 @@
       "max_pages": 8,
       "discovery_scope": "Bis zu 8 Gesamtkatalogseiten à 250 Produkte, plus konfigurierte Collections und explizite Referenzprodukte. Warnung bei Seitenlimit.",
       "audit_checked_on": "2026-09-18",
-      "cloud_check_run": "35340269350"
+      "cloud_check_run": "35340269350",
+      "catalog_collections": [
+        "pokemon-spezial-kollektionen"
+      ],
+      "priority_collection": "pokemon-spezial-kollektionen"
     },
     {
       "id": "card-collector",
@@ -386,7 +394,11 @@
       "max_pages": 8,
       "discovery_scope": "Bis zu 8 Gesamtkatalogseiten à 250 Produkte, plus konfigurierte Collections und explizite Referenzprodukte. Warnung bei Seitenlimit.",
       "audit_checked_on": "2026-09-18",
-      "cloud_check_run": "35340269350"
+      "cloud_check_run": "35340269350",
+      "catalog_collections": [
+        "pokemon-spezial-boxen"
+      ],
+      "priority_collection": "pokemon-spezial-boxen"
     },
     {
       "id": "toy-treasure",
@@ -857,7 +869,11 @@
         "scope": "Impressum, Ansprechpartner und deutsche Anschrift geprüft; keine behaupteten externen Bewertungen."
       },
       "discovery_scope": "Am 03.10.2026 Katalog und Impressum geprüft; bis 1000 Produkte je Lauf, Seitenlimit sichtbar im Bericht.",
-      "browser_checkout": true
+      "browser_checkout": true,
+      "catalog_collections": [
+        "pokemon-kollektionen-deutsch"
+      ],
+      "priority_collection": "pokemon-kollektionen-deutsch"
     },
     {
       "id": "johtomarket-de",
@@ -1643,6 +1659,7 @@
       "enabled": true,
       "max_pages": 2,
       "catalog_collections": [
+        "pokemon-deutsch-box-kollektionen",
         "pokemon-deutsch-top-trainer-box"
       ],
       "rotate_collections": true,
@@ -1654,7 +1671,11 @@
         "scope": "Dennis Hermsmeier, deutsche Geschäftsadresse, E-Mail, Telefon und USt-ID geprüft."
       },
       "trust_note": "Deutsches Impressum und Kontakt geprüft; PayPal/Klarna im Shop angegeben. Keine externe Bewertung verifiziert.",
-      "discovery_scope": "Öffentlicher Shopify-Katalog und deutsche ETB-Kategorie; nur live bestätigte passende Varianten. Keine pauschale Sprachannahme."
+      "discovery_scope": "Premium-Kollektionen, Top-Trainer-Boxen und Gesamtkatalog in Rotation. 30 Jahre UPC Tag und Nacht getrennt prüfen.",
+      "priority_collection": "pokemon-deutsch-box-kollektionen",
+      "watch_handles": [
+        "pokemon-30-jahre-ultra-premium-kollektion-deutsch"
+      ]
     },
     {
       "id": "glitzerpappe-shop",
@@ -1701,7 +1722,11 @@
         "scope": "Deutsches Impressum mit Inhaber, Anschrift, Kontakt und USt-ID. Öffentliche Shopseite nennt PayPal und Klarna. Keine externen Bewertungen oder Zahlungsabwicklung behauptet."
       },
       "trust_note": "Basisprüfung: deutsches Impressum und Kontakt; Shop nennt PayPal/Klarna. Externe Bewertungen nicht verifiziert.",
-      "discovery_scope": "Rotierender Shopify-Katalog plus CardPal-DE-Produktverweise; vor jedem Alert konkrete Variante und Checkout live prüfen."
+      "discovery_scope": "Rotierender Shopify-Katalog plus CardPal-DE-Produktverweise; vor jedem Alert konkrete Variante und Checkout live prüfen.",
+      "catalog_collections": [
+        "kollektion"
+      ],
+      "priority_collection": "kollektion"
     },
     {
       "id": "kofuku",
@@ -2533,7 +2558,18 @@
       "FB12",
       "FB10"
     ],
-    "prioritize_changes": true
+    "prioritize_changes": true,
+    "allowed_product_types": [
+      "display",
+      "etb",
+      "box",
+      "collection",
+      "tin",
+      "mini_tin",
+      "bundle",
+      "blister",
+      "tin_display"
+    ]
   },
   "retailer_sources": [
     {

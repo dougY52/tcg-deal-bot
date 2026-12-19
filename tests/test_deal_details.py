@@ -25,7 +25,7 @@ class DealDetailsTests(TestCase):
         one = fast_watch.quick_catalogs(cfg,{},NOW,[cfg['shops'][0]])
         self.assertEqual(len(one),16)
         self.assertNotIn(cfg['shops'][0]['id'], [s['id'] for s in one])
-        self.assertTrue(all(s['max_pages']==1 and not s['catalog_collections'] and
+        self.assertTrue(all(s['max_pages']==1 and len(s['catalog_collections']) <= 1 and
                             not s['watch_handles'] and not s.get('stock_watch_each_run') for s in one))
         two = fast_watch.quick_catalogs(cfg,{'quick_catalog_checks':{s['id']:NOW for s in one}},NOW+300,[])
         self.assertFalse(set(s['id'] for s in two) & set(s['id'] for s in one))

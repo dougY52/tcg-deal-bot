@@ -27,6 +27,7 @@ def form(name, game):
     n=fold(name)
     if 'booster bundle' in n or 'booster bundel' in n or 'boosterpaket' in n:return 'bundle'
     if re.search(r'elite trainer|top trainer|\betb\b|\bttb\b',n):return 'etb'
+    if re.search(r'blister|check[ -]?lane',n):return 'blister'
     if re.search(r'\bmini tin\b',n):return 'mini_tin'
     if re.search(r'\btins?\b',n):return 'tin'
     if re.search(r'build and battle',n):return 'box'

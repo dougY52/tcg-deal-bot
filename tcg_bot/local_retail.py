@@ -36,8 +36,8 @@ def evidence_language(row, shop):
 
 def relevant(title):
     return bool(re.search(r'pok[eé]mon|\bpok\b|dragon.?ball|one.?piece', title, re.I) and
-                product_kind(title) in ('display','bundle','etb','box','collection','tin','mini_tin','deck_set') and
-                not re.search(r'portfolio|binder|sleeves?|deck.?box|tonie|funko|lego|playmat',title,re.I))
+                product_kind(title) in ('display','bundle','etb','box','collection','tin','mini_tin','deck_set','blister','tin_display') and
+                not re.search(r'sleeves?|deck.?box|tonie|funko|lego|playmat(?![ -]*(?:kollektion|collection))',title,re.I))
 
 
 def vedes_catalog(shop, body, page_url):

@@ -5,7 +5,7 @@ from decimal import Decimal
 import re
 
 from . import cardmarket
-from .deal_details import compatible, summary, pack_counts
+from .deal_details import compatible, summary, pack_counts, collection_variant
 from .product_types import product_kind, single_pack_variant
 from .rules import franchise, language
 
@@ -26,8 +26,14 @@ def match_product(o, cfg, state=None):
     if region_edition(o) == 'asia':
         return None
     reviewed = reviewed_match_product(o,cfg)
-    if reviewed or state is None:
+    if state is None:
         return reviewed
+    if reviewed:
+        catalog = state.get('cardmarket_daily',{}).get(str(reviewed['game_id']),{}).get('catalogue',{})
+        if not catalog or str(reviewed['product_id']) in catalog:
+            return reviewed
+        # A newer catalogue may have replaced an ID. Only a unique exact
+        # automatic name match can recover it; never import the old price.
     from .cardmarket_catalog import match_offer
     return match_offer(o,cfg,state)
 
@@ -429,6 +435,8 @@ def purchase_alert_block(o, cfg, state, now):
         return None
     if re.search(r'\b(?:anzahlung|deposit|teilzahlung|partial payment|down payment|b2b|resealed|unsealed|folienloch|folienriss)\b|(?:folie|versiegelung|verpackung).{0,30}(?:beschädigt|zerrissen|löcher|risse)', ' '.join(str(o.get(k,'')) for k in ('title','variant','description')), re.I):
         return 'condition_or_deposit'
+    if collection_variant(o) == 'ambiguous':
+        return 'ambiguous_upc'
     if over_reviewed_price_cap(o, cfg, now):
         return 'retail_cap_exceeded'
     result = assess(o, cfg, state, now)
@@ -704,7 +712,7 @@ def validate_config(settings):
         assert cap.get('kind','observed_retail') in ('msrp','observed_retail','retailer_msrp')
         assert cap['franchise'] in ('Pokémon', 'Dragon Ball', 'One Piece', 'Naruto')
         assert cap['language'] in ('DE', 'EN')
-        assert cap['product_type'] in ('display','bundle','etb','collection','box','tin','mini_tin')
+        assert cap['product_type'] in ('display','bundle','etb','collection','box','tin','mini_tin','blister','tin_display')
         re.compile(cap['title_pattern'])
         assert cardmarket.positive(cap['price_eur']) and Decimal(cap['price_eur']) <= 200
         assert cap['url'].startswith('https://') and cap['note']
@@ -730,7 +738,7 @@ def validate_config(settings):
         re.compile(m['pattern'])
         if m.get('set_code'):
             assert re.fullmatch(r'(FB|BT|OP|EB|PRB)\d{2,3}', m['set_code'])
-        assert m['product_type'] in ('display','bundle','etb','collection','box','tin','mini_tin')
+        assert m['product_type'] in ('display','bundle','etb','collection','box','tin','mini_tin','blister','tin_display')
         assert m['language']==('DE' if m['game_id']==6 else 'EN')
         assert m.get('packs') is None or type(m['packs']) is int and 1<=m['packs']<=36
         if m.get('gtins'):

@@ -20,8 +20,21 @@ def pack_counts(o):
     return counts - {0, 1}
 
 
+def collection_variant(o):
+    text = o.get('title','') + ' ' + o.get('variant','')
+    if not re.search(r'\b(?:30[ -]?jahre|30th celebration)\b',text,re.I):
+        return None
+    if not re.search(r'ultra[ -]?premium|\bupc\b',text,re.I):
+        return None
+    day = bool(re.search(r'\b(?:psiana|espeon|tag|day)\b',text,re.I))
+    night = bool(re.search(r'\b(?:nachtara|umbreon|nacht|night)\b',text,re.I))
+    return 'ambiguous' if day == night else 'day' if day else 'night'
+
+
 def compatible(a, b):
     from .price_comparison import region_edition
+    if collection_variant(a) != collection_variant(b):
+        return False
     if region_edition(a) != region_edition(b):
         return False
     x, y = pack_counts(a), pack_counts(b)

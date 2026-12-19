@@ -12,7 +12,7 @@ from .scanning import collect
 BERLIN = ZoneInfo('Europe/Berlin')
 EVENT = re.compile(r'\bdrop\b|verkaufsstart|vorverkaufsstart|vorbestellstart|pre.?orders? (?:open|start)|sale (?:starts|opens)', re.I)
 FAMILY = re.compile(r'pok[eé]mon|dragon\s*ball|one\s*piece|naruto', re.I)
-PRODUCT = re.compile(r'\btcg\b|sammelkarten|booster|display|trainer.box|collection|\betb\b', re.I)
+PRODUCT = re.compile(r'\bupc\b|\bblister\b|kollektion|premium[ -]?box|adventskalender|sammlerkoffer|\btcg\b|sammelkarten|booster|display|trainer.box|collection|\betb\b', re.I)
 
 
 def visible(node):

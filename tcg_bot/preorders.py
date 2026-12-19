@@ -100,7 +100,7 @@ def identity(o, cfg):
     allowed.update(cfg.get('market', {}).get('franchise_languages', {}))
     if lang not in allowed.get(family, []):
         return None, 'WRONG_LANGUAGE'
-    if re.search(r'\b(repack|mystery|funko|blindbox|ichiban|history.box|logo.display|figurine|proxy|fake|opened|geöffnet|empty|leer|stapel|konvolut|case|acrylic|acryl|sleeves?|binder|einzelkarte)\b', text, re.I):
+    if re.search(r'\b(repack|mystery|funko|blindbox|ichiban|history.box|logo.display|figurine|proxy|fake|opened|geöffnet|empty|leer|stapel|konvolut|case|acrylic|acryl|sleeves?|einzelkarte)\b', text, re.I):
         return None, 'UNSUPPORTED_PRODUCT'
     if family == 'Dragon Ball' and re.search(r'heroes|xeno|time patrol|what.if|alternative.timeline', text, re.I):
         return None, 'CONTENT_EXCLUDED'
@@ -114,9 +114,9 @@ def identity(o, cfg):
     kind = product_kind(text)
     if family == 'One Piece' and re.search(r'deck.?set', text, re.I):
         kind = 'deck_set'
-    if not kind and re.search(r'premium|anniversary|collector|collection|kollektion|poster', text, re.I):
+    if not kind and re.search(r'\b(?:anniversary|premium|collector)[ -](?:gift[ -])?set\b', text, re.I):
         kind = 'collection'
-    if kind not in ('display', 'bundle', 'etb', 'box', 'collection', 'tin', 'mini_tin', 'deck_set'):
+    if kind not in ('display', 'bundle', 'etb', 'box', 'collection', 'tin', 'mini_tin', 'deck_set', 'blister', 'tin_display'):
         return None, 'UNSUPPORTED_PRODUCT'
     code = re.search(r'\b(FB|BT|OP|EB|PRB|SV|SWSH|ME)[ -]?(\d{1,3})\b', text, re.I)
     code = code[1].upper() + code[2].zfill(2) if code else ''

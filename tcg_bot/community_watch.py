@@ -25,7 +25,7 @@ SOURCES = (
 )
 CENTER = re.compile(r'pok[eé]mon\s*cent(?:er|re)', re.I)
 GERMANY = re.compile(r'pok[eé]mon\s*cent(?:er|re)\s*(?:[-–:|]\s*)?(?:deutschland|germany|german\b|de\b)', re.I)
-PRODUCT = re.compile(r'booster|display|trainer[ -]?box|\betb\b|kollektion|collection|\btin\b|\bbundle\b', re.I)
+PRODUCT = re.compile(r'\bupc\b|\bblister\b|kollektion|premium[ -]?box|adventskalender|sammlerkoffer|booster|display|trainer[ -]?box|\betb\b|kollektion|collection|\btin\b|\bbundle\b', re.I)
 QUEUE = re.compile(r'warteschlange|warteraum|\bqueue\b', re.I)
 NEGATIVE = re.compile(r'ausverkauft|sold\s*out|abgelaufen|nicht (?:mehr )?(?:verfügbar|lieferbar)|geschlossen|\bclosed\b|waitlist|notify me|benachrichtigen|coming soon|einladung|invitation', re.I)
 FOREIGN = re.compile(r'\b(?:uk|us|usa|gb|japan|japanisch|japanese)\b|großbritannien', re.I)

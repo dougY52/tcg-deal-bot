@@ -44,7 +44,7 @@ def remember(rows, cfg, state, now):
         if detail_hint:
             from .rules import language
             from .product_types import product_kind
-            detail_hint = (language(o) == 'UNKNOWN' and product_kind(o.get('title','')) in ('display','etb','bundle','box','collection','tin') and
+            detail_hint = (language(o) == 'UNKNOWN' and product_kind(o.get('title','')) in ('display','etb','bundle','box','collection','tin','mini_tin','blister','tin_display') and
                            not re.search(r'funko|blindbox|ichiban|history.box|logo.display|sleeves?|acryl|repack|mystery', o.get('title',''), re.I))
         if obj or detail_hint:
             if o.get('discovery_only') and o.get('product_id') and any(
@@ -147,6 +147,14 @@ def select(cfg, state, now=None):
         if group != 0:
             local=spread([r for r in bucket if shops[r['offer']['shop']].get('fast_priority')])[:3]
             bucket=local+[r for r in bucket if r not in local]
+        if group in (1, 2, 3, 5) and cfg['fast_watch'].get('prioritize_changes') and quota >= 4:
+            # Keep some of the oldest box/collection listings in every rotation,
+            # including closed preorders and possible restocks.
+            boxes = [r for r in bucket if re.search(
+                r'premium|\bupc\b|kollektion|collection|anniversary|sammlerkoffer|collector.s? chest',
+                r['offer']['title'],re.I)]
+            boxes = spread(sorted(boxes,key=lambda r:r.get('checked_at',0)))[:max(1,quota//5)]
+            bucket = boxes + [r for r in bucket if r not in boxes]
         if group == 0:
             hot = []
             for code in cfg['fast_watch'].get('release_sets', ['FB11']):
@@ -321,7 +329,7 @@ def quick_catalogs(cfg, state, now, full):
     def checked(s):
         return max(seen.get(s['id'], 0), last.get(s['id'], 0))
     jobs = []
-    for shop in sorted(cfg['shops'], key=checked):
+    for shop in sorted(cfg['shops'], key=lambda s: (not s.get('priority_collection'), checked(s))):
         if len(jobs) >= limit:
             break
         host = urlsplit(shop['base_url']).netloc
@@ -331,14 +339,20 @@ def quick_catalogs(cfg, state, now, full):
                 or shop.get('min_live_interval_seconds') or now-checked(shop) < 600):
             continue
         busy.add(host)
-        jobs.append(dict(shop, _quick_catalog=True, max_pages=1,
-                         watch_handles=[], catalog_collections=[], _catalog_pages={}))
+        focus = shop.get('priority_collection')
+        jobs.append(dict(shop, _quick_catalog=True, max_pages=1, watch_handles=[],
+                         rotate_collections=bool(focus), catalog_collections=[focus] if focus else [],
+                         _catalog_pages={}))
     return jobs
 
 
 def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     now = time.time() if now is None else now
     settings = cfg['fast_watch']
+    # Preserve the manual box-only scanner. Live identity, price research and
+    # daily comparisons all run with the expanded sealed-product policy.
+    if settings.get('allowed_product_types'):
+        cfg = dict(cfg, market=dict(cfg.get('market',{}), allowed_product_types=settings['allowed_product_types']))
     cfg['_researched_retail'] = state.get('retail_research', {}).get('references', {})
     report = dict(shops=[], errors=[], warnings=[], skipped={}, candidates=[], alerts=[], sent=0,
                   dry_run=send is None, unavailable_sources=cfg.get('unavailable_sources', []), pending_alerts=0)
