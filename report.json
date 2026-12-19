@@ -1,26 +1,10 @@
 {
-  "checked_at": "2026-12-19T15:52:30.420208+00:00",
+  "checked_at": "2026-12-19T15:53:25.547387+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
       "status": "backoff",
       "retry_at": 1797699080.201268
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 14,
-      "notes": [],
-      "error": null,
-      "seconds": 1.25
-    },
-    {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 2.11
     },
     {
       "id": "pc-de-store",
@@ -31,7 +15,23 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.49
+      "seconds": 2.07
+    },
+    {
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 2.19
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 14,
+      "notes": [],
+      "error": null,
+      "seconds": 2.68
     },
     {
       "id": "drop-uk-public",
@@ -39,7 +39,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.31
+      "seconds": 1.12
     },
     {
       "id": "drop-us-public",
@@ -47,7 +47,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.84
+      "seconds": 0.95
     },
     {
       "id": "switchstock-public",
@@ -55,7 +55,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.17
+      "seconds": 0.98
     },
     {
       "id": "pokehunt-public",
@@ -63,12 +63,12 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.73
+      "seconds": 1.0
     }
   ],
   "rejected": {
-    "GERMANY_NOT_EXPLICIT": 11,
     "NOT_POKEMON_CENTER": 101,
+    "GERMANY_NOT_EXPLICIT": 11,
     "NO_ACTIONABLE_SIGNAL": 2,
     "SPECULATION": 1
   },
@@ -86,8 +86,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797695543.134,
-      "age_seconds": 5.73
+      "checked_at": 1797695573.081,
+      "age_seconds": 30.92
     }
   },
   "schedule": {
