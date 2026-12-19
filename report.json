@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-19T16:03:21.701627+00:00",
+  "checked_at": "2026-12-19T16:04:22.904973+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -7,12 +7,20 @@
       "retry_at": 1797699080.201268
     },
     {
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 1.93
+    },
+    {
       "id": "galar-public-discord",
       "status": "ok",
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.94
+      "seconds": 2.07
     },
     {
       "id": "pc-de-store",
@@ -23,14 +31,6 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.05
-    },
-    {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
       "seconds": 2.07
     },
     {
@@ -39,7 +39,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.4
+      "seconds": 1.11
     },
     {
       "id": "drop-us-public",
@@ -47,7 +47,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.97
+      "seconds": 1.04
     },
     {
       "id": "switchstock-public",
@@ -55,7 +55,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.76
+      "seconds": 0.92
     },
     {
       "id": "pokehunt-public",
@@ -63,12 +63,12 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 1.16
+      "seconds": 0.98
     }
   ],
   "rejected": {
-    "GERMANY_NOT_EXPLICIT": 11,
     "NOT_POKEMON_CENTER": 101,
+    "GERMANY_NOT_EXPLICIT": 11,
     "NO_ACTIONABLE_SIGNAL": 2,
     "SPECULATION": 1
   },
@@ -86,8 +86,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797696190.485,
-      "age_seconds": 9.71
+      "checked_at": 1797696250.522,
+      "age_seconds": 11.06
     }
   },
   "schedule": {
@@ -122,15 +122,16 @@
   },
   "cardpal_relay": {
     "configured": true,
-    "status": "stream_connected",
+    "status": "retry_wait",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797695988214,
-    "last_stream_at": 1797695987500,
-    "last_cycle_at": 1797695985738,
-    "next_alarm": 1797696286738,
+    "last_inbox_at": 1797696230142,
+    "last_stream_at": 1797696229291,
+    "last_cycle_at": 1797696267304,
+    "next_alarm": 1797696297304,
     "sent": 2,
-    "failures": 0,
+    "last_error": "CARDPAL_HTTP_502",
+    "failures": 2,
     "browser_minutes_used": 0,
     "shop_drop_latency_verified": false,
     "last_publication_to_delivery_seconds": 8.763,
@@ -143,6 +144,6 @@
     ],
     "dealz_threshold_percent": 5,
     "discovery_articles": 1,
-    "connection_fresh": true
+    "connection_fresh": false
   }
 }
