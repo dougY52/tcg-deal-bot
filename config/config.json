@@ -43,7 +43,18 @@
       "currency": "EUR",
       "enabled": true,
       "max_pages": 8,
-      "discovery_scope": "Bis zu 8 Gesamtkatalogseiten à 250 Produkte, plus konfigurierte Collections und explizite Referenzprodukte. Warnung bei Seitenlimit."
+      "discovery_scope": "Bis zu 8 Gesamtkatalogseiten à 250 Produkte, plus konfigurierte Collections und explizite Referenzprodukte. Warnung bei Seitenlimit.",
+      "de_shipping": {
+        "fee": "5.99",
+        "free_from": null,
+        "verified_on": "2026-12-19",
+        "valid_until": "2027-01-18",
+        "url": "https://cardbuddys.de/policies/shipping-policy"
+      },
+      "catalog_collections": [
+        "pokemon-boxen"
+      ],
+      "priority_collection": "pokemon-boxen"
     },
     {
       "id": "cardcosmos",
@@ -232,7 +243,11 @@
       "max_pages": 8,
       "discovery_scope": "Bis zu 8 Gesamtkatalogseiten à 250 Produkte, plus konfigurierte Collections und explizite Referenzprodukte. Warnung bei Seitenlimit.",
       "audit_checked_on": "2026-09-18",
-      "cloud_check_run": "35340269350"
+      "cloud_check_run": "35340269350",
+      "catalog_collections": [
+        "pokemon-spezial-kollektionen"
+      ],
+      "priority_collection": "pokemon-spezial-kollektionen"
     },
     {
       "id": "card-collector",
@@ -304,7 +319,14 @@
       "max_pages": 8,
       "discovery_scope": "Bis zu 8 Gesamtkatalogseiten à 250 Produkte, plus konfigurierte Collections und explizite Referenzprodukte. Warnung bei Seitenlimit.",
       "audit_checked_on": "2026-09-18",
-      "cloud_check_run": "35340269350"
+      "cloud_check_run": "35340269350",
+      "de_shipping": {
+        "fee": "5.50",
+        "free_from": "200",
+        "verified_on": "2026-12-19",
+        "valid_until": "2027-01-18",
+        "url": "https://www.play-maniac.de/policies/shipping-policy"
+      }
     },
     {
       "id": "kartenschatz",
@@ -341,7 +363,14 @@
       "discovery_scope": "Bis zu 8 Gesamtkatalogseiten à 250 Produkte, plus konfigurierte Collections und explizite Referenzprodukte. Warnung bei Seitenlimit.",
       "audit_checked_on": "2026-09-18",
       "cloud_check_run": "35340269350",
-      "browser_checkout": true
+      "browser_checkout": true,
+      "de_shipping": {
+        "fee": "5.99",
+        "free_from": "200",
+        "verified_on": "2026-12-19",
+        "valid_until": "2027-01-18",
+        "url": "https://adventurecardz.de/policies/shipping-policy"
+      }
     },
     {
       "id": "tenkaichi",
@@ -365,7 +394,11 @@
       "max_pages": 8,
       "discovery_scope": "Bis zu 8 Gesamtkatalogseiten à 250 Produkte, plus konfigurierte Collections und explizite Referenzprodukte. Warnung bei Seitenlimit.",
       "audit_checked_on": "2026-09-18",
-      "cloud_check_run": "35340269350"
+      "cloud_check_run": "35340269350",
+      "catalog_collections": [
+        "pokemon-spezial-boxen"
+      ],
+      "priority_collection": "pokemon-spezial-boxen"
     },
     {
       "id": "toy-treasure",
@@ -836,7 +869,11 @@
         "scope": "Impressum, Ansprechpartner und deutsche Anschrift geprüft; keine behaupteten externen Bewertungen."
       },
       "discovery_scope": "Am 03.10.2026 Katalog und Impressum geprüft; bis 1000 Produkte je Lauf, Seitenlimit sichtbar im Bericht.",
-      "browser_checkout": true
+      "browser_checkout": true,
+      "catalog_collections": [
+        "pokemon-kollektionen-deutsch"
+      ],
+      "priority_collection": "pokemon-kollektionen-deutsch"
     },
     {
       "id": "johtomarket-de",
@@ -1316,7 +1353,14 @@
         "dragon-ball",
         "one-piece-tcg-1",
         "pokemon-gesamtes-sortiment"
-      ]
+      ],
+      "de_shipping": {
+        "fee": "4.90",
+        "free_from": "49",
+        "verified_on": "2026-12-19",
+        "valid_until": "2027-01-18",
+        "url": "https://feenturm.de/policies/shipping-policy"
+      }
     },
     {
       "id": "card-club",
@@ -1615,6 +1659,7 @@
       "enabled": true,
       "max_pages": 2,
       "catalog_collections": [
+        "pokemon-deutsch-box-kollektionen",
         "pokemon-deutsch-top-trainer-box"
       ],
       "rotate_collections": true,
@@ -1626,7 +1671,11 @@
         "scope": "Dennis Hermsmeier, deutsche Geschäftsadresse, E-Mail, Telefon und USt-ID geprüft."
       },
       "trust_note": "Deutsches Impressum und Kontakt geprüft; PayPal/Klarna im Shop angegeben. Keine externe Bewertung verifiziert.",
-      "discovery_scope": "Öffentlicher Shopify-Katalog und deutsche ETB-Kategorie; nur live bestätigte passende Varianten. Keine pauschale Sprachannahme."
+      "discovery_scope": "Premium-Kollektionen, Top-Trainer-Boxen und Gesamtkatalog in Rotation. 30 Jahre UPC Tag und Nacht getrennt prüfen.",
+      "priority_collection": "pokemon-deutsch-box-kollektionen",
+      "watch_handles": [
+        "pokemon-30-jahre-ultra-premium-kollektion-deutsch"
+      ]
     },
     {
       "id": "glitzerpappe-shop",
@@ -1673,7 +1722,11 @@
         "scope": "Deutsches Impressum mit Inhaber, Anschrift, Kontakt und USt-ID. Öffentliche Shopseite nennt PayPal und Klarna. Keine externen Bewertungen oder Zahlungsabwicklung behauptet."
       },
       "trust_note": "Basisprüfung: deutsches Impressum und Kontakt; Shop nennt PayPal/Klarna. Externe Bewertungen nicht verifiziert.",
-      "discovery_scope": "Rotierender Shopify-Katalog plus CardPal-DE-Produktverweise; vor jedem Alert konkrete Variante und Checkout live prüfen."
+      "discovery_scope": "Rotierender Shopify-Katalog plus CardPal-DE-Produktverweise; vor jedem Alert konkrete Variante und Checkout live prüfen.",
+      "catalog_collections": [
+        "kollektion"
+      ],
+      "priority_collection": "kollektion"
     },
     {
       "id": "kofuku",
@@ -1746,6 +1799,38 @@
       "shipping_eur": "6.99",
       "free_shipping_from_eur": "60.00",
       "shipping_evidence": "https://yonkaiberlin.de/zahlung-und-versand/"
+    },
+    {
+      "id": "hiveworld",
+      "name": "Hiveworld Köln",
+      "base_url": "https://www.hiveworld.de",
+      "adapter": "shopware",
+      "currency": "EUR",
+      "enabled": true,
+      "max_pages": 1,
+      "max_detail_pages": 5,
+      "rotate_catalogs": true,
+      "catalog_urls": [
+        "https://www.hiveworld.de/shop/sammelspiele/diverse-sammelspiele/",
+        "https://www.hiveworld.de/shop/sammelspiele/one-piece-card-game/",
+        "https://www.hiveworld.de/shop/sammelspiele/pokemon/"
+      ],
+      "product_link_pattern": "/shop/sammelspiele/[^/]+/[^/?]+-(?:BAN|POK)-[0-9]+$",
+      "product_urls": [
+        "https://www.hiveworld.de/shop/sammelspiele/diverse-sammelspiele/dragon-ball-super-card-game-fusion-world-booster-display-brightness-of-hope-fb11-en-BAN-502878",
+        "https://www.hiveworld.de/shop/sammelspiele/one-piece-card-game/one-piece-tcg-prb01-premium-booster-display-the-best-en-BAN-787285",
+        "https://www.hiveworld.de/shop/sammelspiele/one-piece-card-game/one-piece-card-game-booster-display-op-17-the-world-s-strongest-warriors-en-BAN-501970",
+        "https://www.hiveworld.de/shop/sammelspiele/one-piece-card-game/one-piece-tcg-booster-display-op-16-the-time-of-battle-en-BAN-500300"
+      ],
+      "live_language_discovery": true,
+      "seller_score": 75,
+      "trust_evidence": {
+        "legal_url": "https://www.hiveworld.de/informationen/impressum/",
+        "verified_on": "2026-12-19",
+        "scope": "Ladenlokal in Köln, Inhaber, Anschrift, Kontakt und USt-ID geprüft."
+      },
+      "payment_evidence": "https://www.hiveworld.de/informationen/versand-und-zahlungsbedingungen/",
+      "trust_note": "Impressum und PayPal geprüft. Keine Bewertung aus Drittquellen hinterlegt."
     }
   ],
   "references": [
@@ -2365,7 +2450,8 @@
       "kofuku",
       "herbtcg",
       "manaquelle",
-      "yonkai-berlin"
+      "yonkai-berlin",
+      "hiveworld"
     ],
     "seller_evidence": {},
     "shop_rules": {
@@ -2456,16 +2542,34 @@
     "catalog_interval_seconds": 900,
     "catalog_shops_per_run": 16,
     "catalog_seconds": 80,
-    "fresh_seconds": 25,
+    "fresh_seconds": 30,
     "fresh_quotas": [
-      6,
-      3,
       8,
-      3,
+      6,
+      8,
+      7,
       2,
-      1
+      4
     ],
-    "live_workers": 8
+    "live_workers": 8,
+    "quick_catalog_shops": 16,
+    "release_sets": [
+      "FB11",
+      "FB12",
+      "FB10"
+    ],
+    "prioritize_changes": true,
+    "allowed_product_types": [
+      "display",
+      "etb",
+      "box",
+      "collection",
+      "tin",
+      "mini_tin",
+      "bundle",
+      "blister",
+      "tin_display"
+    ]
   },
   "retailer_sources": [
     {

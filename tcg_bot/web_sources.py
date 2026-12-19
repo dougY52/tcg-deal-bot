@@ -150,8 +150,8 @@ def parse_structured(shop, body, page_url):
 
 def mueller_candidate(title):
     return bool(re.search(r'pok[eé]mon|dragon.?ball|one.?piece|naruto', title, re.I)
-                and re.search(r'booster|trainer.box|display|collection|kollektion|bundle|premium|tin|deck.set', title, re.I)
-                and not re.search(r'acryl|acrylic|playmat|sleeves?|portfolio|album|ordner|binder|trainer (?:guess|expert)', title, re.I))
+                and re.search(r'booster|trainer.box|display|collection|kollektion|bundle|premium|tin|deck.set|blister|kalender|calendar|sammelkoffer|\bbox\b|\bupc\b', title, re.I)
+                and not re.search(r'acryl|acrylic|playmat(?![ -]*(?:kollektion|collection))|sleeves?|album|(?:portfolio|ordner|binder)(?![ -]*(?:kollektion|collection))|trainer (?:guess|expert)', title, re.I))
 
 
 def html_catalog(shop, client):
@@ -210,7 +210,7 @@ def html_catalog(shop, client):
                         pages.append((target, True))
                     if shop.get('pagination_mode') == 'mueller' and not mueller_candidate(href + ' ' + node.text()):
                         continue
-                    if re.search(shop.get('product_link_pattern', r'/products?/|/produkt/'), target) and re.search(r'display|booster.box|trainer.box|collection|kollektion|bundle|premium.box|special.box|deck.set|\btin[ -]box', href + ' ' + node.text(), re.I):
+                    if re.search(shop.get('product_link_pattern', r'/products?/|/produkt/'), target) and re.search(r'display|booster.box|trainer.box|collection|kollektion|bundle|premium|special.box|deck.set|\btins?\b|blister|kalender|calendar|sammelkoffer|\bbox\b|\bupc\b|check[ -]?lane', href + ' ' + node.text(), re.I):
                         links.append(target)
                 links = list(dict.fromkeys(links))
                 if links and shop.get('rotate_catalogs'):

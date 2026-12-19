@@ -27,6 +27,7 @@ def form(name, game):
     n=fold(name)
     if 'booster bundle' in n or 'booster bundel' in n or 'boosterpaket' in n:return 'bundle'
     if re.search(r'elite trainer|top trainer|\betb\b|\bttb\b',n):return 'etb'
+    if re.search(r'blister|check[ -]?lane',n):return 'blister'
     if re.search(r'\bmini tin\b',n):return 'mini_tin'
     if re.search(r'\btins?\b',n):return 'tin'
     if re.search(r'build and battle',n):return 'box'
@@ -247,6 +248,8 @@ def match_offer(o,cfg,state):
     counts.update(int(n) for n in re.findall(r'\b(\d{1,2})er[ -]*(?:booster[ -]*)?display',title,re.I));counts.discard(1)
     if o.get('packs'):counts.add(int(o['packs']))
     from .price_comparison import reviewed_pack_counts
+    from .deal_details import pack_counts
+    counts.update(pack_counts(o))
     counts.update(reviewed_pack_counts(o,cfg))
     if kind in ('display','bundle'):
         if len(counts)!=1:return None

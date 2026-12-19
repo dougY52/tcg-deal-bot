@@ -85,10 +85,21 @@ def refresh(cfg, state, client, now):
             if not mappings and not automatic:
                 continue
             cache = table.setdefault(str(game), {})
-            if (cache.get('checked_day') == day and (not automatic or cache.get('catalogue_version')==1)) or now < cache.get('retry_after', 0):
+            # Shortly after midnight the export can still be yesterday's file.
+            # Allow one later check, not hourly downloads or invented averages.
+            clock = datetime.fromtimestamp(now, timezone.utc)
+            sample = next(iter(cache.get('products', {}).values()), {})
+            published = sample.get('at')
+            delayed = (published and clock.hour >= 6 and
+                       published < clock.replace(hour=0,minute=0,second=0,microsecond=0).timestamp()
+                       and cache.get('checked_at',now) < clock.replace(hour=6,minute=0,second=0,microsecond=0).timestamp()
+                       and cache.get('late_check') != day)
+            if (not delayed and cache.get('checked_day') == day and (not automatic or cache.get('catalogue_version')==1)) or now < cache.get('retry_after', 0):
                 report['games'].append({'game':game,'status':'cached' if cache.get('checked_day')==day else 'backoff','products':len(cache.get('products',{})),'catalogue_products':len(cache.get('catalogue',{}))})
                 continue
             try:
+                if delayed:
+                    cache['late_check'] = day
                 catalog_url, guide_url = urls(game)
                 catalog = client.cardmarket_json(catalog_url)
                 guide = client.cardmarket_json(guide_url)
@@ -116,6 +127,9 @@ def refresh(cfg, state, client, now):
     if automatic:
         from .cardmarket_catalog import refresh_names
         report['names'] = refresh_names(cfg,state,client,now)
+    report['history_coverage'] = {
+        g: sum(bool(row.get('avg7') or row.get('avg30')) for row in cache.get('products',{}).values())
+        for g, cache in table.items()}
     return report
 
 

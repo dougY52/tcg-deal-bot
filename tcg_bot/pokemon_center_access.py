@@ -59,8 +59,8 @@ def page_result(body, url, now):
                 and target not in [x['url'] for x in categories]):
             categories.append({'url': target, 'name': title[:200]})
         if (public_de_url(target) and '/product/' in target
-                and re.search(r'booster|trainer.?box|collection|kollektion|bundle|\betb\b|premium', title, re.I)
-                and not re.search(r'ordner|deck.?box|spielunterlage|playmat|sleeves|kartenhüllen', title, re.I)
+                and re.search(r'booster|trainer.?box|collection|kollektion|bundle|\betb\b|premium|blister|\btins?\b|\bupc\b|kalender|calendar|sammelkoffer', title, re.I)
+                and not re.search(r'(?:ordner|binder)(?![ -]*(?:kollektion|collection))|deck.?box|spielunterlage|playmat(?![ -]*(?:kollektion|collection))|sleeves|kartenhüllen', title, re.I)
                 and target not in [x['url'] for x in candidates]):
             candidates.append({'url': target, 'name': title[:200]})
     products = structured_products(doc)

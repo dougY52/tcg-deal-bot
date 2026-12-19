@@ -102,11 +102,8 @@ def same_product(a, b, cfg, state):
         return False
     if a.get('set_code') and b.get('set_code') and a['set_code'] != b['set_code']:
         return False
-    def packs(o):
-        return set(re.findall(r'\b(\d{1,3})\s*(?:booster(?:packs?)?|packs?)\b',
-                              o['title']+' '+o.get('variant','')+' '+o.get('description',''), re.I)) - {'1'}
-    first_packs, second_packs = packs(a), packs(b)
-    if first_packs and second_packs and first_packs != second_packs:
+    from .deal_details import compatible
+    if not compatible(a,b):
         return False
     if a.get('comparison_key') == b.get('comparison_key'):
         return True
@@ -287,11 +284,46 @@ def run(cfg, state, client, now, observations=()):
         if record['offer']['shop'] in settings.get('anchor_shop_ids',[]):
             obj,error=preorders.identity(record['offer'],cfg)
             if not error:benchmarks.append(obj)
+    # Favour missing evidence that could actually qualify, while keeping
+    # oldest-first exploration for products without market coverage.
+    from .price_comparison import match_product, normal_price_context, reviewed_price_limit
+    from .cardmarket import lookup
+    def promising(key):
+        row = missing[key]
+        if row.get('franchise') == 'Pokémon' and row.get('language') != 'DE':
+            return False
+        normal = normal_price_context(row, cfg, now)['normal']
+        price = Decimal(row['price'])
+        if normal and price > reviewed_price_limit(normal, cfg):
+            return False
+        mapping = match_product(row, cfg, state)
+        cm = lookup(mapping,state,now) if mapping else None
+        return not cm or price < Decimal(cm['trend'])
     # Reserve at most half the slots for immediately checkable benchmark pages.
     # The remaining oldest-first slots keep unknown/new products progressing.
     ready=[k for k in due if any(same_product(missing[k],o,cfg,state) for o in benchmarks)]
     ready=ready[:max(1,settings.get('max_products',2)//2)]
-    due=ready+[k for k in due if k not in ready]
+    slots = settings.get('max_products', 2)
+    good = []
+    for key in due:
+        if len(good) >= slots - 1:
+            break
+        if key not in ready and promising(key):
+            good.append(key)
+    front = (ready + good)[:max(1, slots-1)]
+    due = front + [k for k in due if k not in front]
+    # Parse the target catalogue only once, outside the per-product network
+    # allowance. Reuse verified discoveries in the normal live rotation.
+    pool = {}
+    if due:
+        for record in targets:
+            o = record['offer']
+            if o['shop'] not in shops:
+                continue
+            obj, error = preorders.identity(o, cfg)
+            if not error:
+                pool.setdefault((obj['franchise'],obj['language'],obj['product_type']), []).append(obj)
+    discoveries = {}
     original = getattr(client, 'deadline', None)
     end = time.monotonic()+min(30, settings.get('budget_seconds', 18))
     if original is not None:
@@ -308,7 +340,6 @@ def run(cfg, state, client, now, observations=()):
             if time.monotonic() >= end or limited.requests >= limited.maximum:
                 break
             report['attempted'] += 1
-            limited.product_deadline = min(end,time.monotonic()+8)
             limited.blocked_hosts = {}
             target = missing[key]
             evidence = []
@@ -320,22 +351,22 @@ def run(cfg, state, client, now, observations=()):
                 if (error or not same_product(target, obj, cfg, state) or not shop or
                         not (trusted_live(row, shop, cfg, now) or listed_price(row, shop, cfg, now))):
                     return
+                if obj.get('available') and obj.get('key') and obj.get('key') not in state.get('fast_targets', {}):
+                    discoveries[obj['key']] = obj
                 if evidence_for(target, obj):
                     evidence.append(obj)
-            candidates = []
-            for record in targets:
-                o = record['offer']
-                obj, error = preorders.identity(o, cfg)
-                if not error and o['shop'] in shops and same_product(target, obj, cfg, state):
-                    candidates.append(o)
+            group = (target['franchise'],target['language'],target['product_type'])
+            candidates = [obj for obj in pool.get(group, []) if obj['key'] not in tested
+                          and same_product(target,obj,cfg,state)]
             candidates.sort(key=lambda o: (o['shop'] not in settings.get('anchor_shop_ids', []), o.get('available') is not True))
             cursor = checks.get(key, {}).get('candidate_cursor', 0)
             if candidates:
                 offset = cursor % len(candidates)
                 candidates = candidates[offset:] + candidates[:offset]
 
+            limited.product_deadline = min(end,time.monotonic()+8)
             def validate(o):
-                if o['key'] in tested or o['shop'] not in shops:
+                if o['key'] in tested or o['shop'] not in shops or time.monotonic() >= limited.product_deadline:
                     return
                 tested.add(o['key'])
                 try:
@@ -356,7 +387,7 @@ def run(cfg, state, client, now, observations=()):
                 for shop in shops.values():
                     if (shop['id'] not in settings.get('anchor_shop_ids', []) or
                             shop.get('retail_search_path') != '/search' or
-                            limited.requests >= limited.maximum or time.monotonic() >= end):
+                            limited.requests >= limited.maximum or time.monotonic() >= limited.product_deadline):
                         continue
                     try:
                         for o in benchmark_search(shop,target,limited):
@@ -374,7 +405,7 @@ def run(cfg, state, client, now, observations=()):
             if not evidence:
                 query = search_query(target)
                 for shop in [s for s in search_shops if s['id'] != target['shop']][:2]:
-                    if limited.requests >= limited.maximum or time.monotonic() >= end:
+                    if limited.requests >= limited.maximum or time.monotonic() >= limited.product_deadline:
                         break
                     try:
                         data = limited.get(shop['base_url']+'/search/suggest.json?'+urlencode({
@@ -418,6 +449,10 @@ def run(cfg, state, client, now, observations=()):
     finally:
         if original is not None:
             client.deadline = original
+    if discoveries:
+        from .fast_watch import remember
+        remember(discoveries.values(), cfg, state, now)
+    report['discovered_variants'] = len(discoveries)
     report['requests'] = limited.requests
     report['pending'] -= report['resolved']
     report['due'] = sum(retry_due(k) for k in missing if not reference_for(missing[k],cfg,now))

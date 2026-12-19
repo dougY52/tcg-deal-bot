@@ -23,7 +23,7 @@ from .web_sources import Document
 CENTER = re.compile(r'pok[eé]mon\s*cent(?:er|re)|\bPKC\b', re.I)
 DE = re.compile(r'\b(?:deutschland|germany|german|deutsch(?:e[nmrs]?)?)\b|Pok[eé]mon Center\s+DE\b', re.I)
 NEG_DE = re.compile(r'\b(?:not|no|nicht|kein\w*)\s+(?:(?:for|in|für)\s+)?(?:germany|german|deutsch\w*|DE\b)', re.I)
-PRODUCT = re.compile(r'booster|display|trainer[ -]?box|\betbs?\b|\bttbs?\b|kollektion|collection|\btins?\b|\bbundles?\b|\bupcs?\b', re.I)
+PRODUCT = re.compile(r'\bupc\b|\bblister\b|kollektion|premium[ -]?box|adventskalender|sammlerkoffer|booster|display|trainer[ -]?box|\betbs?\b|\bttbs?\b|kollektion|collection|\btins?\b|\bbundles?\b|\bupcs?\b', re.I)
 EARLY = re.compile(r'back[ -]?end|(?:loaded|added|listed|hinterlegt|eingepflegt|gelistet).{0,80}(?:product|produkt|SKU)|(?:products?|produkte?|SKUs?).{0,80}(?:loaded|added|listed|hinterlegt|eingepflegt|gelistet)', re.I)
 QUEUE = re.compile(r'warteschlange|warteraum|\bqueue\b', re.I)
 LIVE = re.compile(r'\blive\b|\bopen\b|\bup\b|aktiv|geöffnet|offen|gestartet', re.I)

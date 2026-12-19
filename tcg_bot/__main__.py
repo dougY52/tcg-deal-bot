@@ -37,12 +37,19 @@ def load_config(path):
         u = urlsplit(shop['base_url'])
         assert u.scheme == 'https' and u.hostname and not u.username and not u.password and not u.query and u.path in ('', '/'), 'Invalid shop URL'
         assert shop['adapter'] in ADAPTERS and shop['currency'] in ('EUR', 'GBP', 'CHF'), 'Unsupported source'
+        if rule := shop.get('de_shipping'):
+            assert rule['url'] == shop['base_url'] + '/policies/shipping-policy'
+            assert 0 <= (date.fromisoformat(rule['valid_until']) - date.fromisoformat(rule['verified_on'])).days <= 30
+            assert 0 <= Decimal(rule['fee']) <= 30
+            assert rule.get('free_from') is None or 0 < Decimal(rule['free_from']) <= 1000
         if shop.get('international'):
             assert shop.get('ships_to_de') is True and shop.get('shipping_evidence', '').startswith('https://') and shop.get('shipping_note'), 'Missing Germany delivery evidence'
         if shop['currency'] != 'EUR':
             assert shop.get('international') and shop.get('import_costs'), 'Foreign currency must be an explicit import source'
         assert 1 <= shop['max_pages'] <= 40, 'Invalid page limit'
         assert len(shop.get('catalog_collections', [])) <= 8 and all(re.fullmatch('[a-z0-9-]+', n) for n in shop.get('catalog_collections', [])), 'Invalid collection targets'
+        if shop.get('priority_collection'):
+            assert shop['priority_collection'] in shop.get('catalog_collections', [])
         assert isinstance(shop.get('stock_watch_each_run', False), bool), 'Invalid stock watch flag'
         assert len(shop.get('stock_collections', [])) <= 8 and all(re.fullmatch('[a-z0-9-]+', n) for n in shop.get('stock_collections', [])), 'Invalid stock collections'
         assert not shop.get('stock_watch_each_run') or shop['adapter'] in ('shopify', 'yonkai'), 'Unsupported every-run inventory source'
@@ -150,6 +157,10 @@ def load_config(path):
         assert 1 <= fast.get('live_workers', 4) <= 8
         assert 180 <= fast['min_run_gap_seconds'] <= 300
         assert 900 <= fast['catalog_interval_seconds'] <= 10800
+        from .product_types import LABELS
+        assert set(fast.get('allowed_product_types', [])) <= set(LABELS)
+        assert 0 <= fast.get('quick_catalog_shops', 0) <= 16
+        assert all(re.fullmatch(r'FB[0-9]{2,3}', code) for code in fast.get('release_sets', []))
         assert 1 <= fast['catalog_shops_per_run'] <= 16
         assert 20 <= fast['catalog_seconds'] <= 90
         assert 10 <= fast.get('fresh_seconds', 25) <= 30
