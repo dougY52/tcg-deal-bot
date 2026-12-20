@@ -3,11 +3,11 @@
     "delivered": {},
     "sources": {
       "mydealz-new": {
-        "checked_at": 1797727227.1586707,
+        "checked_at": 1797727531.767768,
         "status": "ok"
       },
       "mydealz-pokemon": {
-        "checked_at": 1797727227.1586707,
+        "checked_at": 1797727531.767768,
         "status": "ok"
       },
       "restockradar": {
@@ -38,18 +38,18 @@
     },
     "sources": {
       "bisafans-public": {
-        "checked_at": 1797727228.591968,
+        "checked_at": 1797727533.0915606,
         "failures": 0,
-        "last_success": 1797727228.591968,
+        "last_success": 1797727533.0915606,
         "retry_at": 0,
         "status": "ok"
       },
       "drop-uk-public": {
-        "checked_at": 1797727228.591968,
-        "failures": 0,
+        "checked_at": 1797727533.0915606,
+        "failures": 1,
         "last_success": 1797727228.591968,
-        "retry_at": 0,
-        "status": "ok"
+        "retry_at": 1797727833.0915606,
+        "status": "unavailable"
       },
       "drop-us-public": {
         "checked_at": 1797727228.591968,
@@ -59,17 +59,17 @@
         "status": "unavailable"
       },
       "galar-public-discord": {
-        "checked_at": 1797727228.591968,
+        "checked_at": 1797727533.0915606,
         "failures": 0,
-        "last_success": 1797727228.591968,
+        "last_success": 1797727533.0915606,
         "retry_at": 0,
         "status": "ok"
       },
       "pc-de-store": {
-        "checked_at": 1797727228.591968,
+        "checked_at": 1797727533.0915606,
         "clear_count": 0,
         "failures": 6,
-        "retry_at": 1797727468.591968,
+        "retry_at": 1797727773.0915606,
         "status": "blocked"
       },
       "pokehunt-public": {
@@ -98,10 +98,10 @@
     "acknowledged": false,
     "active": false,
     "attempts": 0,
-    "checked_at": 1797727227.1586707,
-    "clear_count": 284,
+    "checked_at": 1797727531.767768,
+    "clear_count": 285,
     "retry_at": 0,
-    "signal_checked_at": 1797727209.154,
+    "signal_checked_at": 1797727509.258,
     "signal_retry_at": 1797693744.2325718,
     "wave": 2,
     "wave_started_at": 1797268238.9344416
