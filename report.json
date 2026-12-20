@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-20T15:05:33.856342+00:00",
+  "checked_at": "2026-12-20T15:06:26.341646+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -7,12 +7,20 @@
       "retry_at": 1797781534.015929
     },
     {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 15,
+      "notes": [],
+      "error": null,
+      "seconds": 1.69
+    },
+    {
       "id": "bisafans-public",
       "status": "ok",
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.69
+      "seconds": 2.1
     },
     {
       "id": "pc-de-store",
@@ -23,7 +31,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.05
+      "seconds": 2.1
     },
     {
       "id": "drop-uk-public",
@@ -31,7 +39,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.15
+      "seconds": 1.12
     },
     {
       "id": "drop-us-public",
@@ -39,7 +47,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.98
+      "seconds": 0.99
     },
     {
       "id": "switchstock-public",
@@ -47,7 +55,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.94
+      "seconds": 0.95
     },
     {
       "id": "pokehunt-public",
@@ -55,21 +63,13 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 1.01
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 15,
-      "notes": [],
-      "error": null,
-      "seconds": 4.86
+      "seconds": 1.0
     }
   ],
   "rejected": {
     "NOT_POKEMON_CENTER": 102,
-    "NO_ACTIONABLE_SIGNAL": 2,
     "GERMANY_NOT_EXPLICIT": 11,
+    "NO_ACTIONABLE_SIGNAL": 2,
     "SPECULATION": 1
   },
   "alerts": [],
@@ -86,8 +86,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797779115.848,
-      "age_seconds": 16.69
+      "checked_at": 1797779175.954,
+      "age_seconds": 8.81
     }
   },
   "schedule": {
