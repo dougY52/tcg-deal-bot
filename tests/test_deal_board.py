@@ -21,7 +21,10 @@ class Portal(TestCase):
         self.cfg = load_config('config/config.json')
         self.assertFalse(self.cfg['price_comparison']['public_tcgcheck'])
         self.client = Mock()
-        self.assertEqual(tc.refresh(self.cfg,{},self.client,NOW)['status'],'disabled')
+        # No live requests while only dated public observations are configured.
+        self.assertFalse(tc.refresh(self.cfg,{},self.client,NOW)['live'])
+        self.assertEqual(tc.refresh({'price_comparison':{'enabled':False}}, {},
+                                    self.client,NOW)['status'],'disabled')
         self.client.public_tcgcheck.assert_not_called()
         self.cfg['price_comparison']['public_tcgcheck'] = True
         self.client.public_tcgcheck.return_value = TABLE
@@ -161,11 +164,15 @@ class SecondarySources(TestCase):
     def test_only_dated_uvp_survives_without_live_prices(self):
         row=dict(franchise='Pokémon',language='DE',title='Pokémon 30 Jahre Premium Kollektion Ditto DE',
                  product_type='collection',description='8 Booster')
-        now=tc.REVIEWED_AT
+        now=tc.reviewed_index()[('pokemon/set/de/',tc.key(row['title'],'Pokémon'))][1]
         hit=tc.lookup(row,None,{},now,reviewed=True)
         self.assertTrue(hit['reviewed'])
         self.assertEqual(hit['uvp'],'46.99')
-        self.assertIsNone(hit['price'])
+        self.assertEqual(hit['price'],'59.99')
+        expired=tc.lookup(row,None,{},now+tc.TTL+1,reviewed=True)
+        self.assertIsNone(expired['price'])
+        self.assertTrue(expired['price_expired'])
+        self.assertEqual(expired['uvp'],'46.99')
         self.assertIsNone(tc.lookup(row,None,{},now-1,reviewed=True))
         self.assertIsNone(tc.lookup(row,None,{},now+91*86400,reviewed=True))
 

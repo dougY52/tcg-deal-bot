@@ -365,11 +365,8 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     previous_run = state.get('fast_last_run')
     if previous_run and now - previous_run > 900:
         report['warnings'].append(f'SCHEDULER_GAP: {(now-previous_run)/60:.0f} Minuten seit letztem Scan; externen Zeitgeber prüfen.')
-    from datetime import datetime, timezone
-    today = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
-    expired = [r for r in cfg.get('references', []) + cfg.get('market', {}).get('price_references', []) if r['valid_until'] < today]
-    if expired:
-        report['warnings'].append(f'PRICE_REFERENCE_EXPIRED: {len(expired)} Vergleichspreise abgelaufen; neu validieren, nicht stillschweigend verlängern.')
+    from .price_comparison import reference_health
+    report['reference_health'] = reference_health(cfg,now,report['warnings'])
     from . import drop_watch
     drops = drop_watch.run(cfg, state, client, now, send, checkpoint)
     report['drop_watch'] = drops

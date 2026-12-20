@@ -13,6 +13,14 @@ from tcg_bot.http import Client, FetchError
 NOW = datetime(2026, 10, 25, 15, tzinfo=timezone.utc).timestamp()
 
 
+def october_retail(cfg):
+    """Keep simulated October sales independent of later production evidence."""
+    for product in cfg['price_comparison']['products']:
+        if product['product_id'] in (745565,790838):
+            product['retail'].update(verified_on='2026-10-25',valid_until='2026-11-24',
+                                     price_eur='79.99' if product['product_id']==790838 else '29.99')
+
+
 def offer(title='Pokémon Paldeas Schicksale Booster Bundle DE', price='59.99', packs=6):
     return dict(title=title, variant='Default Title', description=f'{packs} Booster',
                 price=price, currency='EUR', shop='test', handle='test', variant_id='1')
@@ -30,6 +38,7 @@ def snapshot(mappings, now=NOW):
 class CardmarketPrices(unittest.TestCase):
     def setUp(self):
         self.cfg = load_config('config/config.json')
+        october_retail(self.cfg)
         self.o = offer()
         self.mapping = pc.match_product(self.o, self.cfg)
         self.state = {'version':1, 'offers':{}, 'cardmarket_daily':{}}
@@ -321,6 +330,7 @@ class CardmarketDeliveryIntegration(unittest.TestCase):
     def setUp(self):
         from test_fast_lane import FastLane
         self.lane=FastLane();self.lane.setUp();self.lane.stock()
+        october_retail(self.lane.cfg)
         self.lane.cfg['community_watch']['enabled']=False
         self.lane.cfg['drop_watch']['enabled']=False
         m=pc.match_product(self.lane.offer,self.lane.cfg)

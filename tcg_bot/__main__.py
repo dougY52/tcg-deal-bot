@@ -457,10 +457,8 @@ def run(cfg, state, client, send=None, checkpoint=None, now=None):
                 report['discovery_sent'] += 1
                 if checkpoint:
                     checkpoint(state)
-    for ref in cfg['references']:
-        days = (date.fromisoformat(ref['valid_until']) - date.today()).days
-        if days <= 14:
-            warnings.append(f"Reference {ref['id']} expires in {days} days; verify evidence and renew")
+    from .price_comparison import reference_health
+    report['reference_health'] = reference_health(cfg,now,report['warnings'])
     if not shops:
         errors.append('All sources failed; previous availability preserved')
     if checkpoint:
@@ -533,6 +531,9 @@ def summary(report):
                  f"{cardpal['targets']} Shop-Varianten zur Liveprüfung · "
                  f"{len(cardpal['shops'])} bekannte Händler · "
                  f"{len(cardpal['errors'])} Quellenfehler. Keine Alerts allein aus CardPal-Daten.\n\n")
+        if cardpal.get('retry_at'):
+            text += (f"CardPal pausiert bis {time.strftime('%Y-%m-%d %H:%M UTC',time.gmtime(cardpal['retry_at']))}"
+                     f" · {cardpal.get('last_error') or ', '.join(cardpal['errors'][:2])}\n\n")
     if report.get('retail_research'):
         research = report['retail_research']
         text += f"## Automatische Retail-Recherche\n\nProdukte recherchiert: {research['attempted']} · neue Belege: {research['resolved']} · weiterhin offen: {research['pending']} · Requests: {research['requests']}\n\n"
@@ -556,10 +557,18 @@ def summary(report):
                  f"{check.get('products',0)} Produkte · {check.get('priced',0)} mit Preis · "
                  f"{check.get('matched',0)}/{check.get('eligible',0)} deutsche Shopangebote zugeordnet · "
                  f"{check.get('distinct',0)} verschiedene Produkte · {check.get('details',0)} Detailpreise aktualisiert\n")
+    if report.get('reference_health'):
+        health = report['reference_health']
+        text += (f"\nPreisbelege · {health['current']}/{health['total']} gültig · "
+                 f"{len(health['expired'])} abgelaufen · {len(health['due_soon'])} in 7 Tagen fällig\n")
     if report.get('tcgcheck'):
         check = report['tcgcheck']
-        text += (f"\nTCGCHECK · {check['status']} · {check.get('path', '')} · "
-                 f"{check.get('products', 0)} Tabellenzeilen · {check.get('sets', 0)} Sets im Cache\n")
+        if check.get('live') is False:
+            text += (f"\nTCGCHECK · datierte Prüfung, kein Liveabruf · {check['products']} UVP · "
+                     f"{check['priced']} Händlerpreise innerhalb von 6 Stunden · {check['sets']} Sets\n")
+        else:
+            text += (f"\nTCGCHECK · {check['status']} · {check.get('path', '')} · "
+                     f"{check.get('products', 0)} Tabellenzeilen · {check.get('sets', 0)} Sets im Cache\n")
     if report.get('cardmarket'):
         text += '## Cardmarket Tagesvergleich (keine Liveangebote)\n\n'
         text += '\n'.join(f"- Spiel {g['game']}: {g['status']} · {g.get('products', 0)} Preiswerte · {g.get('catalogue_products', 0)} Katalogprodukte" for g in report['cardmarket']['games'])+'\n\n'
