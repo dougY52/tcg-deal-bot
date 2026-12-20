@@ -33,7 +33,10 @@ Mehrfachabrufe einer ID am selben Tag und nutzt maximal 36 Stunden alte Daten.
 Ein Konflikt beim Speichern der Reservierung verhindert den Abruf. Bei HTTP-Fehlern,
 fehlenden oder unerwarteten Kontingentangaben und höchstens zehn verbleibenden
 Anfragen pausiert die Quelle 24 Stunden. Auch unterbrochene Läufe belegen einen
-Platz im Kontingent. Testläufe, erneute Workflow-Versuche und der manuelle
+Platz im Kontingent. Vor jedem weiteren Abruf müssen die jüngste Reservierung
+und das gespeicherte Ergebnis übereinstimmen. Fehlt eines davon, wartet TCGGO
+ebenfalls 24 Stunden ab dem letzten bekannten Versuch. Die Händlersuche läuft
+währenddessen weiter. Testläufe, erneute Workflow-Versuche und der manuelle
 Katalogtest verwenden keinen Schlüssel. Die Grenzen gelten für diesen Bot.
 Zugriffe anderer Anwendungen und Tarifänderungen kann der Bot nicht kontrollieren.
 Das [RapidAPI-Dashboard](https://rapidapi.com/developer/billing/subscriptions-and-usage)
