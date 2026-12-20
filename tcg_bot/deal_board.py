@@ -145,7 +145,12 @@ def board(row, result, state, now):
     low, avg, days = history(row, result, state, now)
     peer = result.get('next_shop')
     check = result.get('tcgcheck')
+    from .holoskop import reference
+    alternative = reference(row, mapping, state, now)
     score = rating(result, price, total, low, days, peer, check)
+    if (alternative and alternative.get('total') and score is not None
+            and not pickup and total > D(alternative['total'])):
+        score = min(score, D('5.9'))
     mega = score is not None and score >= 9
     green = score is not None and score >= 7 and result['code'] == 'retail_deal'
     if mega:
@@ -184,9 +189,14 @@ def board(row, result, state, now):
         if check['uvp']:
             lines.append('🏷️ UVP laut TCGCHECK  ' + money(check['uvp']))
         listed = 'ab ' + money(check['price']) if check['price'] else ('auffälliger Preis ausgeblendet' if check['suspect'] else 'kein Angebot')
-        lines.append('🔎 ' + link('TCGCHECK', check['url']) + '  ' + listed + ' · ' + stamp + ' · ohne Versand')
+        if check.get('reviewed'):
+            lines.append('🔎 ' + link('TCGCHECK', check['url']) + ' · UVP vom 20.12.2026 · Händlerpreis offen')
+        else:
+            lines.append('🔎 ' + link('TCGCHECK', check['url']) + '  ' + listed + ' · ' + stamp + ' · ohne Versand')
     elif family in ('Pokémon','One Piece'):
         lines.append('🔎 TCGCHECK  kein aktueller Vergleich')
+    if alternative:
+        lines.append('🔍 ' + alternative['text'])
     if normal and normal != uvp:
         lines.append('🏬 Händlerpreis  ' + link(money(normal['price_eur']), normal['url']) + ' · ' + normal['verified_on'])
     if any(r and r.get('source_available') is False for r in (normal, result['retail'], uvp)):

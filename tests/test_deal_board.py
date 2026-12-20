@@ -56,6 +56,14 @@ class Portal(TestCase):
             with self.assertRaises(FetchError):
                 Client().public_tcgcheck(path)
 
+    def test_bundle_is_not_a_36_pack_display(self):
+        self.state['tcgcheck_public']['pages'][tc.CORE[1]] = dict(at=NOW,rows=[
+            ['Delta Herrschaft Booster Bundle','29.99','29.99']])
+        row=dict(self.row,title='Pokémon ME06 Delta-Herrschaft Boosterbundle (6 Booster)',product_type='bundle',description='')
+        self.assertEqual(tc.lookup(row,None,self.state,NOW)['uvp'],'29.99')
+        row.update(title='Pokémon Delta-Herrschaft Booster Bundle',description='12 Booster')
+        self.assertIsNone(tc.lookup(row,None,self.state,NOW))
+
     def test_half_and_whole_display_must_not_collide(self):
         path = tc.CORE[1]
         self.state['tcgcheck_public']['pages'][path] = dict(at=NOW,rows=[
@@ -143,3 +151,29 @@ class Cards(TestCase):
             return board.fingerprint(dict(self.row,title='Pokémon 30 Jahre Ultra Premium Kollektion '+name))
         self.assertNotEqual(key('Psiana'),key('Nachtara'))
         self.assertIsNone(key('Tag oder Nacht'))
+
+
+class SecondarySources(TestCase):
+    def test_only_dated_uvp_survives_without_live_prices(self):
+        row=dict(franchise='Pokémon',language='DE',title='Pokémon 30 Jahre Premium Kollektion Ditto DE',
+                 product_type='collection',description='8 Booster')
+        now=tc.REVIEWED_AT
+        hit=tc.lookup(row,None,{},now,reviewed=True)
+        self.assertTrue(hit['reviewed'])
+        self.assertEqual(hit['uvp'],'46.99')
+        self.assertIsNone(hit['price'])
+        self.assertIsNone(tc.lookup(row,None,{},now-1,reviewed=True))
+        self.assertIsNone(tc.lookup(row,None,{},now+91*86400,reviewed=True))
+
+    def test_holoskop_requires_exact_page_in_stock_and_labeled_shipping(self):
+        from tcg_bot import holoskop as h
+        url=h.ROOT+'pokemon-30-jahre-ditto-premium-kollektion/'
+        body=f'''<link rel="canonical" href="{url}">
+        <div>Bester Preis inkl. Versand</div><div>Bester Preis ohne Versand</div>
+        <b>79,94&nbsp;€</b> bei Shop · Auf Lager <span>72,99 € zzgl. Versand</span> Zum Shop
+        30-Tage-Tief 59,99 € Hoch 75,00 € ohne Versand'''
+        self.assertEqual(h.parse(body,url),dict(total='79.94',price='72.99',low='59.99'))
+        self.assertIsNone(h.parse(body,url+'else'))
+        self.assertIsNone(h.parse(body.replace('Auf Lager','Ausverkauft'),url))
+        self.assertIsNone(h.parse(body.replace('79,94','39,99'),url))
+        self.assertIsNone(h.parse(body.replace('zzgl. Versand','inkl. Versand'),url))
