@@ -8,6 +8,7 @@ import re
 import time
 from urllib.parse import urlsplit, parse_qs, urlencode
 
+from .price_alerts import price_limit
 from .sources import parse_product
 from .retail_research import BudgetClient
 from .http import FetchError
@@ -88,7 +89,7 @@ def candidate_offers(detail, cfg):
                 offer.get('availability') not in ('IN_STOCK', 'PREORDER') or
                 offer.get('currency') != 'EUR' or offer.get('vat_included') is not True or
                 offer.get('is_invite') is True or not price or
-                price > Decimal(str(cfg['preorder_watch'].get('max_price_eur', 200)))):
+                price > price_limit(cfg)):
             continue
         out.append(offer)
     return out
@@ -200,7 +201,9 @@ def discover(cfg, state, client, now):
         query_key = code + ':' + lang + ':' + kind
         offset = db.setdefault('offsets', {}).get(query_key, 0)
         params = {'franchise': code, 'language': LANGUAGES[lang], 'product_type': kind,
-                  'max_price': 200, 'limit': 30, 'offset': offset, 'sort_by': 'release_date_desc'}
+                  'limit': 30, 'offset': offset, 'sort_by': 'release_date_desc'}
+        if price_limit(cfg).is_finite():
+            params['max_price'] = int(price_limit(cfg))
         try:
             rows = limited.get(ORIGIN + '/api/search/?' + urlencode(params))
             if not isinstance(rows, list) or len(rows) > 30:

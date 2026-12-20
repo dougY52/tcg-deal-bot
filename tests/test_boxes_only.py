@@ -4,7 +4,9 @@ from tcg_bot.market import normalize, evaluate
 from test_market import offers, state, NOW
 
 class BoxesOnlyTests(unittest.TestCase):
-    def setUp(self):self.c=load_config('config/config.json')
+    def setUp(self):
+        self.c=load_config('config/config.json')
+        self.c['use_personal_limits']=True  # Explicitly exercise the optional budget.
     def row(self,title,description='9 Booster original versiegelt'):
         return offers()[0]|dict(title=title,description=description)
     def test_tins_and_mixed_tin_boxes_excluded(self):

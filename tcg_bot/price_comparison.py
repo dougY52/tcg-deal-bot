@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 import re
 
+from .price_alerts import price_limit
 from . import cardmarket
 from .deal_details import compatible, pack_counts, collection_variant
 from .deal_board import board, fingerprint, safe
@@ -314,7 +315,7 @@ def normal_price_context(o, cfg, now, mapping=None, retail=None):
 def reviewed_price_limit(ref, cfg):
     # Alert threshold, not a universal buying rule. May be overridden by a
     # documented product-specific orientation, never by a CM markup.
-    if ref.get('alert_ceiling_eur'):
+    if cfg.get('use_personal_limits',True) and ref.get('alert_ceiling_eur'):
         return Decimal(ref['alert_ceiling_eur'])
     premium = Decimal(str(ref.get('max_premium_pct',
         cfg.get('price_comparison',{}).get('normal_price_premium_pct',15))))
@@ -391,7 +392,7 @@ def market_only_candidate(o, cfg, state, now, mapping=None, cm=None, diagnostics
     if not cm:
         return reject('NO_FRESH_CM_PRICE')
     price = money_value(o.get('price'))
-    if not price or price > Decimal(str(cfg.get('preorder_watch', {}).get('max_price_eur', 200))):
+    if not price or price > price_limit(cfg):
         return reject('INVALID_PRICE')
     low_status, low = cm_low_context(cm, price)
     if low_status != 'not_below_shop':
@@ -419,8 +420,9 @@ def market_only_candidate(o, cfg, state, now, mapping=None, cm=None, diagnostics
             return reject('NO_INDEPENDENT_RETAIL_BENCHMARK')
     elif historic is not None and price > historic * Decimal('1.10'):
         return reject('ABOVE_HISTORICAL_RETAIL')
-    for guide in cfg.get('preorder_watch', {}).get('user_price_guides', []):
-        if (guide.get('franchise') == family and guide.get('set_code') == o.get('set_code') and
+    for guide in (cfg.get('preorder_watch', {}).get('user_price_guides', []) if cfg.get('use_personal_limits',True) else []):
+        if (guide['verified_on'] <= datetime.fromtimestamp(now, timezone.utc).date().isoformat() <= guide['valid_until']
+                and guide.get('franchise') == family and guide.get('set_code') == o.get('set_code') and
                 guide.get('language') == o.get('language') and o.get('product_type') == 'display' and
                 price > Decimal(guide['ceiling_eur'])):
             return reject('ABOVE_USER_ORIENTATION')
@@ -737,6 +739,24 @@ def decorate(message, o, cfg, state, now):
     else:
         e['title'] = (result['label'] + ' · ' + event + ' – ' + safe(o['title'], 186))[:250]
     e['description'] = card['body'][:3900]
+    signal = o.get('price_alert')
+    if signal:
+        from .deal_board import BERLIN, money
+        base, value = Decimal(signal['base']), Decimal(signal['value'])
+        label = {'drop':'PREIS GESUNKEN','floor':'BISHERIGES TIEF UNTERBOTEN',
+                 'comparison':'UNTER VERGLEICHSPREIS'}[signal['kind']]
+        stamp = datetime.fromtimestamp(signal['at'],BERLIN).strftime('%d.%m. %H:%M')
+        delta = (base-value)/base*100
+        percent = ('<0,1' if delta < Decimal('.1') else f'{delta:.1f}'.replace('.',','))
+        subject = signal['label']
+        unit = '' if 'inkl. Versand' in subject else ' · ohne Versand'
+        previous = money(base) + ' → ' + money(value) if signal['kind']!='comparison' else money(value) + ' gegenüber ' + money(base)
+        e['title'] = ('📉 ' + label + ' – ' + safe(o['title'],210))[:250]
+        detail = f"{subject} · {stamp}{unit}\n**{previous} · {money(base-value)} ({percent} %) günstiger**"
+        if o.get('information_only'):
+            e['color'] = 0x4788C7
+            detail += '\nℹ️ Preisinfo · keine Kaufempfehlung'
+        e['description'] = (detail + '\n\n' + card['body'])[:3900]
     if o.get('product_image') and o.get('live_validated') and o.get('variant_validated'):
         e['thumbnail'] = {'url':o['product_image']}
     # Keep supporting evidence below the card, without a second conflicting score.

@@ -4,6 +4,7 @@ from decimal import Decimal
 import re
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
+from .price_alerts import price_limit
 from . import preorders
 from .rules import excluded_franchise
 
@@ -22,8 +23,7 @@ def eligible(cfg, state, now, daily_only=True, near_retail_only=False):
     """Only quotes validated by this run; stale saved stock never becomes a post."""
     settings = cfg.get('daily_prices', {})
     repeat_daily = settings.get('repeat_daily', False)
-    maximum = min(Decimal(str(settings.get('max_price_eur', 200))),
-                  Decimal(str(cfg.get('preorder_watch', {}).get('max_price_eur', 200))))
+    maximum = min(price_limit(cfg,'daily_prices'), price_limit(cfg))
     seen = state.get('daily_price_delivery', {})
     sent = seen.get('products', {}) if seen.get('day') == day(now) else {}
     shops = {s['id']: s for s in cfg['shops'] if s.get('enabled', True)}

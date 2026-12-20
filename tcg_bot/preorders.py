@@ -14,6 +14,7 @@ from statistics import median
 import time
 from urllib.parse import quote, urlsplit
 
+from .price_alerts import price_limit, observe, previous_lows
 from .deal_details import apply_shipping, compatible, thumbnail
 from .rules import language, franchise
 from .sources import plain
@@ -324,7 +325,7 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
     if diagnostics is not None:
         diagnostics['reason'] = 'PRICE_TOO_HIGH'
     price = Decimal(o['price'])
-    if not price.is_finite() or price <= 0 or o['currency'] != 'EUR' or price > Decimal(str(settings.get('max_price_eur', 200))):
+    if not price.is_finite() or price <= 0 or o['currency'] != 'EUR' or price > price_limit(cfg):
         return None
     from .price_comparison import normal_price_context, reviewed_price_limit, reviewed_price_cap
     policy = cfg.get('price_comparison',{}).get('normal_price_context_enabled',False)
@@ -352,7 +353,7 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
             for ref in cfg.get('market', {}).get('price_references', []):
                 if ref['identity'] == normalized['identity'] and ref['kind'] in ('msrp', 'observed_retail') and ref['verified_on'] <= today <= ref['valid_until']:
                     anchors.append((Decimal(ref['price_eur']), ref['kind'], 'Geprüfte bestehende Retail-Referenz'))
-    for guide in settings.get('user_price_guides', []):
+    for guide in (settings.get('user_price_guides', []) if cfg.get('use_personal_limits',True) else []):
         if (guide['valid_until'] >= today >= guide['verified_on'] and o['franchise'] == guide['franchise'] and
             o['set_code'] == guide['set_code'] and o['product_type'] == 'display' and o['language'] == guide['language']):
             anchors.append((Decimal(guide['ceiling_eur']), 'user_reference', 'Innerhalb deiner Preisorientierung; keine Hersteller-UVP'))
@@ -610,6 +611,7 @@ def scan(offers, cfg, state, client, now):
     deals = []
     market_coverage = Counter()
     normal_coverage = Counter()
+    prior = previous_lows(table,now) if cfg.get('price_change_alerts') and cfg.get('_fast_lane') else {}
     for o in valid:
         diagnostic = {}
         pricing = price_check(o, list(quotes.values()), cfg, now, table.values(), diagnostic, state=state)
@@ -620,6 +622,12 @@ def scan(offers, cfg, state, client, now):
         if pricing and cfg.get('_fast_lane') and re.search(r'wachsendes chaos|optimale ordnung|ME[ -]?0[34]\b', o['title'], re.I) and o['franchise'] == 'Pokémon':
             if Decimal(o['price']) > Decimal(pricing['baseline']) * Decimal('.80'):
                 pricing = None
+        signal = observe(o,cfg,state,now,prior)
+        if signal:
+            o['price_alert'] = signal
+            if not pricing:
+                pricing = dict(baseline=signal['base'],basis_kind='price_update',
+                               strong=False,why='Preisänderung oder Vergleich ohne Kaufempfehlung.')
         if not pricing:
             reject(o, diagnostic.get('reason', 'PRICE_TOO_HIGH'))
             continue
@@ -630,7 +638,7 @@ def scan(offers, cfg, state, client, now):
             record['retail_observation'] = {'at': now, 'price': o['price'], 'comparison_key': o['comparison_key']}
         sent = record.get('last_alert')
         drop = Decimal(str(settings.get('price_drop_pct', 5))) / 100
-        if sent and sent['episode'] == record['episode'] and Decimal(o['price']) > Decimal(sent['price']) * (1 - drop):
+        if not signal and sent and sent['episode'] == record['episode'] and Decimal(o['price']) > Decimal(sent['price']) * (1 - drop):
             reject(o, 'DUPLICATE')
             continue
         o.update(pricing=pricing, episode=record['episode'])
@@ -644,5 +652,8 @@ def scan(offers, cfg, state, client, now):
 
 
 def delivered(state, deal, now, message_id):
-    state['preorder_products'][deal['product_key']]['last_alert'] = {
+    record = state['preorder_products'][deal['product_key']]
+    record.get('confirmed_price',{}).pop('pending',None)
+    record['last_alert'] = {
+        'board_key': record.get('board_key'),
         'at': now, 'price': deal['price'], 'episode': deal['episode'], 'message_id': message_id}

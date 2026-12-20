@@ -30,6 +30,8 @@ def load_config(path):
         cfg['price_comparison'] = json.loads((Path(path).parent/profile).read_text(encoding='utf-8'))
         from .price_comparison import validate_config
         validate_config(cfg['price_comparison'])
+    for flag in ('use_personal_limits','price_change_alerts'):
+        assert isinstance(cfg.get(flag,False),bool), 'Invalid pricing flag'
     ids = set()
     for shop in cfg['shops']:
         assert shop['id'] not in ids, 'Duplicate shop ID'
