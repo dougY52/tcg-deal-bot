@@ -165,6 +165,21 @@ class ShopifyCartTests(unittest.TestCase):
         self.assertEqual(p.identity(row,dict(load_config('config/config.json'),disabled_franchises=[]))[0]['edition'],'second')
 
 class DiscoveryTests(unittest.TestCase):
+    def test_invalid_catalog_cursor_resets_without_retry_or_false_success(self):
+        from tcg_bot.sources import shopify, FetchError
+        from unittest.mock import Mock
+        endpoint='https://example.test/products.json'
+        for error, next_page in [('HTTP 400',1),('HTTP 404',1),('HTTP 403',41),('HTTP 429',41)]:
+            source=shop('shopify')|{'max_pages':1,'_catalog_pages':{endpoint:41}}
+            client=Mock()
+            client.get.side_effect=FetchError(error)
+            rows, warnings=shopify(source,client)
+            self.assertFalse(rows)
+            self.assertTrue(warnings)
+            self.assertFalse(source['_catalog_coverage']['complete'])
+            self.assertEqual(source['_catalog_next_pages'][endpoint],next_page)
+            client.get.assert_called_once_with(endpoint+'?limit=250&page=41')
+
     def test_missing_language_is_only_a_hint(self):
         from tcg_bot.fast_watch import remember
         cfg=load_config('config/config.json')

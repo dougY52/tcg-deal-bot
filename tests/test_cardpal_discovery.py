@@ -31,6 +31,42 @@ class FakeClient:
 
 
 class DiscoveryTests(unittest.TestCase):
+
+    @patch('tcg_bot.cardpal_discovery.relay_articles',return_value=[])
+    def test_budget_is_shared_between_articles_then_rotates_sellers(self,relay):
+        other = '11111111-2222-3333-4444-555555555555'
+        cfg = copy.deepcopy(CFG)
+        cfg.update(use_personal_limits=False)
+        cfg['cardpal_discovery']['max_requests']=5
+        class Many(FakeClient):
+            def get(self,url):
+                self.urls.append(url)
+                if '/api/search/' in url:
+                    return [dict(id=aid,product_type='BOOSTER_BOX',has_in_stock=True) for aid in (AID,other)]
+                if '/api/articles/' in url:
+                    tag = 'first' if AID in url else 'second'
+                    return dict(DETAIL,offers=[dict(OFFER,price='212.00',url=SHOP['base_url']+'/products/'+tag+str(i)) for i in range(3)])
+                return dict(copy.deepcopy(PRODUCT),handle=url.split('/')[-1][:-3])
+        client,state=Many(),{}
+        for i in range(2):
+            rows,report = discover(cfg,state,client,10000+i*300)
+            self.assertEqual((report['articles'],report['requests'],report['deferred_shops']),(2,5,4))
+            self.assertEqual(report['errors'],[])
+            self.assertEqual(len(rows),2)
+            self.assertNotIn('max_price',client.urls[-5])
+            self.assertEqual({url.split('/')[-1] for url in client.urls[-2:]},{f'first{i}.js',f'second{i}.js'})
+
+    @patch('tcg_bot.cardpal_discovery.relay_articles',return_value=[])
+    def test_no_attempt_mark_for_unfetched_detail(self,relay):
+        cfg=copy.deepcopy(CFG)
+        cfg['cardpal_discovery']['max_requests']=1
+        state={}
+        _,report=discover(cfg,state,FakeClient(),10000)
+        self.assertEqual(report['deferred_articles'],1)
+        self.assertEqual(report['errors'],[])
+        self.assertNotIn(AID,state['cardpal_discovery']['articles'])
+
+
     @patch('tcg_bot.cardpal_discovery.relay_articles',return_value=[])
     def test_public_catalogue_uses_canonical_host_for_search_and_detail(self,relay):
         client = FakeClient()

@@ -184,6 +184,9 @@ def discover(cfg, state, client, now):
     db.pop('last_error', None)
     limited = BudgetClient(client, time.monotonic() + settings.get('budget_seconds', 25),
                            settings.get('max_requests', 20))
+    def exhausted():
+        return limited.requests >= limited.maximum or time.monotonic() >= limited.deadline
+    report.update(deferred_articles=0,deferred_shops=0,deferred_searches=0)
     ids = []
     try:
         ids.extend(relay_articles())
@@ -193,6 +196,9 @@ def discover(cfg, state, client, now):
     article_scopes = db.setdefault('article_scopes', {})
     # One search per franchise/run. Format, language and page rotate independently.
     for code in families:
+        if exhausted():
+            report['deferred_searches'] += 1
+            continue
         combinations = [(kind, lang) for kind in FORMATS[code] for lang in languages(cfg, code)]
         if not combinations:
             continue
@@ -232,9 +238,14 @@ def discover(cfg, state, client, now):
     groups.append([aid for aid in ordered if article_scopes.get(aid) not in families])
     ids = [group[i] for i in range(max(map(len, groups), default=0)) for group in groups if i < len(group)]
     db['article_scopes'] = {aid: code for aid, code in article_scopes.items() if aid in pending}
-    targets, visited = [], set()
-    for aid in ids[:settings.get('max_articles', 6)]:
-        if 'retry_at' in report:
+    # Resolve the selected articles first. One popular product must not spend
+    # the whole budget before other games even get a detail request.
+    targets, queues, visited = [], [], set()
+    cursors = db['shop_offsets'] = {k:v for k,v in db.get('shop_offsets',{}).items() if k in pending}
+    batch = ids[:settings.get('max_articles', 6)]
+    for index, aid in enumerate(batch):
+        if 'retry_at' in report or exhausted():
+            report['deferred_articles'] = len(batch)-index
             break
         checked[aid] = now
         try:
@@ -243,6 +254,7 @@ def discover(cfg, state, client, now):
             code = (detail.get('article') or {}).get('franchise_code')
             if code in families:
                 db['article_scopes'][aid] = code
+            offers = []
             for offer in candidate_offers(detail, cfg):
                 report['offers'] += 1
                 shop = shop_for(offer, cfg)
@@ -251,26 +263,47 @@ def discover(cfg, state, client, now):
                     if name not in report['new_sellers']:
                         report['new_sellers'].append(name)
                     continue
-                identity = (shop['id'], urlsplit(offer['url']).path)
+                uri = urlsplit(offer['url'])
+                identity = (shop['id'],uri.path,tuple(parse_qs(uri.query).get('variant',[])))
                 if identity in visited:
                     continue
                 visited.add(identity)
-                try:
-                    rows = product_rows(offer, shop, limited)
-                    for row in rows:
-                        from .rules import language, franchise
-                        if language(row) not in languages(cfg, code) or franchise(row, cfg) != FRANCHISES[code]:
-                            continue
-                        row['discovered_by'] = 'cardpal'
-                        row['cardpal_article_id'] = aid
-                        row['discovery_checked_at'] = now
-                        targets.append(row)
-                    if rows and shop['name'] not in report['shops']:
-                        report['shops'].append(shop['name'])
-                except Exception as error:
-                    report['errors'].append(shop['id'] + ':' + type(error).__name__)
+                offers.append((offer,shop))
+            if offers:
+                start = cursors.get(aid,0) % len(offers)
+                queues.append((aid,code,offers,start))
         except Exception as error:
             source_error(db,report,'detail',error,now,client)
+    # Round-robin across products. Save only offsets, never seller URLs or
+    # quoted prices. The next visit always fetches a fresh article first.
+    for index in range(max((len(q[2]) for q in queues),default=0)):
+        for aid,code,offers,start in queues:
+            if index >= len(offers):
+                continue
+            if exhausted():
+                report['deferred_shops'] += 1
+                continue
+            position = (start+index) % len(offers)
+            offer,shop = offers[position]
+            cursors[aid] = (position+1) % len(offers)
+            try:
+                rows = product_rows(offer, shop, limited)
+                for row in rows:
+                    from .rules import language, franchise
+                    if language(row) not in languages(cfg, code) or franchise(row, cfg) != FRANCHISES[code]:
+                        continue
+                    row['discovered_by'] = 'cardpal'
+                    row['cardpal_article_id'] = aid
+                    row['discovery_checked_at'] = now
+                    targets.append(row)
+                if rows and shop['name'] not in report['shops']:
+                    report['shops'].append(shop['name'])
+            except Exception as error:
+                if isinstance(error,FetchError) and str(error)=='Research budget exhausted':
+                    report['deferred_shops'] += 1
+                    cursors[aid] = position
+                else:
+                    report['errors'].append(shop['id'] + ':' + type(error).__name__)
     # Bounded bookkeeping; old public IDs may safely be rediscovered.
     db['articles'] = dict(sorted(checked.items(), key=lambda x: x[1])[-1000:])
     report.update(targets=len(targets), requests=limited.requests, pending_articles=len(pending))

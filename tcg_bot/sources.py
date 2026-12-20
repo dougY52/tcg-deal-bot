@@ -105,6 +105,10 @@ def shopify(shop, client):
                 if index == len(pages) - 1:
                     warnings.append('Catalog page limit reached; increase max_pages or configure targeted collections')
             except Exception as exc:
+                # A saved page can disappear when a catalog shrinks. Keep
+                # this run partial and restart rotation on the next visit.
+                if page > 1 and isinstance(exc, FetchError) and str(exc) in ('HTTP 400','HTTP 404'):
+                    next_pages[endpoint] = 1
                 warnings.append('Catalog discovery incomplete: ' + (str(exc) if isinstance(exc, FetchError) else type(exc).__name__))
                 break
         coverage['complete'] = coverage['complete'] and progress['complete']

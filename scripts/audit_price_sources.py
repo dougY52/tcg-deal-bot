@@ -7,7 +7,7 @@ import re
 import time
 from urllib.parse import urlsplit
 
-from tcg_bot import cardpal_discovery
+from tcg_bot import cardpal_discovery, yonkai
 from tcg_bot.http import Client, FetchError
 from tcg_bot.web_sources import Document, structured_products
 
@@ -23,8 +23,16 @@ def catalogue_checks(cfg):
     client = Client(delay=0.5)
     try:
         _, report = cardpal_discovery.discover(cfg, {}, client, time.time())
-        fields = ('requests','articles','offers','targets','errors')
-        print('PRICE_SOURCE CardPal', json.dumps({k:report[k] for k in fields}), flush=True)
+        fields = ('requests','articles','offers','targets','errors','deferred_articles','deferred_shops')
+        print('PRICE_SOURCE CardPal', json.dumps({k:report.get(k,0) for k in fields}), flush=True)
+        shop = next((s for s in cfg['shops'] if s.get('adapter')=='yonkai' and s.get('enabled',True)),None)
+        if shop:
+            probe = dict(shop,max_pages=min(4,shop['max_pages']))
+            client.deadline = time.monotonic()+20
+            rows, _ = yonkai.scan(probe,client)
+            endpoint = probe['_catalog_coverage']['endpoints'][0]
+            print('PRICE_SOURCE Yonkai',json.dumps(dict(accepted=len(rows),pages=endpoint['pages'],
+                  products=endpoint['products'],end=endpoint['complete'],skipped=endpoint.get('skipped',{}))),flush=True)
     finally:
         client.close()
 
