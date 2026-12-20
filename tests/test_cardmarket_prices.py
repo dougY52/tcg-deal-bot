@@ -89,6 +89,9 @@ class CardmarketPrices(unittest.TestCase):
         self.assertEqual(pc.match_product(exclusive,self.cfg)['product_id'],895552)
 
     def test_exact_ean_supplies_missing_display_pack_count(self):
+        # Replay the October evidence at this fixture's clock.
+        ref = next(r for r in self.cfg['references'] if r['id']=='dragonball-fb03-raging-roar-24')
+        ref.update(verified_on='2026-10-24',valid_until='2026-11-23',retail_eur='85.00')
         row = offer('Dragon Ball Fusion World Raging Roar FB03 Display Englisch')
         row.update(description='', gtin='810059786523', price='85')
         result = pc.assess(row, self.cfg, self.state, NOW)

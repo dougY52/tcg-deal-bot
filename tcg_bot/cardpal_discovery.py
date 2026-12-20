@@ -10,8 +10,11 @@ from urllib.parse import urlsplit, parse_qs, urlencode
 
 from .sources import parse_product
 from .retail_research import BudgetClient
+from .http import FetchError
 
-ORIGIN = 'https://www.mycardpal.com'
+# The public catalogue moved to the apex host. Do not follow cross-host
+# redirects or send account credentials with these public lookups.
+ORIGIN = 'https://mycardpal.com'
 TYPES = ('BOOSTER_BOX', 'ELITE_TRAINER_BOX', 'BUNDLE', 'COLLECTION_BOX', 'TIN')
 FRANCHISES = {'POKEMON': 'Pokémon', 'DRAGONBALL': 'Dragon Ball', 'ONEPIECE': 'One Piece'}
 FORMATS = {'POKEMON': TYPES, 'DRAGONBALL': ('BOOSTER_BOX', 'COLLECTION_BOX'),
@@ -139,6 +142,29 @@ def relay_articles():
     return [x for x in value.get('article_ids', [])[:100] if article_id(x)]
 
 
+def source_error(db, report, stage, error, now, client):
+    """Keep diagnostics free of response bodies, URLs and access tokens."""
+    code = type(error).__name__
+    delay = 0
+    if isinstance(error, FetchError):
+        reason = str(error)
+        if re.fullmatch(r'HTTP [0-9]{3}', reason):
+            code = reason.replace(' ', '_')
+            if code in ('HTTP_401','HTTP_403','HTTP_429','HTTP_503'):
+                delay = 3600
+        elif reason in ('Unsafe or repeated redirect','robots.txt disallows this endpoint'):
+            code = 'redirect' if 'redirect' in reason else 'robots_denied'
+            delay = 3600 if code == 'redirect' else 86400
+        elif reason in ('Network or encoding error','Host backed off until next run','RESEARCH_SOURCE_BACKOFF'):
+            code = 'network_unavailable'
+            delay = 600
+    report['errors'].append(stage + ':' + code)
+    if delay:
+        retry = getattr(client,'cooldowns',{}).get(urlsplit(ORIGIN).netloc, 0)
+        db['retry_at'] = report['retry_at'] = max(now+delay, retry)
+        db['last_error'] = code
+
+
 def discover(cfg, state, client, now):
     settings = cfg.get('cardpal_discovery', {})
     report = {'enabled': bool(settings.get('enabled')), 'articles': 0, 'offers': 0,
@@ -146,10 +172,15 @@ def discover(cfg, state, client, now):
     if not settings.get('enabled'):
         return [], report
     db = state.setdefault('cardpal_discovery', {})
+    if now < db.get('retry_at', 0):
+        report.update(retry_at=db['retry_at'], last_error=db.get('last_error'), not_due=True)
+        return [], report
     if now - db.get('checked_at', 0) < settings.get('interval_seconds', 240):
         report['not_due'] = True
         return [], report
     db['checked_at'] = now
+    db.pop('retry_at', None)
+    db.pop('last_error', None)
     limited = BudgetClient(client, time.monotonic() + settings.get('budget_seconds', 25),
                            settings.get('max_requests', 20))
     ids = []
@@ -182,7 +213,9 @@ def discover(cfg, state, client, now):
             article_scopes.update({aid: code for aid in found})
             db['scope_cursors'][code] = (cursor + 1) % len(combinations)
         except Exception as error:
-            report['errors'].append('search:' + type(error).__name__)
+            source_error(db,report,'search',error,now,client)
+            if 'retry_at' in report:
+                break
     checked = db.setdefault('articles', {})
     pending = db.setdefault('pending', {})
     pending.update({aid: now for aid in ids})
@@ -198,6 +231,8 @@ def discover(cfg, state, client, now):
     db['article_scopes'] = {aid: code for aid, code in article_scopes.items() if aid in pending}
     targets, visited = [], set()
     for aid in ids[:settings.get('max_articles', 6)]:
+        if 'retry_at' in report:
+            break
         checked[aid] = now
         try:
             detail = limited.get(ORIGIN + '/api/articles/' + aid + '/detail?locale=de')
@@ -232,7 +267,7 @@ def discover(cfg, state, client, now):
                 except Exception as error:
                     report['errors'].append(shop['id'] + ':' + type(error).__name__)
         except Exception as error:
-            report['errors'].append('detail:' + type(error).__name__)
+            source_error(db,report,'detail',error,now,client)
     # Bounded bookkeeping; old public IDs may safely be rediscovered.
     db['articles'] = dict(sorted(checked.items(), key=lambda x: x[1])[-1000:])
     report.update(targets=len(targets), requests=limited.requests, pending_articles=len(pending))

@@ -31,6 +31,28 @@ class FakeClient:
 
 
 class DiscoveryTests(unittest.TestCase):
+    @patch('tcg_bot.cardpal_discovery.relay_articles',return_value=[])
+    def test_public_catalogue_uses_canonical_host_for_search_and_detail(self,relay):
+        client = FakeClient()
+        rows,report = discover(CFG,{},client,10000)
+        self.assertTrue(rows)
+        self.assertTrue(client.urls[0].startswith('https://mycardpal.com/api/search/?'))
+        self.assertIn('https://mycardpal.com/api/articles/'+AID+'/detail?locale=de',client.urls)
+        self.assertFalse(report['errors'])
+
+    @patch('tcg_bot.cardpal_discovery.relay_articles',return_value=[AID])
+    def test_source_backoff_applies_to_search_and_pending_articles(self,relay):
+        from tcg_bot.http import FetchError
+        client, state = FakeClient(), {}
+        client.cooldowns={'mycardpal.com':17000}
+        with patch.object(client,'get',side_effect=FetchError('HTTP 429')) as fetch:
+            rows,report = discover(CFG,state,client,10000)
+            self.assertEqual((rows,report['errors']),([],['search:HTTP_429']))
+            self.assertEqual(report['retry_at'],17000)
+            self.assertTrue(discover(CFG,state,client,16999)[1]['not_due'])
+            fetch.assert_called_once()
+        self.assertTrue(discover(CFG,state,client,17000)[0])
+
     def test_relevant_german_offer(self):
         self.assertEqual(len(candidate_offers(DETAIL, CFG)), 1)
 
