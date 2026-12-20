@@ -5,6 +5,7 @@ alone is insufficient: the actual product page and its public YKP storefront
 data must agree. JavaScript is parsed as a JSON assignment, never executed.
 """
 from decimal import Decimal
+from collections import Counter
 from html import unescape
 import json
 import re
@@ -54,6 +55,7 @@ def scan(shop, client):
     progress = {'url': endpoint, 'pages': 0, 'products': 0, 'complete': False}
     coverage = shop['_catalog_coverage'] = dict(complete=False, endpoints=[progress], products=0)
     rows, warnings, seen = [], [], set()
+    skipped = Counter()
     for page in range(1, shop.get('max_pages', 40) + 1):
         try:
             data = client.get(f'{endpoint}?per_page=100&page={page}')
@@ -61,21 +63,42 @@ def scan(shop, client):
                 raise ValueError('Unexpected catalog schema')
             progress['pages'] += 1
             progress['products'] += len(data)
+            duplicates = 0
             for product in data:
-                row = offer(product, shop)
+                # Keep the same strict checks as live(). A variation range or
+                # a damaged row must not discard the rest of the catalog.
+                if isinstance(product,dict) and (product.get('type','simple')!='simple'
+                        or product.get('has_options') or product.get('variations')
+                        or product.get('is_password_protected')):
+                    skipped['unsupported'] += 1
+                    continue
+                try:
+                    row = offer(product, shop)
+                except (ValueError,TypeError,AttributeError,ArithmeticError) as exc:
+                    skipped['price' if str(exc)=='Ambiguous EUR price' else 'schema'] += 1
+                    continue
                 if row['key'] in seen:
-                    raise ValueError('Repeated catalog product')
+                    duplicates += 1
+                    skipped['duplicate'] += 1
+                    continue
                 seen.add(row['key'])
                 rows.append(row)
+            if duplicates and duplicates == len(data):
+                warnings.append('Yonkai returned a repeated page')
+                break
             if len(data) < 100:
-                coverage['complete'] = progress['complete'] = True
+                progress['complete'] = True
+                coverage['complete'] = not (skipped['schema'] or skipped['price'] or skipped['duplicate'])
                 break
         except Exception as error:
             warnings.append('Yonkai catalog incomplete: ' + type(error).__name__)
             break
     coverage['products'] = len(rows)
-    if not coverage['complete'] and not warnings:
+    if not progress['complete'] and not warnings:
         warnings.append('Yonkai catalog page limit reached')
+    if skipped:
+        progress['skipped'] = dict(skipped)
+        warnings.append('Yonkai skipped rows: ' + ', '.join(f'{k}={v}' for k,v in sorted(skipped.items())))
     return rows, warnings
 
 

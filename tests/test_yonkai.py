@@ -200,6 +200,28 @@ class YonkaiTests(unittest.TestCase):
             self.assertTrue(any(not r['available'] for r in rows))
         self.assertEqual(len(self.client.calls), 4)
 
+    def test_invalid_first_row_cannot_block_remaining_products_or_next_page(self):
+        self.client.products = [None, dict(self.client.api,prices=dict(price_range={})),
+                                dict(self.client.api,type='variable')] + [
+            dict(self.client.api,id=i,permalink=SHOP['base_url']+'/produkt/p'+str(i)+'/') for i in range(1,101)]
+        shop = dict(SHOP)
+        rows, warnings = yonkai.scan(shop,self.client)
+        self.assertEqual(len(rows),100)
+        self.assertEqual(rows[-1]['variant_id'],'100')
+        self.assertTrue(warnings)
+        coverage = shop['_catalog_coverage']
+        self.assertFalse(coverage['complete'])
+        self.assertEqual(coverage['endpoints'][0]['pages'],2)
+        self.assertEqual(coverage['endpoints'][0]['skipped'],dict(schema=1,price=1,unsupported=1))
+
+    def test_invalid_duplicate_is_not_advertised_as_full_coverage(self):
+        self.client.products = [self.client.api, self.client.api, dict(self.client.api,id=234)]
+        shop = dict(SHOP)
+        rows, warnings = yonkai.scan(shop,self.client)
+        self.assertEqual(len(rows),2)
+        self.assertFalse(shop['_catalog_coverage']['complete'])
+        self.assertIn('duplicate=1',warnings[0])
+
     def test_truncated_or_failed_catalog_is_not_complete(self):
         self.client.products = [dict(self.client.api, id=i, permalink=SHOP['base_url']+'/produkt/p'+str(i)+'/') for i in range(1,101)]
         shop = dict(SHOP, max_pages=1)
