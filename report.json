@@ -1,13 +1,10 @@
 {
-  "checked_at": "2026-12-20T08:25:57.747323+00:00",
+  "checked_at": "2026-12-20T08:30:43.495390+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.1
+      "status": "backoff",
+      "retry_at": 1797758757.7473226
     },
     {
       "id": "pc-de-store",
@@ -18,7 +15,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.08
+      "seconds": 2.09
     },
     {
       "id": "bisafans-public",
@@ -26,7 +23,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.06
+      "seconds": 2.23
     },
     {
       "id": "galar-public-discord",
@@ -34,7 +31,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 2.45
+      "seconds": 2.37
     },
     {
       "id": "drop-uk-public",
@@ -42,7 +39,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.17
+      "seconds": 1.46
     },
     {
       "id": "drop-us-public",
@@ -50,7 +47,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.27
+      "seconds": 0.92
     },
     {
       "id": "switchstock-public",
@@ -58,7 +55,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.85
+      "seconds": 0.89
     },
     {
       "id": "pokehunt-public",
@@ -66,7 +63,7 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.86
+      "seconds": 0.78
     }
   ],
   "rejected": {
@@ -89,8 +86,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797755141.079,
-      "age_seconds": 15.11
+      "checked_at": 1797755441.393,
+      "age_seconds": 0.54
     }
   },
   "schedule": {
@@ -128,10 +125,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797755161270,
-    "last_stream_at": 1797755160705,
-    "last_cycle_at": 1797755158974,
-    "next_alarm": 1797755459974,
+    "last_inbox_at": 1797755402882,
+    "last_stream_at": 1797755402406,
+    "last_cycle_at": 1797755400664,
+    "next_alarm": 1797755701667,
     "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
