@@ -442,6 +442,10 @@ def purchase_alert_block(o, cfg, state, now):
         return 'retail_cap_exceeded'
     result = assess(o, cfg, state, now)
     code = result['code']
+    if o.get('pricing', {}).get('basis_kind') == 'holoskop_watch':
+        from .holoskop import watch_candidate
+        if not watch_candidate(o,cfg,state,now) or code not in ('unknown','resale_unverified','retail_deal','cm_unverified','investment_history_open'):
+            return 'holoskop_watch_unconfirmed'
     if o.get('pricing', {}).get('basis_kind') == 'cardmarket_candidate' and code not in ('cm_candidate', 'retail_deal', 'retail_premium'):
         return 'market_candidate_not_confirmed'
     if code in ('cm_above', 'peer_cheaper', 'investment_thin', 'retail_cap_exceeded') or (
@@ -683,7 +687,10 @@ def decorate(message, o, cfg, state, now):
                  'cm_low_warning':0xE66100,'cm_low_unverified':0x777777,
                  'investment_thin':0xE66100,'investment_history_open':0x777777,'cm_candidate':0xE5A50A,'retail_cap_exceeded':0xC01C28,'retail_premium':0xE5A50A,'retail_premium_open':0x777777}[result['code']]
     card = board(o, result, state, now)
-    if card['mega']:
+    if o.get('pricing',{}).get('basis_kind') == 'holoskop_watch':
+        e['title'] = '🟡 PREISALARM – ' + safe(o['title'],210)
+        e['color'] = 0xE5A50A
+    elif card['mega']:
         e['title'] = ('🔥 MEGA DEAL – ' + safe(o['title'], 213) +
                       (' · ' + event if event != 'ANGEBOT' else ''))[:250]
     elif result['code'] == 'retail_deal':

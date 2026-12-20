@@ -403,7 +403,9 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     live_cfg['_fast_keys'] = [o['key'] for o in selected]
     live_cfg['_fast_groups'] = {o['key']: priority(o) for o in selected}
     live_cfg['preorder_watch'].update(max_live_checks=len(selected), validation_seconds=settings['live_seconds'])
-    live_cfg['_fast_preloaded'] = fetch_live(selected, cfg, client, now)
+    from . import holoskop
+    live_cfg['_fast_preloaded'], report['holoskop'] = holoskop.alongside(
+        cfg, state, client, now, lambda: fetch_live(selected, cfg, client, now))
     for item in stock_report:
         keys = {o['key'] for o in required if o['shop'] == item['shop']}
         item['live_required'] = len(keys)
@@ -564,9 +566,7 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
         report['sent'] += daily['sent']
         report['errors'].extend(daily['errors'])
     from .retailer_coverage import check_sources
-    # Supplemental market data must never delay instant stock delivery.
-    from . import holoskop
-    report['holoskop'] = holoskop.refresh(cfg, state, client, now)
+    holoskop.coverage(state, report['holoskop'], now)
     report['retailer_coverage'] = check_sources(cfg, state, client, now)
     from .retailer_discovery import discover
     report['retailer_discovery'] = discover(cfg, state, client, now)
