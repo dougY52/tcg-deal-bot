@@ -60,6 +60,9 @@ class ReceiptAudit(unittest.TestCase):
         en,error=preorders.identity(offer,cfg)
         self.assertIsNone(error)
         now=datetime(2026,11,1,tzinfo=timezone.utc).timestamp()
+        ref = next(r for r in cfg['preorder_watch']['price_references']
+                   if r['comparison_key']==en['comparison_key'])
+        ref.update(verified_on='2026-11-01',valid_until='2026-11-30',source_available=False)
         result=price_comparison.assess(en,cfg,{},now)
         self.assertEqual(result['code'],'cm_unverified')
         self.assertIs(result['retail']['source_available'],False)
