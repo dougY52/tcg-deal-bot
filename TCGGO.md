@@ -2,7 +2,8 @@
 
 Die optionale Quelle ergänzt den bestehenden Cardmarket-Tagesexport und Holoskop.
 Der Bot fragt über die [TCGGO-Produktsuche](https://www.tcggo.com/api-docs/v1/)
-bis zu 20 Cardmarket-IDs derselben Spielreihe ab. Kürzlich verfügbare Produkte
+zum Start das 151-Boosterbundle einzeln ab. Danach werden bis zu 20 Cardmarket-IDs
+derselben Spielreihe gebündelt. Kürzlich verfügbare Produkte
 kommen vor manuell geprüften Zuordnungen und dem restlichen Katalog.
 
 ## Einrichtung
@@ -17,7 +18,9 @@ kommen vor manuell geprüften Zuordnungen und dem restlichen Katalog.
 3. Im nächsten normalen Lauf auf `main` den Schritt „Refresh TCGGO comparisons
    from the free allowance“ prüfen. Ohne Schlüssel meldet er `missing_key`.
    Bei Erfolg stehen die Anzahl der angefragten Produkte, Treffer, Sprachpreise
-   und EU-UVP im Protokoll. Zum Abschalten das Secret entfernen oder
+   und EU-UVP im Protokoll. Falls RapidAPI die Kontingentdaten übermittelt,
+   enthält der Eintrag `TCGGO attempt` auch `limit` und `remaining`.
+   Zum Abschalten das Secret entfernen oder
    `tcggo` in `config/price-comparison.json` auf `false` setzen.
 
 ## Abrufgrenzen
@@ -33,6 +36,8 @@ Anfragen pausiert die Quelle 24 Stunden. Auch unterbrochene Läufe belegen einen
 Platz im Kontingent. Testläufe, erneute Workflow-Versuche und der manuelle
 Katalogtest verwenden keinen Schlüssel. Die Grenzen gelten für diesen Bot.
 Zugriffe anderer Anwendungen und Tarifänderungen kann der Bot nicht kontrollieren.
+Das [RapidAPI-Dashboard](https://rapidapi.com/developer/billing/subscriptions-and-usage)
+zeigt den Verbrauch des gesamten Abonnements.
 
 ## Preisangaben
 

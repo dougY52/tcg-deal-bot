@@ -9,7 +9,7 @@ from tcg_bot import tcggo
 from tcg_bot.__main__ import load_config, load_state, save_state
 
 WINDOW = 86400
-INTERVAL = 1800
+INTERVAL = tcggo.INTERVAL
 MAX_REQUESTS = 48
 
 
@@ -57,6 +57,8 @@ def main():
         if result in ('disabled', 'budget', 'cached', 'cooldown', 'invalid_key'):
             return
         save_state(path, state)
+        if state['tcggo'].get('attempt'):
+            print('TCGGO attempt ' + json.dumps(state['tcggo']['attempt']))
         if result in ('ok', 'quota_pause'):
             print('TCGGO batch ' + json.dumps(state['tcggo']['last']))
     except Exception as exc:
