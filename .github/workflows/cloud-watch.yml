@@ -240,6 +240,11 @@ jobs:
             git worktree add --detach ../tcg-state HEAD
             git -C ../tcg-state switch --orphan bot-state
           fi
+      - name: Refresh TCGGO comparisons from the free allowance
+        if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        env:
+          TCGGO_RAPIDAPI_KEY: ${{ secrets.TCGGO_RAPIDAPI_KEY }}
+        run: python -m scripts.refresh_tcggo
       - name: Check shops and notify
         id: scan
         env:

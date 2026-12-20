@@ -1,0 +1,202 @@
+"""TCGGO sealed-product references. Only the dedicated refresh step uses a key."""
+from collections import Counter
+from decimal import Decimal
+import json
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from .http import NoRedirect
+
+HOST = 'cardmarket-api-tcg.p.rapidapi.com'
+GAMES = {6: ('pokemon', 'Pokémon', 'DE'), 18: ('one-piece', 'One Piece', 'EN')}
+DAY = 86400
+BATCH = 20
+MAX_BYTES = 512 * 1024
+MAX_AGE = 36 * 3600
+
+
+def amount(value):
+    """Only finite positive EUR amounts with at most two fractional digits."""
+    if not re.fullmatch(r'[0-9]{1,4}(?:\.[0-9]{1,2})?', str(value)):
+        return None
+    price = Decimal(str(value))
+    return f'{price:.2f}' if price > 0 else None
+
+
+def product_url(value, game):
+    slug = GAMES[game][0]
+    if isinstance(value, str) and re.fullmatch(
+            rf'https://www\.tcggo\.com/{slug}/[a-z0-9-]{{1,160}}/[a-z0-9-]{{1,220}}/?', value):
+        return value
+    return None
+
+
+def parse(payload, game, ids, now):
+    """Join by the requested Cardmarket ID, never by name, result order or TCGGO ID."""
+    rows = payload.get('data') if isinstance(payload, dict) else None
+    if not isinstance(rows, list) or len(rows) > BATCH:
+        raise ValueError('Unexpected TCGGO response')
+    if payload.get('results', len(rows)) != len(rows):
+        raise ValueError('Incomplete batch')
+    raw_ids = [r.get('cardmarket_id') for r in rows if isinstance(r, dict)]
+    if len(raw_ids) != len(rows) or any(type(i) is not int or i not in ids for i in raw_ids):
+        raise ValueError('Unexpected Cardmarket IDs')
+    counts = Counter(raw_ids)
+    prices = {}
+    for row in rows:
+        pid = row['cardmarket_id']
+        if counts[pid] != 1 or row.get('lang') != 'en':
+            continue
+        url = product_url(row.get('tcggo_url'), game)
+        if not url or type(row.get('id')) is not int or row['id'] <= 0:
+            continue
+        def obj(value):
+            return value if isinstance(value, dict) else {}
+        cm = obj(obj(row.get('prices')).get('cardmarket'))
+        eu = obj(obj(row.get('msrp')).get('eu'))
+        msrp = amount(eu.get('price')) if eu.get('currency') == 'EUR' else None
+        # The EN catalogue also carries DE quotes. 'lowest' is NOT a DE quote.
+        lang = GAMES[game][2]
+        if cm.get('currency') != 'EUR' or cm.get('available_items') in (0, '0'):
+            cm = {}
+        low = amount(cm.get('lowest_' + lang))
+        eu_low = amount(cm.get('lowest_' + lang + '_EU_only'))
+        if low and eu_low and Decimal(eu_low) < Decimal(low):
+            low = eu_low = None
+        if msrp or low or eu_low:
+            prices[str(pid)] = dict(game=game, cardmarket_id=pid, url=url, at=now,
+                                    language=lang, msrp=msrp, low=low, eu_low=eu_low)
+    return prices
+
+
+def request_prices(game, ids, key):
+    """One bounded GET. Never follow redirects, forward the key or log responses."""
+    if (game not in GAMES or not 1 <= len(ids) <= BATCH or len(set(ids)) != len(ids)
+            or any(type(i) is not int or not 0 < i < 10**10 for i in ids)):
+        raise ValueError('Invalid TCGGO batch')
+    query = urllib.parse.urlencode({'cardmarket_ids': ','.join(map(str, ids))})
+    url = f'https://{HOST}/v1/tcgapi/{GAMES[game][0]}/products/search?{query}'
+    request = urllib.request.Request(url, headers={
+        'X-RapidAPI-Key': key, 'X-RapidAPI-Host': HOST, 'Accept': 'application/json'})
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=9) as response:
+        if response.status != 200 or response.url != url:
+            raise ValueError('Unexpected response')
+        remaining = response.headers.get('x-ratelimit-requests-remaining')
+        limit = response.headers.get('x-ratelimit-requests-limit')
+        data = response.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise ValueError('Response too large')
+        return json.loads(data, parse_float=Decimal), remaining, limit
+
+
+def batch(cfg, state, now):
+    """Serve recently seen exact products before rotating the remaining catalogue."""
+    from .price_comparison import match_product
+    db = state.get('tcggo', {})
+    cfg = dict(cfg, _scan_indexes={})
+    due = {}
+    def add(mapping, rank):
+        if not mapping or mapping.get('game_id') not in GAMES:
+            return
+        game, pid = mapping['game_id'], mapping['product_id']
+        if mapping.get('language') != GAMES[game][2] or type(pid) is not int or pid <= 0:
+            return
+        checked = db.get('checks', {}).get(str(game), {}).get(str(pid), 0)
+        if checked and now - checked < DAY:
+            return
+        # Fill the current offer catalogue first, even if an older archived
+        # product has never been sampled. Use the same ID only once per batch.
+        due[(game, pid)] = min((rank, checked, -pid), due.get((game, pid), (99, 0, 0)))
+
+    for game in GAMES:
+        store = state.get('cardmarket_daily', {}).get(str(game), {})
+        for mapping in store.get('catalogue', {}).values():
+            add(mapping, 3)
+    for mapping in cfg['price_comparison'].get('products', []):
+        add(mapping, 1)
+    for table in (state.get('daily_price_overview', {}).get('offers', {}),
+                  state.get('preorder_quotes', {})):
+        for row in table.values():
+            if (row.get('live_validated') is True and row.get('available') is True
+                    and row.get('availability_status') == 'in_stock'
+                    and 0 <= now-row.get('validated_at', 0) <= DAY
+                    and row.get('franchise') in ('Pokémon','One Piece')):
+                add(match_product(row, cfg, state), 0)
+    if not due:
+        return None, []
+    # Include the verified six-pack reference in the initial Pokémon batch.
+    if not db.get('checks') and (6, 719695) in due:
+        due[(6, 719695)] = (-1, 0, 0)
+    ordered = sorted(due, key=due.get)
+    game = ordered[0][0]
+    return game, [pid for g, pid in ordered if g == game][:BATCH]
+
+
+def refresh(cfg, state, key, now, reserve):
+    """Run only after a durable quota reservation. Cache only normalized EUR fields."""
+    if not key:
+        return 'missing_key'
+    if not re.fullmatch(r'[a-zA-Z0-9._-]{16,180}', key):
+        return 'invalid_key'
+    if not cfg.get('price_comparison', {}).get('enabled') or not cfg['price_comparison'].get('tcggo'):
+        return 'disabled'
+    db = state.setdefault('tcggo', {})
+    if now < db.get('retry_at', 0):
+        return 'cooldown'
+    game, ids = batch(cfg, state, now)
+    if not ids:
+        return 'cached'
+    if not reserve(now):
+        return 'budget'
+    # A failed request still consumes one slot. Quota verification is mandatory
+    # before allowing a second request in the same 24-hour window.
+    db['retry_at'] = now + DAY
+    try:
+        payload, remaining, limit = request_prices(game, ids, key)
+        values = parse(payload, game, ids, now)
+    except urllib.error.HTTPError as error:
+        return 'http_' + str(error.code)
+    except (ValueError, OSError, ArithmeticError):
+        return 'invalid_or_unavailable'
+    if str(remaining).isdigit() and str(limit).isdigit() and int(limit) == 100 and 10 < int(remaining) < 100:
+        db['retry_at'] = now + 1800
+    checks = db.setdefault('checks', {}).setdefault(str(game), {})
+    table = db.setdefault('products', {}).setdefault(str(game), {})
+    for pid in ids:
+        checks[str(pid)] = now
+        table.pop(str(pid), None)
+    table.update(values)
+    db['last'] = dict(game=game, at=now, requested=len(ids), matched=len(values),
+                      with_language=sum(bool(r['low'] or r['eu_low']) for r in values.values()),
+                      with_msrp=sum(bool(r['msrp']) for r in values.values()))
+    return 'ok' if db['retry_at'] < now+DAY else 'quota_pause'
+
+
+def lookup(row, mapping, state, now):
+    if not mapping or mapping.get('game_id') not in GAMES:
+        return None
+    game, pid = mapping['game_id'], mapping['product_id']
+    _, family, lang = GAMES[game]
+    if (mapping.get('language') != lang or row.get('language') != lang or row.get('currency') != 'EUR'
+            or row.get('franchise', family) != family or row.get('channel') == 'pickup'
+            or row.get('edition') not in (None, 'unspecified')):
+        return None
+    value = state.get('tcggo', {}).get('products', {}).get(str(game), {}).get(str(pid))
+    if (not value or value.get('game') != game or value.get('cardmarket_id') != pid
+            or value.get('language') != lang or not product_url(value.get('url'), game)
+            or not 0 <= now - value.get('at', 0) <= MAX_AGE):
+        return None
+    values = {k:amount(value.get(k)) for k in ('low', 'eu_low', 'msrp')}
+    if row.get('preorder') or row.get('preorder_status') or row.get('availability_status') == 'preorder':
+        values['low'] = values['eu_low'] = None
+    if any(values.values()):
+        return dict(values, url=value['url'], at=value['at'], language=lang)
+
+
+def coverage(state, now):
+    rows = [r for table in state.get('tcggo', {}).get('products', {}).values()
+            for r in table.values() if 0 <= now-r['at'] <= MAX_AGE]
+    return dict(products=len(rows), de=sum(r['language']=='DE' and bool(r['low'] or r['eu_low']) for r in rows),
+                msrp=sum(bool(r['msrp']) for r in rows))

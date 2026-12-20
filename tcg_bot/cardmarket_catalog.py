@@ -184,7 +184,7 @@ def canonical(title,game,aliases):
             n=re.sub(r'('+re.escape(name)+r')\s+\1\b',r'\1',n)
     for old,new in SPELLINGS.items():n=n.replace(old,new)
     n=re.sub(r'\bcollector(?: s|s)?\b','collector',n)
-    n=re.sub(r'(?<![\w.])\d+\s*(?:x\s*)?(?:boosters?|boosterpacks?|packs?)\b(?![ -]*(?:box|display)\b)',' ',n)
+    n=re.sub(r'(?<![\w.])(?!151\s+booster[ -]+bundle\b)\d+\s*(?:x\s*)?(?:boosters?|boosterpacks?|packs?)\b(?![ -]*(?:box|display)\b)',' ',n)
     n=re.sub(r'\b\d+er\b',' ',n)
     for pattern,replacement in DESCRIPTORS:n=re.sub(pattern,replacement,n)
     n=re.sub(r'\b(?:pokemon|dragon ball|super|fusion world|masters|one piece|trading card game|card game|tcg|default title|englisch|english|german|deutsch|eng|ger|de|en|neu|ovp|sealed|original|vorbestellung|vorbestellbar|preorder|pre order)\b',' ',n)
@@ -220,6 +220,8 @@ def match_offer(o,cfg,state):
     if detected not in ('UNKNOWN',lang):return None
     title=o['title']+' '+o.get('variant','')
     if re.search(NON_SEALED,title,re.I):return None
+    if re.search(r'\b(?:\d+\s*[x×]|[2-9]\d*er[ -]+set)\s*.*\bbooster[ -]*bundle|\bbooster[ -]*bundle\s*[x×]\s*\d+',title,re.I):
+        return None
     if (EXCLUDED.search(title) or EXCLUDED.search(fold(title)) or single_pack_variant(o.get('variant','')) or
             re.search(r'\b\d+\s*[x×]\s*(?:display|box|tin|bundle|etb)',title,re.I)):return None
     kind=form(title,game)
@@ -254,7 +256,7 @@ def match_offer(o,cfg,state):
         # A future catalogue entry literally named OP19 is also an exact identity.
     identity=canonical(clean,game,aliases)
     rows=index.get((kind,identity),[])
-    counts={int(n) for n in re.findall(r'(?<![\w.])(\d{1,3})\s*(?:[x×]\s*)?(?:boosters?|boosterpacks?|packs?)\b(?![ -]*(?:box|display)\b)',title+' '+o.get('description',''),re.I)}
+    counts={int(n) for n in re.findall(r'(?<![\w.])(?!151\s+booster[ -]+bundle\b)(\d{1,3})\s*(?:[x×]\s*)?(?:boosters?|boosterpacks?|packs?)\b(?![ -]*(?:box|display)\b)',title+' '+o.get('description',''),re.I)}
     counts.update(int(n) for n in re.findall(r'\b(\d{1,2})er[ -]*(?:booster[ -]*)?display',title,re.I));counts.discard(1)
     if o.get('packs'):counts.add(int(o['packs']))
     from .price_comparison import reviewed_pack_counts
