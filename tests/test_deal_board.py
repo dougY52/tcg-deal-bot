@@ -19,7 +19,11 @@ TABLE = """<table><thead><tr><th>Produkt</th><th>UVP</th><th>Preis</th></tr></th
 class Portal(TestCase):
     def setUp(self):
         self.cfg = load_config('config/config.json')
+        self.assertFalse(self.cfg['price_comparison']['public_tcgcheck'])
         self.client = Mock()
+        self.assertEqual(tc.refresh(self.cfg,{},self.client,NOW)['status'],'disabled')
+        self.client.public_tcgcheck.assert_not_called()
+        self.cfg['price_comparison']['public_tcgcheck'] = True
         self.client.public_tcgcheck.return_value = TABLE
         self.state = {}
         tc.refresh(self.cfg, self.state, self.client, NOW)

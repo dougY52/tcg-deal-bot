@@ -169,10 +169,14 @@ def canonical(title,game,aliases):
         n=re.sub(r'\b(sv|swsh|sm|xy|me)[ -]+(\d+(?:\.\d+)?)\b',r'\1\2',n)
         # Longest alias first; no guessing or substring similarity.
         for de,en in sorted(aliases.get('pokemon',{}).items(),key=lambda x:-len(x[0])):
+            # A literal substring is necessary for the exact boundary match.
+            # Skip compiling hundreds of impossible expressions on each title.
+            if de not in n:
+                continue
             n=re.sub(r'(?<!\w)'+re.escape(de)+r'(?!\w)',lambda _:en,n)
     if game==6 and form(title,game) in ('display','bundle','etb'):
         eras={'scarlet and violet','sword and shield','sun and moon','mega evolution','black and white','diamond and pearl','xy'}
-        named={v for v in aliases.get('pokemon',{}).values() if v not in eras and len(v)>3 and re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)',n)}
+        named={v for v in aliases.get('pokemon',{}).values() if v in n and v not in eras and len(v)>3 and re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)',n)}
         if named:
             for era in eras:n=re.sub(r'(?<!\w)'+re.escape(era)+r'(?!\w)',' ',n)
         # Some titles carry both the set code and the written name. Both must agree.
@@ -223,11 +227,17 @@ def match_offer(o,cfg,state):
     cache=state.get('cardmarket_daily',{}).get(str(game),{})
     entries=cache.get('catalogue',{})
     if not entries:return None
-    import json
-    # Config seed keeps known spellings usable during a source outage.
-    aliases={k:dict(v) for k,v in cfg['price_comparison'].get('name_aliases',{}).items()}
-    for source,row in state.get('cardmarket_names',{}).items():aliases.setdefault(source,{}).update(row.get('aliases',{}))
-    index,code_names,aliases=prepared(game,json.dumps(list(entries.values()),sort_keys=True),json.dumps(aliases,sort_keys=True))
+    # The scanner creates a new local index after each daily refresh.
+    # Do not repeatedly serialize all 2,000+ entries per quote or persist it.
+    indexes = cfg.get('_scan_indexes', {})
+    if game not in indexes:
+        import json
+        aliases={k:dict(v) for k,v in cfg['price_comparison'].get('name_aliases',{}).items()}
+        for source,row in state.get('cardmarket_names',{}).items():
+            aliases.setdefault(source,{}).update(row.get('aliases',{}))
+        indexes[game] = prepared(game,json.dumps(list(entries.values()),sort_keys=True),
+                                 json.dumps(aliases,sort_keys=True))
+    index,code_names,aliases = indexes[game]
     codes={m[0].upper()+f'{int(m[1]):02d}' for m in CODE.findall(title)}
     clean=title
     if codes:

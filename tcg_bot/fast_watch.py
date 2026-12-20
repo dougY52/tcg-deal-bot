@@ -419,6 +419,8 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     # The daily downloader still caches and backs off; stock checks stay first.
     from .cardmarket import refresh
     report['cardmarket'] = refresh(cfg, state, client, now)
+    cfg = dict(cfg, _scan_indexes={})
+    live_cfg['_scan_indexes'] = cfg['_scan_indexes']
     from . import tcgcheck
     report['tcgcheck'] = tcgcheck.refresh(cfg, state, client, now)
     _, deals, audit = preorders.scan(selected, live_cfg, state, client, now)
