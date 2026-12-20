@@ -81,6 +81,8 @@ def refresh(cfg, state, client, now):
     client.deadline = min(old_deadline, time.monotonic()+35)
     try:
         for game in GAMES:
+            if GAMES[game] in cfg.get('disabled_franchises',[]):
+                continue
             mappings = [m for m in settings['products'] if m['game_id']==game]
             if not mappings and not automatic:
                 continue
@@ -129,7 +131,7 @@ def refresh(cfg, state, client, now):
         report['names'] = refresh_names(cfg,state,client,now)
     report['history_coverage'] = {
         g: sum(bool(row.get('avg7') or row.get('avg30')) for row in cache.get('products',{}).values())
-        for g, cache in table.items()}
+        for g, cache in table.items() if GAMES.get(int(g)) not in cfg.get('disabled_franchises',[])}
     return report
 
 

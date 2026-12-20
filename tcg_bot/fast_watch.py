@@ -7,7 +7,7 @@ from urllib.parse import urlsplit, parse_qs
 from .price_alerts import price_limit
 from . import preorders
 from .scanning import collect
-from .rules import excluded_franchise
+from .rules import excluded_offer
 
 
 def priority(o):
@@ -36,7 +36,7 @@ def remember(rows, cfg, state, now):
     for k, rec in table.items():
         variants.setdefault(variant_key(rec['offer']), []).append(k)
     for o in rows:
-        if excluded_franchise(o['title'] + ' ' + o.get('variant', ''), cfg):
+        if excluded_offer(o,cfg):
             continue
         obj, reason = preorders.identity(o, cfg)
         # Retail catalog hints may omit language. Only a supported detail validator
@@ -124,7 +124,7 @@ def select(cfg, state, now=None):
         if cfg.get('_fresh_lane') and shop.get('adapter') == 'duo':continue
         interval=shop.get('min_live_interval_seconds',0)
         if interval and now-state.get('retailer_live_checks',{}).get(o['shop'],0)<interval:continue
-        if o['shop'] in shops and not excluded_franchise(o['title'] + ' ' + o.get('variant', ''), cfg):
+        if o['shop'] in shops and not excluded_offer(o,cfg):
             buckets[priority(o)].append(record)
     # Reserve checks for each franchise; oldest observation rotates all known sets.
     quotas = cfg['fast_watch'].get('quotas', [12, 8, 8, 8, 6, 4])
@@ -298,8 +298,7 @@ def coverage(cfg, state, selected, results):
     """Account for each eligible target; a selected/failed request is not validation."""
     shops = {s['id'] for s in cfg['shops'] if s.get('enabled', True)}
     targets = {k:r for k,r in state.get('fast_targets', {}).items()
-               if r['offer']['shop'] in shops and not excluded_franchise(
-                   r['offer']['title']+' '+r['offer'].get('variant',''), cfg)}
+               if r['offer']['shop'] in shops and not excluded_offer(r['offer'],cfg)}
     attempted = set(targets) & set(results)
     confirmed = {k for k in attempted if results[k][0] and results[k][0].get('live_validated') is True}
     failed = {k for k in attempted if results[k][0] is None}
@@ -403,7 +402,7 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     live_cfg['preorder_watch'].update(max_live_checks=len(selected), validation_seconds=settings['live_seconds'])
     from . import holoskop, tcggo
     if cfg.get('price_comparison',{}).get('tcggo'):
-        report['tcggo'] = tcggo.coverage(state, now)
+        report['tcggo'] = tcggo.coverage(state, now, cfg.get('disabled_franchises',[]))
     live_cfg['_fast_preloaded'], report['holoskop'] = holoskop.alongside(
         cfg, state, client, now, lambda: fetch_live(selected, cfg, client, now))
     for item in stock_report:

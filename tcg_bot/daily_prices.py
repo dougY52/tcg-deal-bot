@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 from .price_alerts import price_limit
 from . import preorders
-from .rules import excluded_franchise
+from .rules import excluded_offer
 
 BERLIN = ZoneInfo('Europe/Berlin')
 
@@ -157,8 +157,7 @@ def run(cfg, state, now, send=None, checkpoint=None, budget=2):
     overview = state.get('daily_price_overview', {})
     observed = overview.get('offers', {}) if overview.get('day') == day(now) else {}
     for key, row in list(observed.items()):
-        if (row.get('franchise') in cfg.get('disabled_franchises', []) or
-                excluded_franchise(row.get('title', '') + ' ' + row.get('variant', ''), cfg)):
+        if excluded_offer(row,cfg):
             observed.pop(key, None)
             continue
         latest = state.get('preorder_products', {}).get(key, {})

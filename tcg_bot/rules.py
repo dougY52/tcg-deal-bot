@@ -24,13 +24,31 @@ def language(offer):
     return 'UNKNOWN'
 
 
+# Product paths and short release announcements often contain only a set code.
+PAUSED_ALIASES = {
+    'Dragon Ball': re.compile(r'dragon[\s_-]*ball|\b(?:dbscg|dbs|fusion[\s_-]*world|(?:fb|bt)[ -]?\d{1,3})\b',re.I),
+    'One Piece': re.compile(r'one[\s_-]*piece|\b(?:optcg|opcg|(?:op|eb|prb)[ -]?\d{1,3})\b',re.I),
+}
+
+
 def excluded_franchise(text, config):
-    return any(re.search(config['franchises'][name], text, re.I)
-               for name in config.get('disabled_franchises', []) if name in config['franchises'])
+    for name in config.get('disabled_franchises', []):
+        pattern = config.get('franchises',{}).get(name)
+        if ((pattern and re.search(pattern,text,re.I))
+                or (name in PAUSED_ALIASES and PAUSED_ALIASES[name].search(text))):
+            return True
+    return False
+
+
+def excluded_offer(offer, config):
+    if any(offer.get(k) in config.get('disabled_franchises',[]) for k in ('franchise','system')):
+        return True
+    return excluded_franchise(' '.join(str(offer.get(k) or '') for k in
+        ('title','variant','set_code','handle','url')),config)
 
 
 def franchise(offer, config):
-    if excluded_franchise(offer['title'] + ' ' + offer.get('variant', ''), config):
+    if excluded_offer(offer, config):
         return None
     text = offer['title'] + ' ' + offer.get('description', '')[:500]
     return next((name for name, pattern in config['franchises'].items() if name not in config.get('disabled_franchises', []) and re.search(pattern, text, re.I)), None)

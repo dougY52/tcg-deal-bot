@@ -2,6 +2,7 @@ import copy
 import json
 import unittest
 from unittest.mock import patch
+from multigame import multigame_config
 from tcg_bot.__main__ import load_config
 from tcg_bot.web_sources import parse_structured, html_catalog
 from tcg_bot.checkout import single_product
@@ -60,7 +61,7 @@ class CheckoutTests(unittest.TestCase):
         body=page().replace('Release: 2026-10-16','Nur für freigeschaltete Mitglieder')
         self.assertFalse(single_product(shop(),body,URL)[0]['add_to_cart_available'])
     def test_jtl_lifecycle_dedupe_restock_waitlist_price(self):
-        cfg=load_config('config/config.json')
+        cfg=multigame_config()
         cfg.update(use_personal_limits=True, price_change_alerts=False)  # October price-guide fixture
         cfg['shops']=[shop()]
         cfg['preorder_watch']['trusted_shop_ids']=['example']
@@ -85,7 +86,7 @@ class CheckoutTests(unittest.TestCase):
         self.assertEqual(len(scan(NOW+360)),1)
     def test_fast_watch_only_sends_first_confirmed_offer(self):
         from tcg_bot import fast_watch as f
-        cfg=load_config('config/config.json')
+        cfg=multigame_config()
         cfg.update(use_personal_limits=True, price_change_alerts=False)  # October price-guide fixture
         cfg['shops']=[shop()]
         cfg['preorder_watch']['trusted_shop_ids']=['example']
@@ -107,7 +108,7 @@ class CheckoutTests(unittest.TestCase):
     def test_wrong_live_language(self):
         body=page().replace('Display EN','Display JP')
         row=single_product(shop(),body,URL)[0]
-        self.assertEqual(p.identity(row,load_config('config/config.json'))[1],'WRONG_LANGUAGE')
+        self.assertEqual(p.identity(row,multigame_config())[1],'WRONG_LANGUAGE')
 
 class ShopifyCartTests(unittest.TestCase):
     def setUp(self):
@@ -140,7 +141,7 @@ class ShopifyCartTests(unittest.TestCase):
         self.assertEqual(p.live(self.offer,self.shop,self.client,NOW)[1],'WAITLIST')
     def test_edition_repair_preserves_delivered_alert(self):
         from hashlib import sha256
-        cfg=load_config('config/config.json')
+        cfg=multigame_config()
         cfg.update(use_personal_limits=True, price_change_alerts=False)  # October price-guide fixture
         cfg['shops']=[self.shop]
         cfg['preorder_watch']['trusted_shop_ids']=['example']
@@ -156,7 +157,7 @@ class ShopifyCartTests(unittest.TestCase):
         self.assertNotIn(legacy,state['preorder_products'])
         self.assertIn('last_alert',state['preorder_products'][first['product_key']])
     def test_anime_merchandise_box_is_not_sealed_tcg(self):
-        cfg=load_config('config/config.json')
+        cfg=multigame_config()
         for title in ['Dragon Ball Z History Box Majin Buu Figur EN','One Piece Logo Display Figur EN']:
             self.assertEqual(p.identity(self.offer|{'title':title},cfg)[1],'UNSUPPORTED_PRODUCT')
         self.assertIsNotNone(p.identity(self.offer|{'title':'Pokémon Glurak Super Premium Kollektion mit Figur DE'},cfg)[0])

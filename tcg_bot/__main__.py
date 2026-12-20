@@ -244,9 +244,14 @@ def load_config(path):
             shop['_public_catalog_query'] = matches[0]
     assert set(cfg.get('disabled_franchises', [])) <= set(cfg['franchises'])
     for shop in cfg['shops']:
-        for key in ('watch_handles', 'watch_urls', 'catalog_collections', 'catalog_urls'):
+        for key in ('watch_handles', 'watch_urls', 'catalog_collections', 'catalog_urls', 'product_urls', 'stock_collections'):
             if key in shop:
                 shop[key] = [v for v in shop[key] if not excluded_franchise(v, cfg)]
+        if excluded_franchise(shop.get('priority_collection',''),cfg):
+            shop.pop('priority_collection',None)
+    if 'retailer_sources' in cfg:
+        cfg['retailer_sources'] = [s for s in cfg['retailer_sources']
+            if not excluded_franchise(s['url']+' '+s.get('name',''),cfg)]
     return cfg
 
 
@@ -529,7 +534,7 @@ def summary(report):
         text += f"Neu/ geänderte Produkte im selben Lauf live geprüft: {fresh['checked']} · Meldungen: {fresh['sent']}\n\n"
     if report.get('cardpal_discovery', {}).get('enabled'):
         cardpal = report['cardpal_discovery']
-        text += (f"CardPal Pokémon DE/EN · Dragon Ball EN · One Piece EN: {cardpal['articles']} Artikel geprüft · "
+        text += (f"CardPal {' · '.join(cardpal.get('scope',[]))}: {cardpal['articles']} Artikel geprüft · "
                  f"{cardpal['targets']} Shop-Varianten zur Liveprüfung · "
                  f"{len(cardpal['shops'])} bekannte Händler · "
                  f"{len(cardpal['errors'])} Quellenfehler. Keine Alerts allein aus CardPal-Daten.\n\n")

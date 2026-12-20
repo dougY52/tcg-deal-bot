@@ -2,14 +2,14 @@ from datetime import datetime, timezone
 from unittest import TestCase
 from unittest.mock import Mock
 from tcg_bot import cardmarket, deal_details as details, fast_watch, preorders, price_comparison, retail_research
-from tcg_bot.__main__ import load_config
+from multigame import multigame_config
 
 NOW = datetime(2026,12,19,12,tzinfo=timezone.utc).timestamp()
 
 
 class DealDetailsTests(TestCase):
     def setUp(self):
-        self.cfg = load_config('config/config.json')
+        self.cfg = multigame_config()
         self.shop = next(s for s in self.cfg['shops'] if s['id']=='feenturm')
         self.row = dict(shop='feenturm', seller=self.shop['name'], key='feenturm:1',
                         variant='Default Title', variant_id='1', currency='EUR', price='99.99',

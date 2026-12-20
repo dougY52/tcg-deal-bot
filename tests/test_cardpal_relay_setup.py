@@ -57,7 +57,7 @@ class SetupTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(setup.main(),0)
         body=request.call_args_list[0].args[1]
-        self.assertEqual(set(body['deal_franchises']),{'POKEMON','DRAGONBALL','ONEPIECE'})
+        self.assertEqual(set(body['deal_franchises']),{'POKEMON'})
 
 
 if __name__ == '__main__':

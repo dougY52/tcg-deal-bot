@@ -40,7 +40,8 @@ def discover(cfg, state, client, now):
         if deadline is not None:
             client.deadline = time.monotonic()+10
     try:
-        client.text('https://www.cardmarket.com/de/DragonBallSuper/Products/Booster-Boxes')
+        game = 'Pokemon' if 'Dragon Ball' in cfg.get('disabled_franchises',[]) else 'DragonBallSuper'
+        client.text('https://www.cardmarket.com/de/'+game+'/Products/Booster-Boxes')
         result['cardmarket'] = 'page_received_seller_variant_validation_not_supported'
     except Exception as exc:
         result['cardmarket'] = 'unavailable_'+type(exc).__name__

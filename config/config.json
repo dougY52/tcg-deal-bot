@@ -2488,11 +2488,7 @@
     ],
     "live_workers": 8,
     "quick_catalog_shops": 16,
-    "release_sets": [
-      "FB11",
-      "FB12",
-      "FB10"
-    ],
+    "release_sets": [],
     "prioritize_changes": true,
     "allowed_product_types": [
       "display",
@@ -2806,7 +2802,9 @@
     "source_seconds": 10
   },
   "disabled_franchises": [
-    "Naruto"
+    "Naruto",
+    "One Piece",
+    "Dragon Ball"
   ],
   "public_catalog_queries_file": "public-mms-queries.json",
   "cardpal_discovery": {
@@ -2816,9 +2814,7 @@
     "max_requests": 24,
     "max_articles": 6,
     "franchises": [
-      "DRAGONBALL",
-      "POKEMON",
-      "ONEPIECE"
+      "POKEMON"
     ]
   }
 }

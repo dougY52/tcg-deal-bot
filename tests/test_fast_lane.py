@@ -125,8 +125,8 @@ class FastLane(unittest.TestCase):
         self.assertEqual(self.run_fast()[1], [])
 
     def test_non_shopify_reference_bootstrap_uses_product_url(self):
-        from tcg_bot.__main__ import load_config
-        cfg=load_config('config/config.json')
+        from multigame import multigame_config
+        cfg=multigame_config()
         state={'version':1,'offers':{}}
         f.bootstrap(cfg,state,NOW)
         self.assertIn('sapphire-cards:57145',state['fast_targets'])

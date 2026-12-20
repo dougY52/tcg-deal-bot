@@ -5,7 +5,8 @@ import unittest
 from unittest.mock import patch
 
 from tcg_bot import preorders as p
-from tcg_bot.__main__ import load_config, run, load_state, save_state
+from multigame import multigame_config
+from tcg_bot.__main__ import run, load_state, save_state
 
 NOW = 1791021600  # 2026-10-03 UTC
 
@@ -35,7 +36,7 @@ class Client:
 
 class Preorders(unittest.TestCase):
     def setUp(self):
-        self.cfg = load_config('config/config.json')
+        self.cfg = multigame_config()
         self.cfg.update(use_personal_limits=True, price_change_alerts=False)  # October price-guide fixture
         self.cfg['daily_prices']['enabled'] = False  # These tests exercise instant alerts only.
         self.shop = {'id': 'example', 'name': 'Example Cards', 'base_url': 'https://example.test', 'adapter': 'shopify', 'currency': 'EUR', 'max_pages': 1}

@@ -118,7 +118,7 @@ def refresh(cfg, state, client, now):
         return {'status':'disabled'}
     if not callable(fetch) or not policy.get('public_tcgcheck'):
         if policy.get('reviewed_tcgcheck_uvp'):
-            return reviewed_coverage(now)
+            return reviewed_coverage(now,cfg.get('disabled_franchises',[]))
         return {'status':'disabled'}
     cache = state.setdefault('tcgcheck_public', {})
     pages = cache.setdefault('pages', {})
@@ -127,7 +127,7 @@ def refresh(cfg, state, client, now):
             del pages[path]
     if now < cache.get('retry',0):
         return {'status':'cooldown'}
-    paths = topics(state)
+    paths = [p for p in topics(state) if active_path(p,cfg.get('disabled_franchises',[]))]
     due = [p for p in paths if now >= pages.get(p,{}).get('retry',0)]
     if not due:
         return {'status':'cached', 'sets':len(pages)}
@@ -249,8 +249,13 @@ def reviewed_index():
         return {}
 
 
-def reviewed_coverage(now):
-    rows = [item for item in reviewed_index().values() if 0 <= now-item[1] <= UVP_TTL]
+def active_path(path, disabled):
+    return ('One Piece' if path.startswith('one-piece/') else 'Pokémon') not in disabled
+
+
+def reviewed_coverage(now,disabled=()):
+    rows = [item for item in reviewed_index().values()
+            if active_path(item[0],disabled) and 0 <= now-item[1] <= UVP_TTL]
     return dict(status='reviewed' if rows else 'no_current_review', live=False,
                 sets=len({item[0] for item in rows}), products=len(rows),
                 priced=sum(1 for _,at,uvp,price in rows if now-at <= TTL and price

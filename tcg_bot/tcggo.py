@@ -120,6 +120,8 @@ def batch(cfg, state, now):
         if not mapping or mapping.get('game_id') not in GAMES:
             return
         game, pid = mapping['game_id'], mapping['product_id']
+        if GAMES[game][1] in cfg.get('disabled_franchises',[]):
+            return
         if mapping.get('language') != GAMES[game][2] or type(pid) is not int or pid <= 0:
             return
         checked = db.get('checks', {}).get(str(game), {}).get(str(pid), 0)
@@ -231,8 +233,10 @@ def lookup(row, mapping, state, now):
         return dict(values, url=value['url'], at=value['at'], language=lang)
 
 
-def coverage(state, now):
-    rows = [r for table in state.get('tcggo', {}).get('products', {}).values()
+def coverage(state, now, disabled=()):
+    excluded = {str(game) for game,(_,family,_) in GAMES.items() if family in disabled}
+    rows = [r for game,table in state.get('tcggo', {}).get('products', {}).items()
+            if str(game) not in excluded
             for r in table.values() if 0 <= now-r['at'] <= MAX_AGE]
     return dict(products=len(rows), de=sum(r['language']=='DE' and bool(r['low'] or r['eu_low']) for r in rows),
                 msrp=sum(bool(r['msrp']) for r in rows))
