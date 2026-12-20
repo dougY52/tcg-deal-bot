@@ -16,6 +16,7 @@ from tcg_bot.__main__ import load_config
 NOW = 1797774000
 URL = 'https://www.tcggo.com/pokemon/151/151-booster-bundle'
 KEY = 'fake-api-test-key-123'
+PUSH_OK = b'To origin\n \tHEAD:refs/heads/bot-state\t123abcd..456efac\nDone\n'
 EXAMPLE = dict(id=20632, name='151 Booster Bundle', lang='en', cardmarket_id=719695, tcggo_url=URL,
                prices={'cardmarket':dict(currency='EUR',lowest=119.99,lowest_DE=114.99,
                                          lowest_DE_EU_only=128.99,lowest_IT=80,available_items=1013)},
@@ -148,6 +149,7 @@ class Prices(TestCase):
 
     @patch.object(subprocess,'run')
     def test_rolling_limit_survives_restarts(self,run):
+        run.return_value.stdout = PUSH_OK
         with TemporaryDirectory() as folder, patch.dict(os.environ,TCGGO_RAPIDAPI_KEY=KEY):
             path=Path(folder)
             db={}
@@ -170,7 +172,21 @@ class Prices(TestCase):
 
     @patch.object(subprocess,'run')
     @patch('tcg_bot.tcggo.request_prices')
+    def test_only_new_push_earns_a_request(self,request,run):
+        for reply in (b'=\tHEAD:refs/heads/bot-state\t[up to date]\n',
+                      b' \tHEAD:refs/heads/another-branch\t123..456\n', b''):
+            run.return_value.stdout = reply
+            with TemporaryDirectory() as folder:
+                status = go.refresh(self.cfg,{},KEY,NOW,
+                                    lambda t:job.reserve(t,{},Path(folder)))
+                self.assertEqual(status,'budget')
+                self.assertIn('--porcelain',run.call_args.args[0])
+        request.assert_not_called()
+
+    @patch.object(subprocess,'run')
+    @patch('tcg_bot.tcggo.request_prices')
     def test_interrupted_scan_does_not_reuse_old_remaining(self,request,run):
+        run.return_value.stdout = PUSH_OK
         with TemporaryDirectory() as folder:
             path = Path(folder)
             def scan(state, at):

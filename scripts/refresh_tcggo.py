@@ -41,15 +41,18 @@ def reserve(now, db, directory=Path('../tcg-state')):
             return False
     budget.write_text(json.dumps(active + [int(now)]) + '\n')
     def git(*args):
-        subprocess.run(['git', *args], cwd=directory, check=True, timeout=15,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       env={k:v for k,v in os.environ.items() if k != 'TCGGO_RAPIDAPI_KEY'})
+        return subprocess.run(
+            ['git', *args], cwd=directory, check=True, timeout=15,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            env={k:v for k,v in os.environ.items() if k != 'TCGGO_RAPIDAPI_KEY'}).stdout
     git('add', '--', budget.name)
     git('-c', 'user.name=tcg-retail-watch[bot]',
         '-c', 'user.email=tcg-retail-watch[bot]@users.noreply.github.com',
         'commit', '-m', 'Reserve one TCGGO batch', '--', budget.name)
-    git('push', 'origin', 'HEAD:refs/heads/bot-state')
-    return True
+    result = git('push', '--porcelain', 'origin', 'HEAD:refs/heads/bot-state')
+    # Two workers can create the same commit within a second. Git also exits
+    # successfully for "up to date" (=). Only a new fast-forward earns a call.
+    return any(line.startswith(b' \tHEAD:refs/heads/bot-state\t') for line in result.splitlines())
 
 
 def main():
