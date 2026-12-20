@@ -25,7 +25,8 @@ UUID = re.compile(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}')
 
 
 def scopes(cfg):
-    return [f for f in cfg.get('cardpal_discovery', {}).get('franchises', ['POKEMON']) if f in FRANCHISES]
+    return [f for f in cfg.get('cardpal_discovery', {}).get('franchises', ['POKEMON'])
+            if f in FRANCHISES and FRANCHISES[f] not in cfg.get('disabled_franchises',[])]
 
 
 def languages(cfg, code):
@@ -170,7 +171,9 @@ def discover(cfg, state, client, now):
     settings = cfg.get('cardpal_discovery', {})
     report = {'enabled': bool(settings.get('enabled')), 'articles': 0, 'offers': 0,
               'targets': 0, 'shops': [], 'new_sellers': [], 'errors': [], 'requests': 0}
-    if not settings.get('enabled'):
+    families = scopes(cfg)
+    report['scope'] = [FRANCHISES[f]+' '+'/'.join(languages(cfg,f)) for f in families]
+    if not settings.get('enabled') or not families:
         return [], report
     db = state.setdefault('cardpal_discovery', {})
     if now < db.get('retry_at', 0):
@@ -192,7 +195,6 @@ def discover(cfg, state, client, now):
         ids.extend(relay_articles())
     except Exception as error:
         report['errors'].append('relay:' + type(error).__name__)
-    families = scopes(cfg)
     article_scopes = db.setdefault('article_scopes', {})
     # One search per franchise/run. Format, language and page rotate independently.
     for code in families:
@@ -228,7 +230,8 @@ def discover(cfg, state, client, now):
     checked = db.setdefault('articles', {})
     pending = db.setdefault('pending', {})
     pending.update({aid: now for aid in ids})
-    pending = dict(sorted(((aid, at) for aid, at in pending.items() if now - at < 7 * 86400),
+    pending = dict(sorted(((aid, at) for aid, at in pending.items() if now - at < 7 * 86400
+                           and (aid not in article_scopes or article_scopes[aid] in families)),
                           key=lambda x: x[1], reverse=True)[:1000])
     db['pending'] = pending
     # Never let a busy inbox pin the same handful of articles on every run.
@@ -237,7 +240,7 @@ def discover(cfg, state, client, now):
     groups = [[aid for aid in ordered if article_scopes.get(aid) == code] for code in families]
     groups.append([aid for aid in ordered if article_scopes.get(aid) not in families])
     ids = [group[i] for i in range(max(map(len, groups), default=0)) for group in groups if i < len(group)]
-    db['article_scopes'] = {aid: code for aid, code in article_scopes.items() if aid in pending}
+    db['article_scopes'] = {aid: code for aid, code in article_scopes.items() if aid in checked or aid in pending}
     # Resolve the selected articles first. One popular product must not spend
     # the whole budget before other games even get a detail request.
     targets, queues, visited = [], [], set()
@@ -252,8 +255,11 @@ def discover(cfg, state, client, now):
             detail = limited.get(ORIGIN + '/api/articles/' + aid + '/detail?locale=de')
             report['articles'] += 1
             code = (detail.get('article') or {}).get('franchise_code')
-            if code in families:
+            if code in FRANCHISES:
                 db['article_scopes'][aid] = code
+                if code not in families:
+                    pending.pop(aid,None)
+                    continue
             offers = []
             for offer in candidate_offers(detail, cfg):
                 report['offers'] += 1

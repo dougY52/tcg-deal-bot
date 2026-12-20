@@ -196,7 +196,7 @@ def run(cfg, state, client, now, send=None, checkpoint=None):
                 old.update(clear_count=0, queue_active=True)
             # Unknown/blocked observations do not manufacture a queue reopening.
             for event in events:
-                if excluded_franchise(event.get('detail', ''), cfg):
+                if excluded_franchise(event.get('key','')+' '+event.get('detail',''), cfg):
                     continue
                 identity = event['key'] + (':'+str(old['queue_episode']) if event['kind'] == 'queue' else '')
                 key = sha256(identity.encode()).hexdigest()[:24]

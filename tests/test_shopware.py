@@ -2,6 +2,7 @@ import json
 import unittest
 from tcg_bot.checkout import single_product
 from tcg_bot import preorders as p
+from multigame import multigame_config
 from tcg_bot.__main__ import load_config
 from tcg_bot.http import FetchError
 from tcg_bot.retailer_coverage import check_sources
@@ -81,7 +82,7 @@ class ShopwareTests(unittest.TestCase):
             self.assertEqual(single_product(SHOP,body,URL),[])
 
     def test_lifecycle_dedupe_restock_and_waitlist(self):
-        cfg = load_config('config/config.json')
+        cfg = multigame_config()
         cfg.update(use_personal_limits=True, price_change_alerts=False)  # October price-guide fixture
         cfg['shops'] = [SHOP]
         cfg['preorder_watch']['trusted_shop_ids'] = ['example']
@@ -99,7 +100,7 @@ class ShopwareTests(unittest.TestCase):
 
     def test_wrong_language_remains_rejected(self):
         row = single_product(SHOP,page().replace('Display EN','Display JP'),URL)[0]
-        self.assertEqual(p.identity(row,load_config('config/config.json'))[1],'WRONG_LANGUAGE')
+        self.assertEqual(p.identity(row,multigame_config())[1],'WRONG_LANGUAGE')
 
 
 class CoverageBudgetTests(unittest.TestCase):

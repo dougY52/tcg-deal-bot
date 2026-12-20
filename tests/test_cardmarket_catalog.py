@@ -5,7 +5,7 @@ import time
 import unittest
 from unittest.mock import Mock
 from tcg_bot import cardmarket as cm, cardmarket_catalog as cat, price_comparison as pc
-from tcg_bot.__main__ import load_config
+from multigame import multigame_config
 from tcg_bot.http import Client, FetchError
 from test_cardmarket_prices import NOW, offer
 
@@ -16,7 +16,7 @@ def product(pid,name,category):
 
 class FullCatalogue(unittest.TestCase):
     def setUp(self):
-        self.cfg=load_config('config/config.json')
+        self.cfg=multigame_config()
         self.state={'cardmarket_daily':{},'cardmarket_names':{}}
 
     def inventory(self,game,rows):

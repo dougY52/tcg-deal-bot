@@ -7,7 +7,8 @@ import unittest
 from unittest.mock import patch, Mock
 
 from tcg_bot import cardmarket as cm, price_comparison as pc
-from tcg_bot.__main__ import load_config, load_state, save_state
+from multigame import multigame_config
+from tcg_bot.__main__ import load_state, save_state
 from tcg_bot.http import Client, FetchError
 
 NOW = datetime(2026, 10, 25, 15, tzinfo=timezone.utc).timestamp()
@@ -37,7 +38,7 @@ def snapshot(mappings, now=NOW):
 
 class CardmarketPrices(unittest.TestCase):
     def setUp(self):
-        self.cfg = load_config('config/config.json')
+        self.cfg = multigame_config()
         october_retail(self.cfg)
         self.o = offer()
         self.mapping = pc.match_product(self.o, self.cfg)

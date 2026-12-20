@@ -3,7 +3,8 @@ import copy
 from datetime import datetime, timezone
 import unittest
 from unittest.mock import patch
-from tcg_bot.__main__ import run, load_config
+from multigame import multigame_config
+from tcg_bot.__main__ import run
 from tcg_bot.market import normalize, evaluate, market_payload
 from tcg_bot.http import Client, FetchError
 
@@ -11,7 +12,7 @@ NOW = datetime(2026, 9, 18, tzinfo=timezone.utc).timestamp()
 
 
 def cfg():
-    c = load_config('config/config.json')
+    c = multigame_config()
     c['franchises']['Digimon'] = 'digimon'
     c['shops'] = [{'id': str(i), 'name': 'Shop '+str(i), 'base_url': f'https://shop{i}.example', 'adapter': 'shopify', 'currency': 'EUR', 'max_pages': 1} for i in range(7)]
     c['references'] = []

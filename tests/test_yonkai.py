@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 from tcg_bot import yonkai, preorders, fast_watch
-from tcg_bot.__main__ import load_config
+from multigame import multigame_config
 
 SHOP = dict(id='yonkai-berlin', name='Yonkai Berlin', base_url='https://yonkaiberlin.de',
             adapter='yonkai', currency='EUR', max_pages=40,
@@ -51,7 +51,7 @@ class YonkaiTests(unittest.TestCase):
     def setUp(self):
         self.client = Client()
         self.offer = yonkai.offer(self.client.api, SHOP)
-        self.cfg = load_config('config/config.json')
+        self.cfg = multigame_config()
         self.cfg.update(use_personal_limits=True, price_change_alerts=False)  # October price-guide fixture
         self.cfg['shops'] = [SHOP]
         self.cfg['daily_prices']['enabled'] = False

@@ -16,7 +16,7 @@ from urllib.parse import quote, urlsplit
 
 from .price_alerts import price_limit, observe, previous_lows
 from .deal_details import apply_shipping, compatible, thumbnail
-from .rules import language, franchise
+from .rules import language, franchise, excluded_offer
 from .sources import plain
 from .product_types import product_kind, product_token, EXCLUDED, single_pack_variant
 
@@ -459,6 +459,8 @@ def scan(offers, cfg, state, client, now):
     shops = {s['id']: s for s in cfg['shops'] if s.get('enabled', True)}
     ordinary, pending = [], {}
     for o in offers:
+        if excluded_offer(o,cfg):
+            continue
         if cfg.get('_fast_lane') or candidate(o) or o['key'] in tracked:
             if any(re.search(pattern, o['title'], re.I) for pattern in cfg['franchises'].values()):
                 pending[o['key']] = o
@@ -467,7 +469,7 @@ def scan(offers, cfg, state, client, now):
     for key, old in list(tracked.items()):
         if now - old['last_discovered'] > 14 * 86400:
             del tracked[key]
-        elif not cfg.get('_fast_lane') and old['offer']['shop'] in shops:
+        elif not cfg.get('_fast_lane') and old['offer']['shop'] in shops and not excluded_offer(old['offer'],cfg):
             pending.setdefault(key, old['offer'])
     # Catalog hints affect scheduling only; every alert still needs live proof.
     oldest = sorted(pending.values(), key=lambda o: tracked.get(o['key'], {}).get('checked_at', 0))

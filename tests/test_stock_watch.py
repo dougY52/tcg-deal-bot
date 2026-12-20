@@ -67,7 +67,7 @@ class StockCatalogTests(unittest.TestCase):
         self.assertEqual(set(shops), {'kofuku','feenturm','tcgviert','herbtcg','manaquelle','yonkai-berlin','yonko-tcg-de'})
         self.assertEqual(shops['kofuku']['base_url'], 'https://kofuku.de')
         self.assertEqual(shops['yonko-tcg-de']['base_url'], 'https://yonko-tcg.de')
-        self.assertEqual(len(shops['feenturm']['stock_collections']), 3)
+        self.assertEqual(shops['feenturm']['stock_collections'], ['pokemon-gesamtes-sortiment'])
         for sid in ('kofuku','tcgviert','herbtcg','yonko-tcg-de'):
             self.assertFalse(shops[sid].get('stock_collections'))
 

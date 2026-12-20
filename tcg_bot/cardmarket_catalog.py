@@ -121,6 +121,9 @@ def refresh_names(cfg,state,client,now):
     report={};deadline=client.deadline;client.deadline=min(deadline,time.monotonic()+25)
     try:
         for source in ('pokemon','fw','masters','op'):
+            family = {'pokemon':'Pokémon','fw':'Dragon Ball','masters':'Dragon Ball','op':'One Piece'}[source]
+            if family in cfg.get('disabled_franchises',[]):
+                continue
             old=saved.get(source,{})
             if old.get('day')==day or now<old.get('retry_after',0):continue
             try:

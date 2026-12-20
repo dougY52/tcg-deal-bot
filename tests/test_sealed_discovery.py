@@ -1,6 +1,6 @@
 import unittest
 from tcg_bot import preorders, price_comparison, fast_watch, local_retail, web_sources, sources
-from tcg_bot.__main__ import load_config
+from multigame import multigame_config
 from tcg_bot.deal_details import compatible
 from tcg_bot.market import normalize
 
@@ -22,7 +22,7 @@ FORMATS = {
 
 class SealedDiscoveryTests(unittest.TestCase):
     def setUp(self):
-        self.cfg = load_config('config/config.json')
+        self.cfg = multigame_config()
         self.cfg['market']['allowed_product_types'] = self.cfg['fast_watch']['allowed_product_types']
 
     def row(self,name,variant='Default Title'):
