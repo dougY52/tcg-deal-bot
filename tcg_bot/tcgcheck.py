@@ -1,9 +1,11 @@
-"""Public set price tables only. No account, private endpoints or API key."""
+"""Public set tables and dated comparisons. No account or API key required."""
 from collections import Counter
 from datetime import datetime, timezone
 from decimal import Decimal
 from html.parser import HTMLParser
 from functools import lru_cache
+from pathlib import Path
+import json
 import re
 import unicodedata
 
@@ -15,27 +17,8 @@ ROOT = 'https://www.tcgcheck.de/'
 PATH = re.compile(r'(?:pokemon/set/(?:de|en)|one-piece/set/en)/[a-z0-9-]{2,100}/index')
 CORE = ('pokemon/set/de/30-jahre/index', 'pokemon/set/de/delta-herrschaft/index')
 TTL = 6 * 3600
-# Dated UVP only, manually checked on the public product tables. No offers,
-# seller availability, or background refresh implied by these fallback values.
-REVIEWED = {
-    CORE[0]: {
-        '30 Jahre Ditto Premium Kollektion':'46.99', '30 Jahre Figuren Kollektion Mew':'35.99',
-        '30 Jahre Figuren Kollektion Mewtu':'35.99', '30 Jahre Psiana Ultra Premium Kollektion':'199.99',
-        '30 Jahre Nachtara Ultra Premium Kollektion':'199.99', '30 Jahre Poster Kollektion':'23.99',
-        '30 Jahre Top Trainer Box':'54.99', '30 Jahre Booster Bundle':'29.99',
-        '30 Jahre Evoli 2er Blister':'12.99', '30 Jahre Ordner Kollektion':'46.99',
-        '30 Jahre Pokemon Center Top Trainer Box':'61.99',
-        '30 Jahre Lucario Tech Sticker Kollektion':'19.99', '30 Jahre Alola Kokowei Tech Sticker Kollektion':'19.99',
-        **{'30 Jahre '+motif+' Mini Tin':'13.99' for motif in
-           ('Lapras','Lavados','Mew','Mewtu','Nachtara','Pikachu','Psiana','Quajutsu','Riffex','Zapdos')},
-    },
-    CORE[1]: {
-        'Delta Herrschaft Display':'179.99','Delta Herrschaft 18er Display':'89.82',
-        'Delta Herrschaft Booster Bundle':'29.99','Delta Herrschaft Blister Jurob':'15.99',
-        'Delta Herrschaft Top Trainer Box':'54.99','Delta Herrschaft Pokemon Center Top Trainer Box':'61.99',
-    },
-}
-REVIEWED_AT = datetime(2026,12,20,tzinfo=timezone.utc).timestamp()
+UVP_TTL = 90 * 86400
+REVIEW_FILE = Path(__file__).resolve().parents[1] / 'config' / 'tcgcheck-reviewed.json'
 
 
 def fold(value):
@@ -130,7 +113,12 @@ def topics(state):
 def refresh(cfg, state, client, now):
     """At most one anonymous set page per run. Back off on errors or site limits."""
     fetch = getattr(client, 'public_tcgcheck', None)
-    if not callable(fetch) or not cfg.get('price_comparison',{}).get('public_tcgcheck') or not cfg['price_comparison'].get('enabled'):
+    policy = cfg.get('price_comparison', {})
+    if not policy.get('enabled'):
+        return {'status':'disabled'}
+    if not callable(fetch) or not policy.get('public_tcgcheck'):
+        if policy.get('reviewed_tcgcheck_uvp'):
+            return reviewed_coverage(now)
         return {'status':'disabled'}
     cache = state.setdefault('tcgcheck_public', {})
     pages = cache.setdefault('pages', {})
@@ -167,7 +155,7 @@ def refresh(cfg, state, client, now):
 
 @lru_cache(maxsize=8192)
 def key(name, family, packs=None):
-    text = fold(name)
+    text = fold(name.replace('ß', 'ss').replace('ẞ', 'SS'))
     if re.search(r'\b(?:zufall\w*|random|sortiert|assorted|case|auswahl|teilzahlung|gebraucht|repack|beschaedigt|beschadigt)\b',text):
         return None
     if family == 'Pokémon':
@@ -186,7 +174,7 @@ def key(name, family, packs=None):
                     text = re.sub(r'\b(?:tag|ex)\b',' ',text)
                 if 'nachtara' in text:
                     text = re.sub(r'\b(?:nacht|ex)\b',' ',text)
-        if re.search(r'\b(?:delta herrschaft|30 jahre|ewige rivalen|prismatische entwicklungen)\b',text):
+        if re.search(r'\b(?:delta herrschaft|30 jahre|ewige rivalen|prismatische entwicklungen|151|reisegefahrten|gewalten der zeit|optimale ordnung|wachsendes chaos|paldeas schicksale|sturmische funken|stellarkrone|schwarze blitze|weisse flammen)\b',text):
             text = re.sub(r'\b(?:mega entwicklung(?:en)?|karmesin (?:und )?purpur)\b',' ', text)
         text = re.sub(r'\b(?:top trainer box|ttb|elite trainer box|etb)\b','etb',text)
         text = re.sub(r'\b(?:ultra premium(?: kollektion| collection| box)?|upc)\b','upc',text)
@@ -194,11 +182,11 @@ def key(name, family, packs=None):
         text = re.sub(r'\b(?:kollektion|collection)\b','collection', text)
         text = re.sub(r'\bbooster (?:display|box)\b','display',text)
         text = re.sub(r'\bboosterbundle\b','booster bundle',text)
-        if 'booster bundle' in text:
+        if 'booster bundle' in text and 'display' not in text:
             if packs and packs != 6:
                 return None
             text = re.sub(r'\b6 booster(?:packs?)?\b',' ',text)
-        if 'display' in text and 'tin' not in text:
+        if ('display' in text and not re.search(r'\b(tin|bundle|kit|blister|kollektion|collection)\b',text)):
             explicit = re.findall(r'\b(18|36)(?:er| booster)?\b', text)
             if explicit and packs and any(int(x)!=packs for x in explicit):
                 return None
@@ -218,6 +206,57 @@ def key(name, family, packs=None):
     return tuple(sorted(set(text.split()))) or None
 
 
+def catalogue_key(name, family):
+    # Only an unqualified Pokémon booster display means 36 boosters.
+    default = (36 if family=='Pokémon' and name.casefold().endswith(' display')
+               and not re.search(r'\b18(?:er)?\b',name,re.I) else None)
+    return key(name, family, default)
+
+
+def suspect_price(uvp, price):
+    return bool(uvp and price and Decimal(price) < Decimal(uvp)*Decimal('.25'))
+
+
+def build_index(pages):
+    """Validate dated public observations and exclude ambiguous assignments."""
+    index = {}
+    for path, entry in pages.items():
+        if not PATH.fullmatch(path):
+            raise ValueError('Unexpected TCGCHECK source')
+        date = datetime.fromisoformat(entry['checked_at'])
+        if date.tzinfo is None:
+            raise ValueError('TCGCHECK observation needs a timezone')
+        family = 'Pokémon' if path.startswith('pokemon/') else 'One Piece'
+        prefix = path.rsplit('/',2)[0] + '/'
+        for name, uvp, price in entry['rows']:
+            for value in ((uvp,) if price is None else (uvp,price)):
+                if (not isinstance(value,str) or not re.fullmatch(r'[0-9]{1,4}\.\d{2}',value)
+                        or Decimal(value) <= 0):
+                    raise ValueError('Invalid TCGCHECK EUR amount')
+            identity = catalogue_key(name,family)
+            if identity:
+                token = (prefix,identity)
+                index[token] = (path,date.timestamp(),uvp,price) if token not in index else None
+    return {k:v for k,v in index.items() if v}
+
+
+@lru_cache(maxsize=1)
+def reviewed_index():
+    try:
+        return build_index(json.loads(REVIEW_FILE.read_text(encoding='utf-8')))
+    except (OSError,ValueError,TypeError,KeyError,AttributeError):
+        # A bad optional file must not disable checkout checks for other shops.
+        return {}
+
+
+def reviewed_coverage(now):
+    rows = [item for item in reviewed_index().values() if 0 <= now-item[1] <= UVP_TTL]
+    return dict(status='reviewed' if rows else 'no_current_review', live=False,
+                sets=len({item[0] for item in rows}), products=len(rows),
+                priced=sum(1 for _,at,uvp,price in rows if now-at <= TTL and price
+                           and not suspect_price(uvp,price)))
+
+
 def lookup(row, mapping, state, now, reviewed=False):
     from .price_comparison import region_edition
     family = row.get('franchise')
@@ -228,6 +267,10 @@ def lookup(row, mapping, state, now, reviewed=False):
         return None
     prefix = ('pokemon' if family=='Pokémon' else 'one-piece') + '/set/' + lang.lower() + '/'
     title = row['title'] + ' ' + (row.get('variant') or '')
+    if (re.search(r'\b[2-9]\d*\s*[x×]\s*(?:display|box|bundle|etb|booster\s*bundle|kollektion)\b',title,re.I)
+            or re.search(r'\b(?:englisch|english|en|eng)\b' if lang=='DE' else
+                         r'\b(?:deutsch|german|de|ger)\b',title,re.I)):
+        return None
     packs = quantity(row, mapping)
     target = key(title, family, packs)
     if not target:
@@ -243,18 +286,20 @@ def lookup(row, mapping, state, now, reviewed=False):
         if not PATH.fullmatch(path) or not path.startswith(prefix) or not 0 <= now-entry.get('at',0) <= TTL:
             continue
         for name, uvp, price in entry.get('rows', []):
-            default = (36 if family=='Pokémon' and 'display' in name.casefold()
-                       and not re.search(r'\b18(?:er)?\b',name,re.I) else None)
-            if key(name, family, default) != target:
+            if catalogue_key(name, family) != target:
                 continue
             # A stray single pack price on a display row must not become a reference.
-            suspect = bool(uvp and price and Decimal(price) < Decimal(uvp)*Decimal('.25'))
+            suspect = suspect_price(uvp,price)
             hits.append(dict(uvp=uvp, price=None if suspect else price, suspect=suspect,
                              url=ROOT+path, at=entry['at']))
-    if not hits and reviewed and family == 'Pokémon' and lang == 'DE' and 0 <= now-REVIEWED_AT <= 90*86400:
-        for path,products in REVIEWED.items():
-            for name,uvp in products.items():
-                packs = 36 if name.endswith(' Display') and '18er' not in name else None
-                if key(name, family, packs) == target:
-                    hits.append(dict(uvp=uvp,price=None,suspect=False,url=ROOT+path,at=REVIEWED_AT,reviewed=True))
+    if not hits and reviewed:
+        entry = reviewed_index().get((prefix, target))
+        if entry:
+            path, checked, uvp, price = entry
+            age = now-checked
+            if 0 <= age <= UVP_TTL:
+                suspect = suspect_price(uvp,price)
+                return dict(uvp=uvp, price=price if age <= TTL and not suspect else None,
+                            suspect=suspect and age <= TTL, url=ROOT+path, at=checked,
+                            reviewed=True, price_expired=age > TTL)
     return hits[0] if len(hits)==1 else None

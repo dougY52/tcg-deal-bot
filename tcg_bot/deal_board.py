@@ -199,7 +199,12 @@ def board(row, result, state, now):
             lines.append('🏷️ UVP laut TCGCHECK  ' + money(check['uvp']))
         listed = 'ab ' + money(check['price']) if check['price'] else ('auffälliger Preis ausgeblendet' if check['suspect'] else 'kein Angebot')
         if check.get('reviewed'):
-            lines.append('🔎 ' + link('TCGCHECK', check['url']) + ' · UVP vom 20.12.2026 · Händlerpreis offen')
+            if check.get('price_expired'):
+                stamp = datetime.fromtimestamp(check['at'],BERLIN).strftime('%d.%m.%Y')
+                lines.append('🔎 ' + link('TCGCHECK',check['url']) + ' · UVP vom ' + stamp + ' · Händlerpreis offen')
+            else:
+                lines.append('🔎 ' + link('TCGCHECK',check['url']) + ' · Stand ' + stamp + ' · ' + listed
+                             + (' · ohne Versand' if check['price'] else ''))
         else:
             lines.append('🔎 ' + link('TCGCHECK', check['url']) + '  ' + listed + ' · ' + stamp + ' · ohne Versand')
     elif family in ('Pokémon','One Piece'):

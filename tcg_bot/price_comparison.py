@@ -92,6 +92,33 @@ def reviewed_match_product(o, cfg):
     return matches[0] if len(matches)==1 else None
 
 
+def reference_health(cfg, now, warnings=None):
+    """Audit the dates of documented prices, separately from personal budgets."""
+    today = datetime.fromtimestamp(now, timezone.utc).date()
+    entries = [(r['id'],r) for r in cfg.get('references',[]) if 'id' in r]
+    entries.extend((r['identity'],r) for r in cfg.get('market',{}).get('price_references',[]))
+    entries.extend((r['comparison_key'],r) for r in cfg.get('preorder_watch',{}).get('price_references',[]))
+    entries.extend((str(p['product_id']),p['retail']) for p in
+                   cfg.get('price_comparison',{}).get('products',[]) if p.get('retail'))
+    entries.extend((r.get('id','USD'),r) for r in cfg.get('price_guides',[]))
+    report = dict(total=len(entries),current=0,expired=[],due_soon=[],future=[])
+    for label,ref in entries:
+        days = (datetime.fromisoformat(ref['valid_until']).date() - today).days
+        if days < 0:
+            report['expired'].append(label)
+        elif datetime.fromisoformat(ref['verified_on']).date() > today:
+            report['future'].append(label)
+        else:
+            report['current'] += 1
+            if days <= 7:
+                report['due_soon'].append(label)
+    if warnings is not None:
+        for field, code in [('expired','EXPIRED'), ('due_soon','DUE'), ('future','FUTURE')]:
+            if report[field]:
+                warnings.append('PRICE_REFERENCE_' + code + ': ' + ', '.join(map(str,report[field])))
+    return report
+
+
 def retail_reference(o, cfg, now, mapping=None):
     """Only explicit, dated EUR retail evidence; NEVER Cardmarket/history/median."""
     if not cfg.get('price_comparison',{}).get('enabled'):
@@ -748,8 +775,9 @@ def compact(o, cfg, state, now):
     check = result['tcgcheck']
     text = result['label']+'\n'
     if check:
+        stamp = datetime.fromtimestamp(check['at'],timezone.utc).strftime('%d.%m.%Y %H:%M UTC')
         text += (f"[TCGCHECK]({check['url']}) · UVP laut Portal {check['uvp'] or 'offen'}"
-                 f" · Angebot ab {check['price'] or 'offen'} (EUR, ohne Versand, kein Livebeleg)\n")
+                 f" · Händlerpreis {check['price'] or 'offen'} (EUR, ohne Versand, Stand {stamp})\n")
     text += (f"Retail **{Decimal(r['price_eur']):.2f} €** ({r['verified_on']}, {'UVP laut Händler' if r['kind']=='retailer_msrp' else 'Hersteller-UVP' if r['kind']=='msrp' else 'Händlerpreis'}) · [Beleg]({r['url']})" if r else 'Retail / UVP: unbekannt oder abgelaufen.')
     if r and r.get('source_available') is False:
         text += ' · Referenz dort nicht lieferbar'

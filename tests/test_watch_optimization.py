@@ -67,6 +67,9 @@ class WatchOptimization(unittest.TestCase):
             self.assertIsNone(p.identity(self.offer|{'title':title},self.cfg)[1])
 
     def test_new_retail_evidence_qualifies_real_box(self):
+        retail = next(v['retail'] for v in self.cfg['price_comparison']['products']
+                      if v['product_id']==884751)
+        retail.update(verified_on='2026-10-26',valid_until='2026-11-09',price_eur='49.99')
         o=offer('Pokémon Mega Quajutsu ex Premium Kollektion DE',price='42.99',packs=8)
         o.update(gtin='0196214141971')
         row,reason=p.identity(o,self.cfg)
