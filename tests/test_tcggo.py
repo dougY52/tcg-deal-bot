@@ -162,3 +162,52 @@ class Prices(TestCase):
         with TemporaryDirectory() as folder,self.assertRaises(subprocess.CalledProcessError):
             go.refresh(self.cfg,{},KEY,NOW,lambda stamp:job.reserve(stamp,Path(folder)))
         request.assert_not_called()
+
+    @patch('tcg_bot.tcggo.request_prices')
+    def test_confirmed_first_transport_failure_and_quota_guard(self, request):
+        initial = 1797776181
+        state = {'tcggo':{'retry_at':initial+86400}}
+        request.return_value=({'data':[EXAMPLE]},'98','100')
+        reserve=Mock(return_value=True)
+        self.assertEqual(go.refresh(self.cfg,state,KEY,initial+1799,reserve),'cooldown')
+        reserve.assert_not_called()
+        self.assertEqual(go.refresh(self.cfg,state,KEY,initial+1800,lambda _: False),'budget')
+        request.assert_not_called()
+        self.assertEqual(go.refresh(self.cfg,state,KEY,initial+1801,reserve),'ok')
+        request.assert_called_once_with(6,[719695],KEY)
+        db=state['tcggo']
+        self.assertEqual(db['attempt']['remaining'],98)
+        self.assertEqual(db['attempt']['limit'],100)
+        self.assertEqual(db['last']['with_language'],1)
+        self.assertEqual(db['last']['with_msrp'],1)
+        self.assertNotIn(KEY,json.dumps(state))
+        self.assertEqual(go.refresh(self.cfg,state,KEY,initial+3600,reserve),'cooldown')
+        self.assertNotIn(719695,go.batch(self.cfg,state,initial+3601)[1])
+
+    @patch('tcg_bot.tcggo.request_prices')
+    def test_unrelated_holds_and_new_errors_are_never_shortened(self, request):
+        for db in ({'retry_at':1797862582},{'retry_at':1797862581,'attempt':{'status':'http_403'}}):
+            self.assertEqual(go.refresh(self.cfg,{'tcggo':db},KEY,1797779999,Mock()),'cooldown')
+        request.assert_not_called()
+        for error, code in [(TimeoutError(KEY),'timeout'),(OSError(KEY),'transport_error'),
+                            (HTTPError(URL,403,KEY,{},None),'http_403'),(ValueError(KEY),'invalid_json')]:
+            request.side_effect=error
+            state={}
+            self.assertEqual(go.refresh(self.cfg,state,KEY,NOW,lambda t:True),code)
+            self.assertNotIn(KEY,json.dumps(state))
+            self.assertEqual(go.refresh(self.cfg,state,KEY,NOW+3600,lambda t:True),'cooldown')
+
+    @patch('tcg_bot.tcggo.urllib.request.build_opener')
+    def test_probe_uses_single_cardmarket_id_and_bounded_timeout(self,build):
+        response=build.return_value.open.return_value.__enter__.return_value
+        response.read.return_value=json.dumps({'data':[EXAMPLE]}).encode()
+        response.status=200
+        response.url='https://cardmarket-api-tcg.p.rapidapi.com/pokemon/products/search?cardmarket_id=719695'
+        response.headers={'x-ratelimit-requests-limit':'100','x-ratelimit-requests-remaining':'97'}
+        state={}
+        self.assertEqual(go.refresh(self.cfg,state,KEY,NOW,lambda t:True),'ok')
+        self.assertEqual(build.return_value.open.call_args.args[0].full_url,response.url)
+        self.assertEqual(build.return_value.open.call_args.kwargs['timeout'],35)
+        self.assertEqual(state['tcggo']['attempt']['remaining'],97)
+        self.assertEqual(state['tcggo']['products']['6']['719695']['msrp'],'29.99')
+        build.return_value.open.assert_called_once()

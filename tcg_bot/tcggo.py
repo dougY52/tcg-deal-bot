@@ -1,6 +1,7 @@
 """TCGGO sealed-product references. Only the dedicated refresh step uses a key."""
 from collections import Counter
 from decimal import Decimal
+import http.client
 import json
 import re
 import urllib.error
@@ -15,6 +16,13 @@ DAY = 86400
 BATCH = 20
 MAX_BYTES = 512 * 1024
 MAX_AGE = 36 * 3600
+PROBE_ID = 719695
+TIMEOUT = 35
+INTERVAL = 1800
+
+
+class InvalidResponse(ValueError):
+    """Fixed diagnostic codes only. No upstream text or request headers."""
 
 
 def amount(value):
@@ -37,12 +45,12 @@ def parse(payload, game, ids, now):
     """Join by the requested Cardmarket ID, never by name, result order or TCGGO ID."""
     rows = payload.get('data') if isinstance(payload, dict) else None
     if not isinstance(rows, list) or len(rows) > BATCH:
-        raise ValueError('Unexpected TCGGO response')
+        raise InvalidResponse('unexpected_data')
     if payload.get('results', len(rows)) != len(rows):
-        raise ValueError('Incomplete batch')
+        raise InvalidResponse('incomplete_batch')
     raw_ids = [r.get('cardmarket_id') for r in rows if isinstance(r, dict)]
     if len(raw_ids) != len(rows) or any(type(i) is not int or i not in ids for i in raw_ids):
-        raise ValueError('Unexpected Cardmarket IDs')
+        raise InvalidResponse('id_mismatch')
     counts = Counter(raw_ids)
     prices = {}
     for row in rows:
@@ -76,18 +84,22 @@ def request_prices(game, ids, key):
     if (game not in GAMES or not 1 <= len(ids) <= BATCH or len(set(ids)) != len(ids)
             or any(type(i) is not int or not 0 < i < 10**10 for i in ids)):
         raise ValueError('Invalid TCGGO batch')
-    query = urllib.parse.urlencode({'cardmarket_ids': ','.join(map(str, ids))})
-    url = f'https://{HOST}/v1/tcgapi/{GAMES[game][0]}/products/search?{query}'
+    if len(ids) == 1:
+        # The provider's public playground uses this exact route for one product.
+        url = f'https://{HOST}/{GAMES[game][0]}/products/search?cardmarket_id={ids[0]}'
+    else:
+        query = urllib.parse.urlencode({'cardmarket_ids': ','.join(map(str, ids))})
+        url = f'https://{HOST}/v1/tcgapi/{GAMES[game][0]}/products/search?{query}'
     request = urllib.request.Request(url, headers={
         'X-RapidAPI-Key': key, 'X-RapidAPI-Host': HOST, 'Accept': 'application/json'})
-    with urllib.request.build_opener(NoRedirect()).open(request, timeout=9) as response:
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=TIMEOUT) as response:
         if response.status != 200 or response.url != url:
-            raise ValueError('Unexpected response')
+            raise InvalidResponse('unexpected_response')
         remaining = response.headers.get('x-ratelimit-requests-remaining')
         limit = response.headers.get('x-ratelimit-requests-limit')
         data = response.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES:
-            raise ValueError('Response too large')
+            raise InvalidResponse('oversized')
         return json.loads(data, parse_float=Decimal), remaining, limit
 
 
@@ -127,8 +139,8 @@ def batch(cfg, state, now):
     if not due:
         return None, []
     # Include the verified six-pack reference in the initial Pokémon batch.
-    if not db.get('checks') and (6, 719695) in due:
-        due[(6, 719695)] = (-1, 0, 0)
+    if not db.get('checks') and (6, PROBE_ID) in due:
+        due[(6, PROBE_ID)] = (-1, 0, 0)
     ordered = sorted(due, key=due.get)
     game = ordered[0][0]
     return game, [pid for g, pid in ordered if g == game][:BATCH]
@@ -143,25 +155,48 @@ def refresh(cfg, state, key, now, reserve):
     if not cfg.get('price_comparison', {}).get('enabled') or not cfg['price_comparison'].get('tcggo'):
         return 'disabled'
     db = state.setdefault('tcggo', {})
-    if now < db.get('retry_at', 0):
+    # A previous release stored only a generic one-day retry timestamp on its
+    # initial invalid_or_unavailable result. Recover only that incident, keeping
+    # all reservations and later HTTP, quota and invalid-response holds intact.
+    legacy_first_failure = db == {'retry_at': 1797862581}  # watch run 50636108877
+    if now < db.get('retry_at', 0) and not legacy_first_failure:
+        return 'cooldown'
+    if legacy_first_failure and now < db['retry_at'] - DAY + INTERVAL:
         return 'cooldown'
     game, ids = batch(cfg, state, now)
+    if not db.get('checks'):
+        ids = ids[:1]
     if not ids:
         return 'cached'
     if not reserve(now):
         return 'budget'
-    # A failed request still consumes one slot. Quota verification is mandatory
-    # before allowing a second request in the same 24-hour window.
+    # Never loop or retry in this process. Default to a full-day hold unless
+    # RapidAPI explicitly reports sufficient remaining daily requests.
     db['retry_at'] = now + DAY
+    attempt = db['attempt'] = {'at':now, 'game':game, 'requested':len(ids)}
+    def finish(status):
+        attempt['status'] = status
+        return status
     try:
         payload, remaining, limit = request_prices(game, ids, key)
+        if re.fullmatch(r'[0-9]{1,6}', str(remaining)) and re.fullmatch(r'[0-9]{1,6}', str(limit)):
+            attempt.update(remaining=int(remaining), limit=int(limit))
         values = parse(payload, game, ids, now)
+        attempt['returned'] = len(payload['data'])
+        if not values and not db.get('checks'):
+            return finish('no_price_fields' if payload['data'] else 'product_not_found')
     except urllib.error.HTTPError as error:
-        return 'http_' + str(error.code)
-    except (ValueError, OSError, ArithmeticError):
-        return 'invalid_or_unavailable'
-    if str(remaining).isdigit() and str(limit).isdigit() and int(limit) == 100 and 10 < int(remaining) < 100:
-        db['retry_at'] = now + 1800
+        return finish('http_' + str(error.code))
+    except TimeoutError:
+        return finish('timeout')
+    except (OSError, http.client.HTTPException):
+        return finish('transport_error')
+    except InvalidResponse as error:
+        return finish(str(error))
+    except (ValueError, ArithmeticError):
+        return finish('invalid_json')
+    if attempt.get('limit') == 100 and 10 < attempt['remaining'] < 100:
+        db['retry_at'] = now + INTERVAL
     checks = db.setdefault('checks', {}).setdefault(str(game), {})
     table = db.setdefault('products', {}).setdefault(str(game), {})
     for pid in ids:
@@ -171,7 +206,7 @@ def refresh(cfg, state, key, now, reserve):
     db['last'] = dict(game=game, at=now, requested=len(ids), matched=len(values),
                       with_language=sum(bool(r['low'] or r['eu_low']) for r in values.values()),
                       with_msrp=sum(bool(r['msrp']) for r in values.values()))
-    return 'ok' if db['retry_at'] < now+DAY else 'quota_pause'
+    return finish('ok' if db['retry_at'] < now+DAY else 'quota_pause')
 
 
 def lookup(row, mapping, state, now):
