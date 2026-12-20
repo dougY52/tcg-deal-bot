@@ -658,7 +658,7 @@ def assess(o, cfg, state, now):
                 code, label = 'retail_premium_open', '⚪ Retail-Aufschlag – Marktvergleich offen'
         explanation += f" Zum dokumentierten Normalpreis: {price-base:+.2f} € ({(price/base-1)*100:+.1f} %)."
     from .tcgcheck import lookup
-    portal = lookup(o, mapping, state, now, reviewed=cfg['price_comparison'].get('public_tcgcheck',False))
+    portal = lookup(o, mapping, state, now, reviewed=cfg['price_comparison'].get('reviewed_tcgcheck_uvp',False))
     if portal and portal['uvp'] and price > reviewed_price_limit({'price_eur':portal['uvp']},cfg):
         code, label = 'retail_cap_exceeded', '🔴 Hoher Retail-Aufschlag – kein Deal'
         market_candidate = None

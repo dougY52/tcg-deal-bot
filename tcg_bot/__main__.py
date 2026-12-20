@@ -303,6 +303,7 @@ def run(cfg, state, client, send=None, checkpoint=None, now=None):
     now = time.time() if now is None else now
     from .cardmarket import refresh
     cm_report = refresh(cfg, state, client, now)
+    cfg = dict(cfg, _scan_indexes={})
     from . import tcgcheck
     portal = tcgcheck.refresh(cfg, state, client, now)
     discoveries_enabled = cfg.get('discoveries', {}).get('enabled', False)
