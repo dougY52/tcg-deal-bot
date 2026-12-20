@@ -127,9 +127,10 @@ class Client:
         if not url.startswith(ROOT) or not PATH.fullmatch(url[len(ROOT):]):
             raise FetchError('Unsupported set')
         original = self.deadline
-        self.deadline = min(original, time.monotonic() + 8)
+        self.deadline = min(original, time.monotonic() + 15)
         try:
-            return Client.text(self, url)
+            self.check_allowed(url)
+            return self.raw(url, _headers={'Accept':'text/html,application/xhtml+xml'})
         finally:
             self.deadline = original
 

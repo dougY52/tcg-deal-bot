@@ -542,6 +542,9 @@ def summary(report):
         drops = report['drop_watch']
         text += f"## Drop- und Warteschlangen-Hinweise\n\nGesendet: {drops['sent']} (keine Kaufbestätigung)\n\n"
         text += '\n'.join('- '+s['id']+': '+s['status'] for s in drops['sources'])+'\n\n'
+    if report.get('holoskop'):
+        check = report['holoskop']
+        text += f"\nHoloskop · {check['status']} · {check.get('product','')}\n"
     if report.get('tcgcheck'):
         check = report['tcgcheck']
         text += (f"\nTCGCHECK · {check['status']} · {check.get('path', '')} · "

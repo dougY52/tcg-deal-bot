@@ -1,5 +1,6 @@
 """Public set price tables only. No account, private endpoints or API key."""
 from collections import Counter
+from datetime import datetime, timezone
 from decimal import Decimal
 from html.parser import HTMLParser
 from functools import lru_cache
@@ -14,6 +15,27 @@ ROOT = 'https://www.tcgcheck.de/'
 PATH = re.compile(r'(?:pokemon/set/(?:de|en)|one-piece/set/en)/[a-z0-9-]{2,100}/index')
 CORE = ('pokemon/set/de/30-jahre/index', 'pokemon/set/de/delta-herrschaft/index')
 TTL = 6 * 3600
+# Dated UVP only, manually checked on the public product tables. No offers,
+# seller availability, or background refresh implied by these fallback values.
+REVIEWED = {
+    CORE[0]: {
+        '30 Jahre Ditto Premium Kollektion':'46.99', '30 Jahre Figuren Kollektion Mew':'35.99',
+        '30 Jahre Figuren Kollektion Mewtu':'35.99', '30 Jahre Psiana Ultra Premium Kollektion':'199.99',
+        '30 Jahre Nachtara Ultra Premium Kollektion':'199.99', '30 Jahre Poster Kollektion':'23.99',
+        '30 Jahre Top Trainer Box':'54.99', '30 Jahre Booster Bundle':'29.99',
+        '30 Jahre Evoli 2er Blister':'12.99', '30 Jahre Ordner Kollektion':'46.99',
+        '30 Jahre Pokemon Center Top Trainer Box':'61.99',
+        '30 Jahre Lucario Tech Sticker Kollektion':'19.99', '30 Jahre Alola Kokowei Tech Sticker Kollektion':'19.99',
+        **{'30 Jahre '+motif+' Mini Tin':'13.99' for motif in
+           ('Lapras','Lavados','Mew','Mewtu','Nachtara','Pikachu','Psiana','Quajutsu','Riffex','Zapdos')},
+    },
+    CORE[1]: {
+        'Delta Herrschaft Display':'179.99','Delta Herrschaft 18er Display':'89.82',
+        'Delta Herrschaft Booster Bundle':'29.99','Delta Herrschaft Blister Jurob':'15.99',
+        'Delta Herrschaft Top Trainer Box':'54.99','Delta Herrschaft Pokemon Center Top Trainer Box':'61.99',
+    },
+}
+REVIEWED_AT = datetime(2026,12,20,tzinfo=timezone.utc).timestamp()
 
 
 def fold(value):
@@ -135,7 +157,7 @@ def refresh(cfg, state, client, now):
             entry.update(rows=rows, at=now, status='ok', retry=now+(3600 if path in CORE else 4*3600))
     except (FetchError, ValueError, TimeoutError, OSError) as exc:
         error = str(exc)
-        entry['status'] = error if error.startswith(('HTTP ', 'robots.txt disallows')) else 'unavailable'
+        entry['status'] = error if isinstance(exc, FetchError) else 'unavailable'
         if error == 'HTTP 404':
             entry['retry'] = now + 86400
         else:
@@ -151,6 +173,19 @@ def key(name, family, packs=None):
     if family == 'Pokémon':
         text = re.sub(r'\bpokemon center\b', 'pokecenter', text)
         text = re.sub(r'\b(?:pokemon|pok|pkm|pkmn|sammelkartenspiel|karten|me0?[0-9]+(?: 5)?|sv0?[0-9]+|swsh[0-9]+)\b',' ',text)
+        if '30 jahre' in text:
+            text = re.sub(r'\b(?:30c|anniversary|2026)\b', ' ', text)
+            text = re.sub(r'\btin box\b','tin',text)
+            text = re.sub(r'\btin 2 nacht\b','tin nacht',text)
+            if 'quajutsu' in text and 'tin' in text:
+                text = re.sub(r'\bnacht\b',' ',text)
+            if 'feelinara' in text and 'tin' in text:
+                text = re.sub(r'\btag\b',' ',text)
+            if 'upc' in text or 'ultra premium' in text:
+                if 'psiana' in text:
+                    text = re.sub(r'\b(?:tag|ex)\b',' ',text)
+                if 'nachtara' in text:
+                    text = re.sub(r'\b(?:nacht|ex)\b',' ',text)
         if re.search(r'\b(?:delta herrschaft|30 jahre|ewige rivalen|prismatische entwicklungen)\b',text):
             text = re.sub(r'\b(?:mega entwicklung(?:en)?|karmesin (?:und )?purpur)\b',' ', text)
         text = re.sub(r'\b(?:top trainer box|ttb|elite trainer box|etb)\b','etb',text)
@@ -183,7 +218,7 @@ def key(name, family, packs=None):
     return tuple(sorted(set(text.split()))) or None
 
 
-def lookup(row, mapping, state, now):
+def lookup(row, mapping, state, now, reviewed=False):
     from .price_comparison import region_edition
     family = row.get('franchise')
     lang = row.get('language')
@@ -208,11 +243,18 @@ def lookup(row, mapping, state, now):
         if not PATH.fullmatch(path) or not path.startswith(prefix) or not 0 <= now-entry.get('at',0) <= TTL:
             continue
         for name, uvp, price in entry.get('rows', []):
-            default = 36 if family=='Pokémon' and not re.search(r'\b18(?:er)?\b',name,re.I) else None
+            default = (36 if family=='Pokémon' and 'display' in name.casefold()
+                       and not re.search(r'\b18(?:er)?\b',name,re.I) else None)
             if key(name, family, default) != target:
                 continue
             # A stray single pack price on a display row must not become a reference.
             suspect = bool(uvp and price and Decimal(price) < Decimal(uvp)*Decimal('.25'))
             hits.append(dict(uvp=uvp, price=None if suspect else price, suspect=suspect,
                              url=ROOT+path, at=entry['at']))
+    if not hits and reviewed and family == 'Pokémon' and lang == 'DE' and 0 <= now-REVIEWED_AT <= 90*86400:
+        for path,products in REVIEWED.items():
+            for name,uvp in products.items():
+                packs = 36 if name.endswith(' Display') and '18er' not in name else None
+                if key(name, family, packs) == target:
+                    hits.append(dict(uvp=uvp,price=None,suspect=False,url=ROOT+path,at=REVIEWED_AT,reviewed=True))
     return hits[0] if len(hits)==1 else None

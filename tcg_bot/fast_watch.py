@@ -562,6 +562,9 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
         report['sent'] += daily['sent']
         report['errors'].extend(daily['errors'])
     from .retailer_coverage import check_sources
+    # Supplemental market data must never delay instant stock delivery.
+    from . import holoskop
+    report['holoskop'] = holoskop.refresh(cfg, state, client, now)
     report['retailer_coverage'] = check_sources(cfg, state, client, now)
     from .retailer_discovery import discover
     report['retailer_discovery'] = discover(cfg, state, client, now)
