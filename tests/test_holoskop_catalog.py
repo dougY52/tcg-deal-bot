@@ -111,3 +111,15 @@ class Catalogue(TestCase):
         state['preorder_quotes'][row['product_key']]=row
         state['holoskop_public']['listings']['beispiel-premium']['offers']=2
         self.assertIsNone(h.watch_candidate(row,cfg,state,NOW))
+
+    def test_retired_store_cannot_supply_either_comparison_price(self):
+        for old,new in (('Versandshop','Spielwaren Faix'),('Anderer Shop','VEDES.com')):
+            html=card(price=PRICE.replace(old,new))+card(slug='unrelated')
+            rows,_=cat.parse(html,1)
+            self.assertNotIn('price',rows['beispiel-premium'])
+            self.assertIn('total',rows['unrelated'])
+        retired,_=cat.parse(card(price=PRICE.replace('Versandshop','Faix')),1)
+        self.assertNotIn('price',retired['beispiel-premium'])
+        cache=inventory()
+        cache['listings']['beispiel-premium']['seller']='VEDES'
+        self.assertIsNone(cat.find(self.row,None,cache,NOW))

@@ -105,25 +105,10 @@ try {
 // Public local-retailer transport cannot forward arbitrary URLs or writes.
 const vedes='https://www.vedes.com/p/test-61214461?subsidiary%5B__identity%5D=100971990';
 const duo='https://www.duo-shop.de/offers/pokemon-box-32E0448B/';
-for(const url of [vedes,vedes.replace('/p/','/status/json/'),duo,'https://www.faix.de/faix-online-shop-darmstadt/c/impressum'])assert(allowedTarget(url),'retailer allowlist');
-for(const url of [vedes+'&token=x',vedes.replace('100971990','oops'),'https://www.duo-shop.de/cart/',
-  'https://www.vedes.com/basketupdate/addtobasket','https://www.vedes.com/geolocation/updatelocation'])assert(!allowedTarget(url),'no cart/private/arbitrary write');
+assert(allowedTarget(duo),'duo offer allowed');
+for (const url of [vedes,vedes.replace('/p/','/status/json/'),'https://www.faix.de/faix-online-shop-darmstadt/c/impressum',
+    duo+'?token=x','https://www.duo-shop.de/cart/']) assert(!allowedTarget(url),'no retired shop or private routes');
 try {
-  let regionRequests=0;
-  globalThis.fetch=async(url,options)=>{
-    if(url.endsWith('/geolocation/updatelocation')) {
-      regionRequests++;
-      assert(options.method==='POST','fixed location preference only');
-      assert(options.body.get('location[zip]')==='65934','actual user region');
-      assert(!options.headers.Authorization && !options.headers.Cookie,'no user credentials');
-      return new Response('{}',{headers:{'Set-Cookie':'anonymous-region=test; Path=/; Secure'}});
-    }
-    assert(url===vedes && options.method==='GET' && options.redirect==='manual','exact public product');
-    assert(options.headers.Cookie==='anonymous-region=test','only anonymous region cookie');
-    return new Response('product');
-  };
-  const result=await(await worker.fetch(request(vedes),env)).json();
-  assert(result.status===200 && regionRequests===1,'region then exact product');
   globalThis.fetch=async()=>{throw new Error('duo uses browser binding');};
   const browserEnv={...env,BROWSER:{async quickAction(action,options){
     assert(action==='content' && options.url===duo,'exact public browser navigation');
@@ -135,20 +120,5 @@ try {
   browserEnv.BROWSER.quickAction=async()=>new Response('budget reached',{status:429});
   const limited=await(await worker.fetch(request(duo),browserEnv)).json();
   assert(limited.status===429 && limited.body==='','free quota fails closed');
-  globalThis.fetch=async(url)=>url===vedes?new Response('unavailable',{status:403}):new Response('canonical same-product form');
-  browserEnv.BROWSER.quickAction=async()=>{throw new Error('canonical public HTML already available');};
-  const canonical=await(await worker.fetch(request(vedes),browserEnv)).json();
-  assert(canonical.status===200 && canonical.body==='canonical same-product form','canonical public product before browser');
-  globalThis.fetch=async()=>new Response('unavailable',{status:403});
-  browserEnv.BROWSER.quickAction=async(action,options)=>{
-    assert(action==='content' && options.url===vedes,'VEDES ordinary browser on exact page');
-    return Response.json({result:'<html>public VEDES product</html>'});
-  };
-  const fallback=await(await worker.fetch(request(vedes),browserEnv)).json();
-  assert(fallback.status===200 && fallback.body.includes('public VEDES'),'bounded normal browser fallback');
-  globalThis.fetch=async()=>new Response('rate limit',{status:429});
-  browserEnv.BROWSER.quickAction=async()=>{throw new Error('must not retry rate limit with browser');};
-  const rateLimited=await(await worker.fetch(request(vedes),browserEnv)).json();
-  assert(rateLimited.status===429,'rate limits respected, no browser retry');
-  console.log('VEDES region and duo free-browser transport checks passed');
+  console.log('duo free-browser transport checks passed');
 } finally {globalThis.fetch=originalFetch;}

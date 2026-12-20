@@ -9,6 +9,7 @@ from .http import Client, FetchError
 from .deal_board import money, link, BERLIN, quantity, safe
 from . import holoskop_catalog as catalog
 from .tcgcheck import key, amount
+from .retired_sources import SELLER as RETIRED_SELLER
 
 ROOT = 'https://holoskop.de/produkt/deutsch/'
 PRODUCTS = {
@@ -57,7 +58,7 @@ def parse(html, url):
     eur = r'(\d[\d.]*,\d{2}\s*€)'
     quote = re.search(eur+r'.{0,135}?Auf Lager\s*'+eur+r'\s*zzgl\. Versand',header)
     history = re.search(r'30-Tage-Tief\s*'+eur+r'\s*Hoch\s*'+eur+r'\s*ohne Versand',text)
-    if not quote or 'Bester Preis inkl. Versand' not in text:
+    if not quote or 'Bester Preis inkl. Versand' not in text or RETIRED_SELLER.search(header):
         return None
     total,price = map(amount, quote.groups())
     if not total or not price or not 0 <= Decimal(total)-Decimal(price) <= 30:

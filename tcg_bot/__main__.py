@@ -18,7 +18,7 @@ from .sources import ADAPTERS
 from .web_sources import html_catalog, mms, otto
 from .local_retail import scan as local_retail_scan
 from .yonkai import scan as yonkai_scan
-ADAPTERS.update(html_catalog=html_catalog, woocommerce=html_catalog,jtl=html_catalog,shopware=html_catalog, mms=mms, otto=otto, vedes=local_retail_scan, duo=local_retail_scan)
+ADAPTERS.update(html_catalog=html_catalog, woocommerce=html_catalog,jtl=html_catalog,shopware=html_catalog, mms=mms, otto=otto, duo=local_retail_scan)
 ADAPTERS['yonkai'] = yonkai_scan
 
 
@@ -289,6 +289,8 @@ def load_state(path):
         for sample in h['samples']:
             price = Decimal(sample['price'])
             assert price.is_finite() and price > 0
+    from .retired_sources import prune
+    prune(data)
     return data
 
 

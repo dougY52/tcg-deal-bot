@@ -1,29 +1,36 @@
-"""Read-only deployment checks using the same adapters as the live watch."""
+"""Read-only deployment check of the selected duo seller. Never posts to Discord."""
 import json
+
 from tcg_bot.__main__ import load_config
-from tcg_bot.http import Client, FetchError
-from tcg_bot.local_retail import vedes_live, duo_rows
+from tcg_bot.http import Client
+from tcg_bot.local_retail import duo_rows
+
 
 def main():
-    cfg=load_config('config/config.json');client=Client(delay=3)
-    errors=[]
+    cfg = load_config('config/config.json')
+    shop = next(s for s in cfg['shops'] if s['id'] == 'duo')
+    if not shop.get('enabled', True):
+        return
+    client = Client(delay=3)
     try:
-        for sid in ('vedes','faix','duo'):
-            shop=next(s for s in cfg['shops'] if s['id']==sid)
-            try:
-                url=shop['health_product_url']
-                rows,error=duo_rows(shop,client.text(url),url) if sid=='duo' else vedes_live(shop,client,url)
-                if error or not rows:raise RuntimeError(sid+': '+str(error or 'No exact offer parsed'))
-                if not any(r.get('seller_verified') for r in rows):raise RuntimeError(sid+': Seller validation failed')
-                for row in rows:
-                    fields=('title','variant_id','seller','price','available','channel','stock_quantity','distance_km','seller_verified','add_to_cart_available')
-                    print('LOCAL_RETAIL_PROBE '+json.dumps(dict(shop=sid,discord_sent=False,**{k:row.get(k) for k in fields}),ensure_ascii=False),flush=True)
-            except Exception as exc:
-                limited=(sid=='vedes' and isinstance(exc,FetchError) and any(code in str(exc) for code in ('HTTP 403','HTTP 429')))
-                if not limited:errors.append(sid)
-                if limited:print('::warning::VEDES public access currently unavailable; scanner remains limited and sends no unvalidated alerts.',flush=True)
-                print('LOCAL_RETAIL_PROBE_ERROR '+json.dumps({'shop':sid,'error':str(exc),'discord_sent':False}),flush=True)
-    finally:client.close()
-    if errors:raise RuntimeError('Live validation failed: '+', '.join(errors))
+        url = shop['health_product_url']
+        rows, error = duo_rows(shop, client.text(url), url)
+        if error or not rows:
+            raise RuntimeError(error or 'No exact offer parsed')
+        if not any(row.get('seller_verified') for row in rows):
+            raise RuntimeError('Seller validation failed')
+        fields = ('title', 'variant_id', 'seller', 'price', 'available', 'channel',
+                  'stock_quantity', 'seller_verified', 'add_to_cart_available')
+        for row in rows:
+            result = dict(shop=shop['id'], discord_sent=False, **{k: row.get(k) for k in fields})
+            print('LOCAL_RETAIL_PROBE ' + json.dumps(result, ensure_ascii=False), flush=True)
+    except Exception as exc:
+        result = dict(shop=shop['id'], error=str(exc), discord_sent=False)
+        print('LOCAL_RETAIL_PROBE_ERROR ' + json.dumps(result), flush=True)
+        raise
+    finally:
+        client.close()
 
-if __name__=='__main__':main()
+
+if __name__ == '__main__':
+    main()

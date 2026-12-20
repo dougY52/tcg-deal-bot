@@ -191,7 +191,7 @@ def live(o, shop, client, now):
     if shop['adapter'] == 'yonkai':
         from .yonkai import live as yonkai_live
         return yonkai_live(o, shop, client, now)
-    if shop['adapter'] in ('vedes','duo'):
+    if shop['adapter'] == 'duo':
         from .local_retail import live as local_live
         return local_live(o,shop,client,now)
     if shop['id'] == 'mueller':
@@ -310,9 +310,6 @@ def seller_confidence(o, shop, settings):
     if 'serious_scam_signal' in evidence.get('red_flags', []) or evidence.get('payment_only') in ('crypto', 'bank_transfer'):
         return None
     known = shop['id'] in settings.get('trusted_shop_ids', []) and actual in shop.get('allowed_sellers', [shop['name']]) and o.get('seller_verified') is True
-    if (shop['id'] in settings.get('trusted_shop_ids', []) and shop['adapter']=='vedes'
-            and o.get('platform_seller_verified') is True and o.get('seller_verified') is True):
-        known = True
     reviewed = evidence.get('legal_entity_verified') is True and evidence.get('buyer_protection') is True and evidence.get('evidence_url', '').startswith('https://') and evidence.get('review_count', 0) >= 20 and evidence.get('rating', 0) >= 4
     if not known and not reviewed:
         return None
