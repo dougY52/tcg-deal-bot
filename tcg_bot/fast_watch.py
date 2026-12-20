@@ -419,6 +419,8 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     # The daily downloader still caches and backs off; stock checks stay first.
     from .cardmarket import refresh
     report['cardmarket'] = refresh(cfg, state, client, now)
+    from . import tcgcheck
+    report['tcgcheck'] = tcgcheck.refresh(cfg, state, client, now)
     _, deals, audit = preorders.scan(selected, live_cfg, state, client, now)
     report['preorder_watch'] = audit
     remember(live_cfg.get('_fast_observed', []), cfg, state, now)
@@ -433,8 +435,6 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     delivery_failed = bool(drops['errors'])
     def deliver(found, lane_audit):
         nonlocal delivery_failed
-        from .deal_details import record_prices
-        record_prices(state, now)
         # Guard actual Discord delivery, not only the wording of its embed.
         # A blocked deal is never recorded as sent; a later better price can alert.
         from .price_comparison import purchase_alert_block

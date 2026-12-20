@@ -83,7 +83,7 @@ def apply_shipping(row, shop, now):
     row['shipping_note'] = 'DE-Standardversand laut Shop, Einzelbestellung, Stand ' + rule['verified_on']
 
 
-def record_prices(state, now):
+def record_prices(state, now, cfg=None):
     """One minimum per Berlin date, for the exact merchant/variant and sale mode."""
     day = datetime.fromtimestamp(now, BERLIN).date().toordinal()
     for key, row in state.get('preorder_quotes', {}).items():
@@ -92,11 +92,17 @@ def record_prices(state, now):
         if row.get('currency') != 'EUR' or row.get('availability_status') not in ('in_stock','preorder'):
             continue
         record = state.get('preorder_products', {}).get(key)
-        if not record or not row.get('comparison_key'):
+        if record is None or not row.get('comparison_key'):
             continue
         identity = [row['comparison_key'], row['availability_status'], sorted(pack_counts(row))]
-        if record.get('price_identity') != identity:
+        from .deal_board import fingerprint
+        from .price_comparison import match_product
+        mapping = match_product(row, cfg, state) if cfg else None
+        group = fingerprint(row, mapping)
+        if (record.get('price_identity') != identity or
+                ('board_key' in record and record['board_key'] != group)):
             record.update(price_identity=identity, daily_lows=[])
+        record['board_key'] = group
         lows = [v for v in record['daily_lows'] if day-90 <= v[0] <= day]
         price = Decimal(row['price'])
         if lows and lows[-1][0] == day:

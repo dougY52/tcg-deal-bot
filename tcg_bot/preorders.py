@@ -600,6 +600,9 @@ def scan(offers, cfg, state, client, now):
     finally:
         if original_deadline is not None:
             client.deadline = original_deadline
+    # Retain verified prices even when the offer itself fails deal thresholds.
+    from .deal_details import record_prices
+    record_prices(state, now, cfg)
     deals = []
     market_coverage = Counter()
     normal_coverage = Counter()

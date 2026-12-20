@@ -193,8 +193,12 @@ def update_history(state, rows, now, policy):
                 'at': legacy['at'], 'price': legacy['price'], 'offer': o['key'], 'episode': 0,
                 'message_id': legacy.get('message_id')})
         item = history.setdefault(o['key'], {'samples': [], 'episode': 0})
-        if item.get('identity') and item['identity'] != o['identity']:
+        from .deal_board import fingerprint
+        board_key = fingerprint(o)
+        if (item.get('identity') and item['identity'] != o['identity']) or (
+                'board_key' in item and item['board_key'] != board_key):
             item.clear(); item.update(samples=[], episode=0)
+        item['board_key'] = board_key
         prev = item.get('available')
         if o['available'] is False:
             if prev is not False:
