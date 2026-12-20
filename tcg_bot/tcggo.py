@@ -92,12 +92,11 @@ def request_prices(game, ids, key):
     if (game not in GAMES or not 1 <= len(ids) <= BATCH or len(set(ids)) != len(ids)
             or any(type(i) is not int or not 0 < i < 10**10 for i in ids)):
         raise ValueError('Invalid TCGGO batch')
-    if len(ids) == 1:
-        # The provider's public playground uses this exact route for one product.
-        url = f'https://{HOST}/{GAMES[game][0]}/products/search?cardmarket_id={ids[0]}'
-    else:
-        query = urllib.parse.urlencode({'cardmarket_ids': ','.join(map(str, ids))})
-        url = f'https://{HOST}/v1/tcgapi/{GAMES[game][0]}/products/search?{query}'
+    # The RapidAPI playground uses the same route for single and batch lookups.
+    # The extra /v1/tcgapi prefix from the reference docs returned HTTP 404.
+    params = ({'cardmarket_id': ids[0]} if len(ids) == 1 else
+              {'cardmarket_ids': ','.join(map(str, ids)), 'sort': 'relevance'})
+    url = f'https://{HOST}/{GAMES[game][0]}/products/search?{urllib.parse.urlencode(params)}'
     request = urllib.request.Request(url, headers={
         'X-RapidAPI-Key': key, 'X-RapidAPI-Host': HOST, 'Accept': 'application/json'})
     with urllib.request.build_opener(NoRedirect()).open(request, timeout=TIMEOUT) as response:

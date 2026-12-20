@@ -6,6 +6,12 @@ zum Start das 151-Boosterbundle einzeln ab. Danach werden bis zu 20 Cardmarket-I
 derselben Spielreihe gebündelt. Kürzlich verfügbare Produkte
 kommen vor manuell geprüften Zuordnungen und dem restlichen Katalog.
 
+Für beide Abrufe verwendet der Bot den im [TCGGO Playground](https://www.tcggo.com/api-playground)
+angezeigten RapidAPI-Pfad `/{game}/products/search`. Bei einem Produkt übergibt er
+`cardmarket_id`, bei mehreren Produkten `cardmarket_ids` mit einer kommagetrennten
+Liste. Die frühere Sammelabfrage mit dem zusätzlichen Präfix `/v1/tcgapi` lieferte
+HTTP 404. Bei Fehlern gibt es keinen zweiten Versuch über eine andere Adresse.
+
 ## Einrichtung
 
 1. Im [RapidAPI-Angebot von TCGGO](https://rapidapi.com/tcggopro/api/cardmarket-api-tcg/pricing)
