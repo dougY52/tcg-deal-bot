@@ -70,6 +70,11 @@ def benchmark(row,cfg,state,now,low=None,pending=None):
         if cfg['price_comparison'].get('public_holoskop'):
             holo = reference(row,result['mapping'],state,now)
             if holo and holo.get('total'):
+                # The cheapest article and cheapest delivered offer can be
+                # from different sellers. Never infer postage from the gap.
+                if row.get('product_type') in ('display', 'bundle') or (
+                        row.get('product_type') == 'collection' and re.search(r'premium|\bupc\b',row['title'],re.I)):
+                    add(holo.get('price'),'Holoskop ohne Versand',holo['at'])
                 totals.append((Decimal(holo['total']),'Holoskop inkl. Versand',holo['at']))
     total = None
     if totals and result['shipping_verified'] and row.get('shipping_cost') is not None:

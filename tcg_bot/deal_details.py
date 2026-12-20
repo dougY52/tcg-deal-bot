@@ -4,12 +4,13 @@ from decimal import Decimal
 import re
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
+from .product_types import format_words
 
 BERLIN = ZoneInfo('Europe/Berlin')
 
 
 def pack_counts(o):
-    text = ' '.join(str(o.get(k) or '') for k in ('title', 'variant', 'description'))
+    text = format_words(' '.join(str(o.get(k) or '') for k in ('title', 'variant', 'description')))
     counts = {int(n) for n in re.findall(
         r'(?<![\w.])(?!151\s+booster[ -]+bundle\b)(\d{1,3})\s*(?:[x×]\s*)?(?:booster[ -]?packs?|boosters?|packs?)\b'
         r'(?![ -]*(?:box|display)\b)', text, re.I)}
@@ -21,7 +22,7 @@ def pack_counts(o):
 
 
 def collection_variant(o):
-    text = o.get('title','') + ' ' + o.get('variant','')
+    text = format_words(o.get('title','') + ' ' + o.get('variant',''))
     if not re.search(r'\b(?:30[ -]?jahre|30th celebration)\b',text,re.I):
         return None
     if not re.search(r'ultra[ -]?premium|\bupc\b',text,re.I):

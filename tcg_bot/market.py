@@ -11,7 +11,7 @@ from statistics import median
 import unicodedata
 from urllib.parse import urlsplit
 
-from .product_types import product_kind, product_token, single_pack_variant
+from .product_types import product_kind, product_token, single_pack_variant, format_words
 from .rules import BAD, PREORDER, franchise, language, reference_matches, gtin_key
 
 
@@ -84,7 +84,7 @@ def normalize(o, cfg):
     allowed_languages = cfg.get('market', {}).get('franchise_languages', {}).get(family, ['DE', 'EN'])
     if lang not in allowed_languages:
         return None, 'language_excluded'
-    packs = {int(n) for n in re.findall(r'(?<![\w-])(\d{1,3})\s*(?:[x×]\s*)?(?:boosters?|packs?|boosterpacks?)\b', text, re.I)}
+    packs = {int(n) for n in re.findall(r'(?<![\w-])(?!151\s+booster bundle\b)(\d{1,3})\s*(?:[x×]\s*)?(?:boosters?|packs?|boosterpacks?)\b', format_words(text), re.I)}
     packs.update(int(n) for n in re.findall(r'\b(\d{1,2})er[ -]+(?:booster[ -]+)?display\b', title, re.I))
     # A sentence describing one pack does not contradict the display pack count.
     packs.discard(1)
