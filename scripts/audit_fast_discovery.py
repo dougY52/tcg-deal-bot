@@ -82,5 +82,8 @@ def new_shops():
         finally:
             client.close()
 
+from scripts.audit_price_sources import catalogue_checks, reference_checks
+catalogue_checks()
+reference_checks(load_config('config/config.json'))
 production_state()
 new_shops()
