@@ -122,6 +122,17 @@ class Client:
         self.check_allowed(url)
         return self.raw(url)
 
+    def public_tcgcheck(self, url):
+        from .tcgcheck import PATH, ROOT
+        if not url.startswith(ROOT) or not PATH.fullmatch(url[len(ROOT):]):
+            raise FetchError('Unsupported set')
+        original = self.deadline
+        self.deadline = min(original, time.monotonic() + 8)
+        try:
+            return Client.text(self, url)
+        finally:
+            self.deadline = original
+
     def cardmarket_json(self, url):
         """Cardmarket's published download interface, not marketplace-page crawling.
 

@@ -99,8 +99,19 @@ def eligible(cfg, state, now, daily_only=True, near_retail_only=False):
         row['daily_note'] = (pricing['why'] if pricing
                              else 'Preisvergleich offen; kein bestätigter UVP-Deal')
         if cfg.get('price_comparison',{}).get('enabled'):
-            from .price_comparison import compact
-            row['daily_comparison'] = compact(row,cfg,state,now)
+            if daily_only:
+                from .price_comparison import assess
+                from .deal_board import board
+                verdict = assess(row, cfg, state, now)
+                card = board(row, verdict, state, now)
+                heading = '🔥 MEGA DEAL' if card['mega'] else verdict['label']
+                if verdict['code'] == 'retail_deal' and not card['green']:
+                    heading = '🔴 ZU TEUER' if card['warning'] else '🟡 PREISCHECK'
+                row['daily_card'] = '**' + heading + ' – ' + safe(row['title'], 135) + '**\n' + card['body']
+                row['daily_comparison'] = heading
+            else:
+                from .price_comparison import compact
+                row['daily_comparison'] = compact(row,cfg,state,now)
         rows.append(row)
     # Each franchise gets space; within it show the lowest product prices first.
     groups = []
@@ -115,6 +126,9 @@ def message(rows, now, near_retail=False, repeat_daily=False):
     local = datetime.fromtimestamp(now, BERLIN)
     lines = []
     for row in rows:
+        if row.get('daily_card'):
+            lines.append(row['daily_card'])
+            continue
         money = lambda value: f"{Decimal(value):.2f}".replace('.', ',') + ' €'
         shipping = row.get('shipping_cost')
         costs = ('Versand offen' if shipping is None else

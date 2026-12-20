@@ -5,7 +5,8 @@ from decimal import Decimal
 import re
 
 from . import cardmarket
-from .deal_details import compatible, summary, pack_counts, collection_variant
+from .deal_details import compatible, pack_counts, collection_variant
+from .deal_board import board, fingerprint, safe
 from .product_types import product_kind, single_pack_variant
 from .rules import franchise, language
 
@@ -549,7 +550,10 @@ def assess(o, cfg, state, now):
     competitor = None
     competitor_url = None
     competitor_total = False
+    next_shop = None
+    alternatives = []
     own_key = o.get('comparison_key')
+    group = fingerprint(o, None if o.get('identity') else mapping)
     if own_key:
         for peer in state.get('preorder_quotes', {}).values():
             if (peer.get('currency') != 'EUR' or
@@ -558,14 +562,19 @@ def assess(o, cfg, state, now):
                     peer.get('availability_status') not in ('in_stock', 'preorder') or
                     (peer.get('shop'), peer.get('seller')) == (o.get('shop'), o.get('seller'))):
                 continue
-            if (o.get('availability_status') == 'in_stock' and peer.get('availability_status') != 'in_stock'):
+            if (o.get('availability_status') and peer.get('availability_status') != o['availability_status']
+                    or (o.get('channel') == 'pickup') != (peer.get('channel') == 'pickup')
+                    or (o.get('retailer_group') and peer.get('retailer_group') == o['retailer_group'])):
                 continue
             if any(o.get(k) is not None and peer.get(k) is not None and o[k] != peer[k]
                    for k in ('franchise', 'language', 'edition', 'product_type', 'packs', 'set_code')):
                 continue
+            cached_key = state.get('preorder_products', {}).get(peer.get('product_key'), {}).get('board_key')
+            if cached_key and group and cached_key != group:
+                continue
             if not compatible(o, peer):
                 continue
-            if peer.get('comparison_key') != own_key:
+            if peer.get('comparison_key') != own_key and not (group and group == cached_key):
                 if not mapping or not peer.get('title') or not all(o.get(k) and o.get(k) == peer.get(k)
                         for k in ('franchise', 'language', 'edition', 'product_type')):
                     continue
@@ -595,10 +604,31 @@ def assess(o, cfg, state, now):
                     comparable = price
             else:
                 comparable = price
+            # Include equal and more expensive alternatives in the card. Only
+            # compare totals if shipping is known on both sides for all peers.
+            if group and peer.get('title'):
+                other_key = cached_key
+                if other_key is None:
+                    other_key = fingerprint(peer, match_product(peer, cfg, state))
+                if group == other_key:
+                    alternatives.append((peer, peer_price, compared_totals))
             if peer_price < comparable and (competitor is None or peer_price < competitor):
                 competitor = peer_price
                 competitor_total = compared_totals
                 competitor_url = peer.get('url')
+    if alternatives:
+        totals = all(item[2] for item in alternatives)
+        amount, peer = min(((value if totals else Decimal(str(row['price'])), row)
+                            for row, value, _ in alternatives), key=lambda x: x[0])
+        next_shop = dict(price=str(amount), total=totals, url=peer.get('url'),
+                         shop=peer.get('seller') or peer.get('shop') or 'Shop')
+    elif o.get('identity') and group:
+        others = [r for r in state.get('market_history', {}).values()
+                  if r.get('board_key') == group and r.get('available') and r.get('last_seen') == now
+                  and r.get('retailer') != o.get('retailer')]
+        if others:
+            peer = min(others, key=lambda x: Decimal(str(x['price'])))
+            next_shop = dict(price=str(peer['price']), total=False, url=peer['url'], shop=peer['shop'])
     if competitor is not None:
         if code not in ('cm_above', 'above_retail'):
             code, label = 'peer_cheaper', '🟠 Vergleichshändler günstiger – kein Bestpreis'
@@ -627,9 +657,15 @@ def assess(o, cfg, state, now):
             else:
                 code, label = 'retail_premium_open', '⚪ Retail-Aufschlag – Marktvergleich offen'
         explanation += f" Zum dokumentierten Normalpreis: {price-base:+.2f} € ({(price/base-1)*100:+.1f} %)."
-    return {'code':code,'label':label,'explanation':explanation,'retail':retail,'cardmarket':cm,
+    from .tcgcheck import lookup
+    portal = lookup(o, mapping, state, now)
+    if portal and portal['uvp'] and price > reviewed_price_limit({'price_eur':portal['uvp']},cfg):
+        code, label = 'retail_cap_exceeded', '🔴 Hoher Retail-Aufschlag – kein Deal'
+        market_candidate = None
+        explanation += ' Der Artikelpreis übersteigt die Prüfgrenze zur UVP laut TCGCHECK.'
+    return {'code':code,'label':label,'explanation':explanation,'retail':retail,'cardmarket':cm,'tcgcheck':portal,
             'normal_price_context':context, 'market_candidate':market_candidate,
-            'mapping':mapping,'under_cardmarket_trend':under_cm,
+            'mapping':mapping,'under_cardmarket_trend':under_cm,'next_shop':next_shop,
             'shipping_verified':shipping_verified, 'lower_peer_price':str(competitor) if competitor is not None else None,
             'low_status':low_status, 'investment_scenario':scenario}
 
@@ -641,42 +677,51 @@ def decorate(message, o, cfg, state, now):
     msg = copy.deepcopy(message)
     e = msg['embeds'][0]
     event = ('FILIALBESTAND' if o.get('channel')=='pickup' else 'PREORDER' if o.get('preorder_status') or o.get('preorder') else 'RESTOCK' if o.get('episode',0)>0 else 'ANGEBOT')
-    e['title'] = (result['label']+' · '+event+' · '+o['title'])[:250]
     e['color'] = {'retail_deal':0x26A269,'near_retail':0xE5A50A,'resale_only':0xE66100,'above_retail':0xC01C28,'resale_unverified':0xE66100,'unknown':0x777777,
                  'cm_above':0xE66100,'cm_thin':0xE5A50A,'cm_unverified':0x777777,
                  'shipping_unverified':0x777777,'peer_cheaper':0xE66100,
                  'cm_low_warning':0xE66100,'cm_low_unverified':0x777777,
                  'investment_thin':0xE66100,'investment_history_open':0x777777,'cm_candidate':0xE5A50A,'retail_cap_exceeded':0xC01C28,'retail_premium':0xE5A50A,'retail_premium_open':0x777777}[result['code']]
-    # Replace old market-median-based praise instead of displaying contradictions.
-    e['description'] = re.sub(r'\n?💡[^\n]*','',e.get('description',''))
-    removed = {'Einordnung','Vergleichsbasis','Preisquellen und Zeitpunkt','Hersteller-UVP','Geprüfter Normalpreis (keine UVP)','Aktueller Marktvergleich (Normalpreis/UVP unbekannt)','Preisbewertung','Warum qualifiziert?'}
-    e['fields'] = [f for f in e.get('fields',[]) if f['name'] not in removed]
-    e['description'] = summary(o, result, state, now) + '\n\n' + e['description']
+    card = board(o, result, state, now)
+    if card['mega']:
+        e['title'] = ('🔥 MEGA DEAL – ' + safe(o['title'], 213) +
+                      (' · ' + event if event != 'ANGEBOT' else ''))[:250]
+    elif result['code'] == 'retail_deal':
+        label = '🟢 GUTER PREIS' if card['green'] else '🔴 ZU TEUER' if card['warning'] else '🟡 PREISCHECK'
+        e['title'] = (label + ' – ' + safe(o['title'], 210) + ' · ' + event)[:250]
+        if not card['green']:
+            e['color'] = 0xC01C28 if card['warning'] else 0xE5A50A
+    else:
+        e['title'] = (result['label'] + ' · ' + event + ' – ' + safe(o['title'], 186))[:250]
+    e['description'] = card['body'][:3900]
     if o.get('product_image') and o.get('live_validated') and o.get('variant_validated'):
         e['thumbnail'] = {'url':o['product_image']}
-    r = result['retail']
-    labels = {'msrp':'Hersteller-UVP','observed_retail':'Belegter Händler-Retailpreis','retailer_msrp':'UVP laut Händler (kein eigener Herstellerbeleg)'}
-    retail = (f"{labels[r['kind']]}: **{Decimal(r['price_eur']):.2f} €**\nStand {r['verified_on']} · [Beleg]({r['url']})" if r else 'Unbekannt / Beleg abgelaufen. Cardmarket ersetzt keinen Retailpreis.')
-    if r and r.get('source_available') is False:
-        retail += '\nReferenzartikel dort nicht lieferbar; nur Preisbeleg.'
+    # Keep supporting evidence below the card, without a second conflicting score.
+    fields = [f for f in e.get('fields', []) if f['name'] in ('Händler', 'Meldungsgrund')]
+    notes = []
     cm = result['cardmarket']
     if cm:
-        delta = (Decimal(str(o['price']))/Decimal(cm['trend'])-1)*100
-        stamp = datetime.fromtimestamp(cm['at'],timezone.utc).strftime('%d.%m.%Y %H:%M UTC')
-        cm_text = (cm_values_text(cm) + f"\nArtikelpreis zum Trend {delta:+.1f} %"
-                   f"\nStand {stamp} · Produkt-ID {cm['product_id']} · [Tagesdatei]({cm['source_url']})"
-                   "\nKeine Sprach-/DE-Verkäuferfilter, kein Versand, keine UVP.")
-    else:
-        cm_text = ('Keine eindeutige Produktzuordnung.' if not result['mapping'] else 'Kein aktueller gültiger Cardmarket-Datensatz; wird automatisch erneut geprüft.')+' Kein bestätigter Preisvergleich.'
-    e['fields'] += [{'name':'Retail / UVP – getrennte Referenz','value':retail},
-                    {'name':'Cardmarket – Wiederverkaufsmarkt','value':cm_text},
-                    {'name':'Dealbewertung','value':result['explanation'][:1024]}]
-    if cfg.get('price_comparison',{}).get('normal_price_context_enabled',False):
-        e['fields'].insert(0,{'name':'UVP / regulärer Preis – Aufschlag',
-                             'value':normal_price_text(result['normal_price_context'],Decimal(str(o['price'])),cfg)[:1024]})
-    if result['investment_scenario']:
-        e['fields'].append({'name':'Investment – konservatives Netto-Szenario',
-                            'value':scenario_text(result['investment_scenario'])[:1024]})
+        stamp = datetime.fromtimestamp(cm['at'], timezone.utc).strftime('%d.%m.%Y')
+        notes.append(f"[CM {stamp}]({cm['source_url']}) · LOW **{Decimal(cm['low']):.2f} €**"
+                     if money_value(cm.get('low')) else f"CM {stamp} · LOW offen")
+        notes.append(f"Trend **{Decimal(cm['trend']):.2f} €** · Keine Sprach-/DE-Verkäuferfilter, kein Versand, kein Liveangebot.")
+    if result['normal_price_context']['retailer_msrp']:
+        notes.append('UVP laut Händler, kein eigener Herstellerbeleg.')
+    if not result['shipping_verified'] and o.get('channel') != 'pickup':
+        notes.append('Versand separat prüfen.')
+    if result['code'] != 'retail_deal':
+        notes.append(result['explanation'])
+    if notes:
+        fields.append({'name':'Preisbelege', 'value':'\n'.join(notes)[:1024]})
+    scenario = result['investment_scenario']
+    if scenario:
+        fields.append({'name':'Sealed · Modellrechnung','value':scenario_text(scenario)[:1024]})
+    remaining = 5900 - len(e['description']) - len(e['title']) - len(e.get('footer',{}).get('text',''))
+    e['fields'] = []
+    for field in fields:
+        remaining -= len(field['name']) + len(field['value'])
+        if remaining >= 0:
+            e['fields'].append(field)
     return msg
 
 
@@ -684,7 +729,11 @@ def compact(o, cfg, state, now):
     """Same judgment for batched near-retail/daily messages."""
     result = assess(o,cfg,state,now)
     r, cm = result['retail'], result['cardmarket']
+    check = result['tcgcheck']
     text = result['label']+'\n'
+    if check:
+        text += (f"[TCGCHECK]({check['url']}) · UVP laut Portal {check['uvp'] or 'offen'}"
+                 f" · Angebot ab {check['price'] or 'offen'} (EUR, ohne Versand, kein Livebeleg)\n")
     text += (f"Retail **{Decimal(r['price_eur']):.2f} €** ({r['verified_on']}, {'UVP laut Händler' if r['kind']=='retailer_msrp' else 'Hersteller-UVP' if r['kind']=='msrp' else 'Händlerpreis'}) · [Beleg]({r['url']})" if r else 'Retail / UVP: unbekannt oder abgelaufen.')
     if r and r.get('source_available') is False:
         text += ' · Referenz dort nicht lieferbar'

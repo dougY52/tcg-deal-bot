@@ -303,6 +303,8 @@ def run(cfg, state, client, send=None, checkpoint=None, now=None):
     now = time.time() if now is None else now
     from .cardmarket import refresh
     cm_report = refresh(cfg, state, client, now)
+    from . import tcgcheck
+    portal = tcgcheck.refresh(cfg, state, client, now)
     discoveries_enabled = cfg.get('discoveries', {}).get('enabled', False)
     if discoveries_enabled and 'discovery_seen' not in state:
         # Preserve the existing catalog baseline on upgrade, without a backlog flood.
@@ -337,6 +339,7 @@ def run(cfg, state, client, send=None, checkpoint=None, now=None):
                   'unavailable_sources': cfg.get('unavailable_sources', []), 'discovery_sent': 0,
                   'pending_alerts': max(0, len(deals) - cfg['max_alerts_per_run']) if cfg['max_alerts_per_run'] else 0}
         report['cardmarket'] = cm_report
+        report['tcgcheck'] = portal
         report['preorder_watch'] = preorder_report
         report['pending_alerts'] = max(0, len(deals) + len(preorder_deals) - (cfg['max_alerts_per_run'] or (len(deals) + len(preorder_deals))))
         from .price_comparison import purchase_alert_block
@@ -539,6 +542,10 @@ def summary(report):
         drops = report['drop_watch']
         text += f"## Drop- und Warteschlangen-Hinweise\n\nGesendet: {drops['sent']} (keine Kaufbestätigung)\n\n"
         text += '\n'.join('- '+s['id']+': '+s['status'] for s in drops['sources'])+'\n\n'
+    if report.get('tcgcheck'):
+        check = report['tcgcheck']
+        text += (f"\nTCGCHECK · {check['status']} · {check.get('path', '')} · "
+                 f"{check.get('products', 0)} Tabellenzeilen · {check.get('sets', 0)} Sets im Cache\n")
     if report.get('cardmarket'):
         text += '## Cardmarket Tagesvergleich (keine Liveangebote)\n\n'
         text += '\n'.join(f"- Spiel {g['game']}: {g['status']} · {g.get('products', 0)} Preiswerte · {g.get('catalogue_products', 0)} Katalogprodukte" for g in report['cardmarket']['games'])+'\n\n'
