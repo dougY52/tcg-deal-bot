@@ -10,11 +10,12 @@ import re
 import unicodedata
 
 from .http import FetchError
-from .deal_details import collection_variant
+from .deal_details import collection_variant, pack_counts
+from .product_types import format_words
 from .deal_board import quantity
 
 ROOT = 'https://www.tcgcheck.de/'
-PATH = re.compile(r'(?:pokemon/set/(?:de|en)|one-piece/set/en)/[a-z0-9-]{2,100}/index')
+PATH = re.compile(r'(?:pokemon/set/(?:de|en)|one-piece/set/en)/(?:[a-z0-9-]{2,100}|flinke-f%C3%A4uste)/index')
 CORE = ('pokemon/set/de/30-jahre/index', 'pokemon/set/de/delta-herrschaft/index')
 TTL = 6 * 3600
 UVP_TTL = 90 * 86400
@@ -155,6 +156,8 @@ def refresh(cfg, state, client, now):
 
 @lru_cache(maxsize=8192)
 def key(name, family, packs=None):
+    if family == 'Pokémon':
+        name = format_words(name)
     text = fold(name.replace('ß', 'ss').replace('ẞ', 'SS'))
     if re.search(r'\b(?:zufall\w*|random|sortiert|assorted|case|auswahl|teilzahlung|gebraucht|repack|beschaedigt|beschadigt)\b',text):
         return None
@@ -174,26 +177,37 @@ def key(name, family, packs=None):
                     text = re.sub(r'\b(?:tag|ex)\b',' ',text)
                 if 'nachtara' in text:
                     text = re.sub(r'\b(?:nacht|ex)\b',' ',text)
-        if re.search(r'\b(?:delta herrschaft|30 jahre|ewige rivalen|prismatische entwicklungen|151|reisegefahrten|gewalten der zeit|optimale ordnung|wachsendes chaos|paldeas schicksale|sturmische funken|stellarkrone|schwarze blitze|weisse flammen)\b',text):
-            text = re.sub(r'\b(?:mega entwicklung(?:en)?|karmesin (?:und )?purpur)\b',' ', text)
+        text = re.sub(r'\bparadox rift\b', 'paradoxrift', text)
+        text = re.sub(r'\bfusions angriff\b', 'fusionsangriff', text)
+        text = re.sub(r'\bschwert (?:und )?schild(?: base)?\b', 'schwert schild', text)
+        text = re.sub(r'\bkarmesin und purpur\b', 'karmesin purpur', text)
+        # Keep base sets, named special editions and artwork distinct.
+        if re.search(r'\b(?:delta herrschaft|30 jahre|optimale ordnung|wachsendes chaos|dunkelnacht|erhabene helden|fatale flammen|flinke fauste)\b', text):
+            text = re.sub(r'\bmega entwicklung(?:en)?\b',' ', text)
+        if re.search(r'\b(?:ewige rivalen|prismatische entwicklungen|151|reisegefahrten|gewalten der zeit|paldeas schicksale|sturmische funken|stellarkrone|schwarze blitze|weisse flammen|nebel der sagen|paradoxrift|obsidianflammen|entwicklungen in paldea|maskerade im zwielicht)\b', text):
+            text = re.sub(r'\bkarmesin purpur\b',' ', text)
+        if 'erhabene helden' in text and 'premium poster' in text:
+            text = re.sub(r'\b(mega (?:guardevoir|lucario)) ex\b', r'\1', text)
         text = re.sub(r'\b(?:top trainer box|ttb|elite trainer box|etb)\b','etb',text)
         text = re.sub(r'\b(?:ultra premium(?: kollektion| collection| box)?|upc)\b','upc',text)
         text = re.sub(r'\b(?:figuren|figurinen)\b','figuren',text)
         text = re.sub(r'\b(?:kollektion|collection)\b','collection', text)
         text = re.sub(r'\bbooster (?:display|box)\b','display',text)
-        text = re.sub(r'\bboosterbundle\b','booster bundle',text)
+        if packs == 6:
+            text = re.sub(r'\bboosterpaket\b','booster bundle',text)
         if 'booster bundle' in text and 'display' not in text:
             if packs and packs != 6:
                 return None
-            text = re.sub(r'\b6 booster(?:packs?)?\b',' ',text)
+            text = re.sub(r'\b6(?:er| (?:booster|booster ?packs?|packs?))\b',' ',text)
         if ('display' in text and not re.search(r'\b(tin|bundle|kit|blister|kollektion|collection)\b',text)):
-            explicit = re.findall(r'\b(18|36)(?:er| booster)?\b', text)
-            if explicit and packs and any(int(x)!=packs for x in explicit):
+            size = r'\b(18|36)(?:er| booster ?packs?| booster| packs?)?\b'
+            explicit = re.findall(size, text)
+            if len(set(explicit)) > 1 or (explicit and packs and int(explicit[0]) != packs):
                 return None
             count = int(explicit[0]) if explicit else packs
             if count not in (18,36):
                 return None
-            text = re.sub(r'\b(?:18|36)(?:er| booster)?\b',' ', text) + ' qty' + str(count)
+            text = re.sub(size,' ', text) + ' qty' + str(count)
         if 'blister' in text:
             text = re.sub(r'\b(?:3er|3 pack) blister jurob\b','blister jurob',text)
             text = re.sub(r'\b(\d+) pack blister\b',r'\1er blister',text)
@@ -277,6 +291,9 @@ def lookup(row, mapping, state, now, reviewed=False):
                          r'\b(?:deutsch|german|de|ger)\b',title,re.I)):
         return None
     packs = quantity(row, mapping)
+    if family == 'Pokémon' and row.get('product_type') in ('display', 'bundle'):
+        if len(pack_counts(row)) > 1 or (mapping and mapping.get('packs') and not packs):
+            return None
     target = key(title, family, packs)
     if not target:
         return None

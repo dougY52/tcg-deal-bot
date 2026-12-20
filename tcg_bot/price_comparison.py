@@ -7,6 +7,7 @@ import re
 from .price_alerts import price_limit
 from . import cardmarket
 from .deal_details import compatible, pack_counts, collection_variant
+from .product_types import format_words
 from .deal_board import board, fingerprint, safe
 from .product_types import product_kind, single_pack_variant
 from .rules import franchise, language
@@ -51,7 +52,7 @@ def reviewed_match_product(o, cfg):
     settings = cfg.get('price_comparison', {})
     if not settings.get('enabled') or o.get('currency') != 'EUR':
         return None
-    title = o['title']+' '+o.get('variant', '')
+    title = format_words(o['title']+' '+o.get('variant', ''))
     from .product_types import NON_SEALED
     if re.search(NON_SEALED,title,re.I):
         return None

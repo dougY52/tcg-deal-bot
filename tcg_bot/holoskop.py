@@ -186,7 +186,8 @@ def reference(row, mapping, state, now):
     text += ' · ' + stamp
     if detail.get('low'):
         text += ' · 30-Tage-Tief ohne Versand ' + money(detail['low'])
-    return dict(text=text,total=page['total'],at=page['at'])
+    return dict(text=text,total=page['total'],price=listing.get('price') if page is listing else None,
+                at=page['at'])
 
 
 def watch_candidate(row,cfg,state,now):

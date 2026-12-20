@@ -114,18 +114,12 @@ def signature(title, category, packs, portal=False):
     # named editions, PC/standard and product class in the comparison.
     if portal:
         title = re.sub(r'\s*\([A-Z0-9]{2,6}\)\s*$', '', title)
-    text = fold(title)
+    text = fold(title.replace('ß', 'ss').replace('ẞ', 'SS'))
     if re.search(r'\b(?:englisch|english|japanisch|franzosisch|mixed|lot|setpreis|defekt|beschadigt|b ware|auswahl|zufall\w*|random|sortiert|assorted|case|repack|bespielt|geoffnet|import|ohne|leer|[2-9]\d* x)\b', text):
         return None
     text = re.sub(r'\b(?:deu|original|default title|versiegelt|kp ?\d{1,2})\b', ' ', text)
-    text = re.sub(r'\bkarmesin und purpur\b','karmesin purpur',text)
-    if re.search(r'\b(?:dunkelnacht|erhabene helden|optimale ordnung|fatale flammen|wachsendes chaos|flinke fauste)\b', text):
-        text = re.sub(r'\bmega entwicklung(?:en)?\b',' ',text)
-    if re.search(r'\b(?:151|schwarze blitze|weisse flammen|reisegefahrten|stellarkrone|nebel der sagen|paldeas schicksale|paradoxrift|obsidianflammen|entwicklungen in paldea|gewalten der zeit|maskerade im zwielicht)\b', text):
-        text = re.sub(r'\bkarmesin purpur\b',' ',text)
     text = re.sub(r'\b(?:tin box|tinbox)\b','tin',text)
-    text = re.sub(r'\b(?:boosterbox|boosterdisplay)\b','display',text)
-    text = re.sub(r'\b(?:boosterbundel|boosterbundles)\b','booster bundle',text)
+    text = re.sub(r'\bboosterbundles\b','booster bundle',text)
     text = re.sub(r'\b(?:toptrainerbox|top trainerbox)\b','etb',text)
     text = re.sub(r'\b(\d+) (?:pack|er) blister\b',r'\1er blister',text)
     text = re.sub(r'\s+', ' ', text).strip()
@@ -247,7 +241,19 @@ def update(cache, client, now, budget, done):
 def stats(cache, now):
     pages = cache.get('categories',{})
     listings = {s:r for s,r in cache.get('listings',{}).items() if 0 <= now-r['at'] <= MAX_AGE}
+    focus = {name: {'products': 0, 'priced': 0} for name in ('display', 'bundle', 'premium')}
+    for slug in set(cache.get('index', {}).values()):
+        row = listings.get(slug)
+        if not row:
+            continue
+        group = {'displays': 'display', 'booster-bundles': 'bundle'}.get(row['cat'])
+        if row['cat'] == 'kollektionen' and re.search(r'premium|\bupc\b', row['name'], re.I):
+            group = 'premium'
+        if group:
+            focus[group]['products'] += 1
+            focus[group]['priced'] += bool(row.get('total'))
     return {'products':len(listings),
+            'pokemon_de':focus,
             'priced':sum(bool(row.get('total')) for row in listings.values()),
             'pages':sum(1 for v in pages.values() for p,t in v['seen'].items()
                         if int(p)<=v['count'] and 0 <= now-t <= MAX_AGE),

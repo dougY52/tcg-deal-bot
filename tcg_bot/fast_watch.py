@@ -7,7 +7,34 @@ from urllib.parse import urlsplit, parse_qs
 from .price_alerts import price_limit
 from . import preorders
 from .scanning import collect
-from .rules import excluded_offer
+from .rules import excluded_offer, language
+from .product_types import product_kind
+
+
+def pokemon_focus(offer):
+    """German retail formats with a dedicated share of live checks."""
+    title = offer.get('title', '') + ' ' + (offer.get('variant') or '')
+    if not re.search(r'pok[eé]mon', title, re.I):
+        return None
+    kind = product_kind(title)
+    if kind == 'collection' and re.search(r'premium|\bupc\b|\bu\.p\.c\b', title, re.I):
+        kind = 'premium'
+    if kind not in ('display', 'bundle', 'premium'):
+        return None
+    if language({'title': title, 'variant': '', 'description': offer.get('description') or ''}) == 'DE':
+        return kind
+
+
+def focus_rotation(bucket, quota, spread):
+    # Interleave the least recently checked listings from distinct sellers.
+    groups = {'display': [], 'bundle': [], 'premium': []}
+    for record in spread(sorted(bucket, key=lambda r: (r.get('checked_at', 0), r['offer']['key']))):
+        group = pokemon_focus(record['offer'])
+        if group and len(groups[group]) < quota:
+            groups[group].append(record)
+            if all(len(rows) == quota for rows in groups.values()):
+                break
+    return [rows[i] for i in range(quota) for rows in groups.values() if i < len(rows)]
 
 
 def priority(o):
@@ -43,8 +70,6 @@ def remember(rows, cfg, state, now):
         # can promote these hints; unknown language never becomes an alert.
         detail_hint = o['shop'] in detail_sources and reason == 'WRONG_LANGUAGE'
         if detail_hint:
-            from .rules import language
-            from .product_types import product_kind
             detail_hint = (language(o) == 'UNKNOWN' and product_kind(o.get('title','')) in ('display','etb','bundle','box','collection','tin','mini_tin','blister','tin_display') and
                            not re.search(r'funko|blindbox|ichiban|history.box|logo.display|sleeves?|acryl|repack|mystery', o.get('title',''), re.I))
         if obj or detail_hint:
@@ -156,6 +181,10 @@ def select(cfg, state, now=None):
                 r['offer']['title'],re.I)]
             boxes = spread(sorted(boxes,key=lambda r:r.get('checked_at',0)))[:max(1,quota//5)]
             bucket = boxes + [r for r in bucket if r not in boxes]
+        if group in (1, 2) and quota >= 12 and cfg['fast_watch'].get('prioritize_changes'):
+            focus = focus_rotation(bucket, quota // 12, spread)
+            keys = {r['offer']['key'] for r in focus}
+            bucket = focus + [r for r in bucket if r['offer']['key'] not in keys]
         if group == 0:
             hot = []
             for code in cfg['fast_watch'].get('release_sets', ['FB11']):
@@ -303,16 +332,21 @@ def coverage(cfg, state, selected, results):
     confirmed = {k for k in attempted if results[k][0] and results[k][0].get('live_validated') is True}
     failed = {k for k in attempted if results[k][0] is None}
     by_shop = {}
+    by_format = {}
     for key, record in targets.items():
-        counts = by_shop.setdefault(record['offer']['shop'], {'eligible':0, 'attempted':0, 'confirmed':0})
-        counts['eligible'] += 1
-        counts['attempted'] += key in attempted
-        counts['confirmed'] += key in confirmed
+        offer = record['offer']
+        for table, label in ((by_shop, offer['shop']), (by_format, pokemon_focus(offer))):
+            if label:
+                counts = table.setdefault(label, {'eligible':0, 'attempted':0, 'confirmed':0})
+                counts['eligible'] += 1
+                counts['attempted'] += key in attempted
+                counts['confirmed'] += key in confirmed
     return {'eligible':len(targets), 'selected':len(selected), 'attempted':len(attempted),
             'not_attempted':len(targets)-len(attempted), 'failed':len(failed),
             'confirmed':len(confirmed), 'unconfirmed':len(targets)-len(confirmed),
             'all_attempted':len(attempted)==len(targets),
-            'all_confirmed':len(confirmed)==len(targets), 'by_shop':by_shop}
+            'all_confirmed':len(confirmed)==len(targets), 'by_shop':by_shop,
+            'pokemon_de':by_format}
 
 
 def deferred(lane, key):

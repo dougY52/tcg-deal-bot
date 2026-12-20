@@ -10,7 +10,16 @@ NON_SEALED = r'\b(?:live[ -]?break|stream[ -]?opening|rip[ -]?(?:and|&|n)[ -]?sh
 EXCLUDED = r'\b(?:display[ -]?break|case[ -]?break|psa|bgs|cgc|graded|grading|slab|gem mint|acryl\w*|acrylic\w*|sleeves?|(?:binder|ordner|portfolio|sticker)(?![ -]*(?:kollektion|collection)\b)|leere?s?|empty|opened|geöffnet|unsealed|repack|proxy|fake|break|live[ -]?stream|rip(?:pen)?|decks?|deckbox|storage|aufbewahrung\w*|storagebox|boxbreak|case|hülle\w*|schutz\w*|beschädigt|damaged|einzelkarte\w*|single cards?|gebraucht|refurbished|b-ware|mystery|schutzbox|boxschutz|(?:playmat|spielunterlage)(?![ -]*(?:collection|kollektion)\b)|kartenalbum|(?<!selection )album|figur(?:en)?[ -]?(?:set|pack)|deck[ -]box|leerbox|ohne[ -](?:inhalt|karten|booster)|überraschung)\b'
 
 
+def format_words(title):
+    """Unify retail spellings without removing set, size or edition qualifiers."""
+    title = re.sub(r'\bbooster[ -]?(?:bundle|bündel|buendel|bundel)\b', 'Booster Bundle', title, flags=re.I)
+    title = re.sub(r'\bbooster(display|box)\b', r'Booster \1', title, flags=re.I)
+    title = re.sub(r'\b(ultra|super)premium', r'\1 Premium', title, flags=re.I)
+    return re.sub(r'\bpremium(kollektion|collection)\b', r'Premium \1', title, flags=re.I)
+
+
 def product_kind(title):
+    title = format_words(title)
     if re.search(EXCLUDED, title, re.I) or re.search(NON_SEALED, title, re.I):
         return None
     if re.search(r'\b(?:tin(?:s)?[ -]?(?:stapel|stack|tower|turm)|mini[ -]?tins[ -]+box|[2-9]\d*\s*[x×]\s*(?:mini[ -]?)?tins?)\b',title,re.I):
@@ -26,6 +35,10 @@ def product_kind(title):
     if re.search(r"\b(?:collector['’]?s?[ -]selection|premium[ -]pack(?:[ -]set)?|poster[ -]collektion)\b", title, re.I) and not re.search(r'\bdisplay\b',title,re.I):
         return 'collection'
     # Bulk assortments must not masquerade as a single tin/ETB.
+    if re.search(r'\b(?:[2-9]|[1-9]\d+)\s*[x×]\s*(?:.{0,80}?\bbooster bundle|booster[ -]?(?:box|display)|'
+                 r'display|upc|(?:ultra[ -]?|super[ -]?)?premium[ -]?(?:kollektion|collection))\b'
+                 r'|\bbooster bundle\s*[x×]\s*\d+', title, re.I):
+        return None
     container = r'tins?|top[ -]?trainer|elite[ -]?trainer|\betb\b|\bttb\b|blister|bundle|kollektion|collection'
     if re.search(r'display', title, re.I) and re.search(container, title, re.I):
         return None
@@ -44,7 +57,7 @@ def product_kind(title):
 def product_token(offer, kind):
     code = gtin_key(offer.get('gtin'))
     # Include selected variant even for duplicated supplier barcodes.
-    title = offer['title'] + ' ' + offer.get('variant', '')
+    title = format_words(offer['title'] + ' ' + offer.get('variant', ''))
     title = ''.join(c for c in unicodedata.normalize('NFKD', title.casefold()) if not unicodedata.combining(c))
     title = re.sub(r'\b(?:default title|vorbestellung|pre[ -]?order|deutsch|german|englisch|english|eng|ger|de|en|sealed|ovp)\b', ' ', title)
     title = re.sub(r'\d{1,2}\.\d{1,2}\.\d{4}|\d{4}-\d{2}-\d{2}', ' ', title)

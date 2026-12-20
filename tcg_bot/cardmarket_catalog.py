@@ -24,7 +24,8 @@ def fold(text):
 
 
 def form(name, game):
-    n=fold(name)
+    from .product_types import format_words
+    n=fold(format_words(name) if game == 6 else name)
     if 'booster bundle' in n or 'booster bundel' in n or 'boosterpaket' in n:return 'bundle'
     if re.search(r'elite trainer|top trainer|\betb\b|\bttb\b',n):return 'etb'
     if re.search(r'blister|check[ -]?lane',n):return 'blister'
@@ -164,6 +165,9 @@ DESCRIPTORS=[(r'ultra premium (?:kollektion|collection|box)|\bupc\b','ultra prem
 
 
 def canonical(title,game,aliases):
+    if game == 6:
+        from .product_types import format_words
+        title = format_words(title)
     # Retailer suffixes with an explicit date are logistics, not product
     # identities. Preserve every non-date qualifier (art, version, edition).
     title=re.sub(r'\b(?:eta|release(?:datum)?|erscheint(?:\s+am)?|lieferbar\s+ab|versand\s+ab)\s*[:\-]?\s*(?:\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.\d{4})\b', ' ', title, flags=re.I)
@@ -190,7 +194,9 @@ def canonical(title,game,aliases):
     n=re.sub(r'(?<![\w.])(?!151\s+booster[ -]+bundle\b)\d+\s*(?:x\s*)?(?:boosters?|boosterpacks?|packs?)\b(?![ -]*(?:box|display)\b)',' ',n)
     n=re.sub(r'\b\d+er\b',' ',n)
     for pattern,replacement in DESCRIPTORS:n=re.sub(pattern,replacement,n)
-    n=re.sub(r'\b(?:pokemon|dragon ball|super|fusion world|masters|one piece|trading card game|card game|tcg|default title|englisch|english|german|deutsch|eng|ger|de|en|neu|ovp|sealed|original|vorbestellung|vorbestellbar|preorder|pre order)\b',' ',n)
+    if game != 6:
+        n=re.sub(r'\bsuper\b',' ',n)
+    n=re.sub(r'\b(?:pokemon|dragon ball|fusion world|masters|one piece|trading card game|card game|tcg|default title|englisch|english|german|deutsch|eng|ger|de|en|neu|ovp|sealed|original|vorbestellung|vorbestellbar|preorder|pre order)\b',' ',n)
     n=re.sub(r'\b\d{4} \d{2} \d{2}\b|\b\d{2}\.\d{2}\.\d{4}\b',' ',n)
     n=re.sub(r'\bvol\.?\s*(\d+)',r'vol \1',n)
     return ' '.join(n.split()).strip(' .')
@@ -215,13 +221,15 @@ def match_offer(o,cfg,state):
     if not cfg.get('price_comparison',{}).get('enabled') or not cfg.get('price_comparison',{}).get('automatic_catalog'):return None
     from .rules import franchise,language
     from .cardmarket import GAMES
-    from .product_types import single_pack_variant, NON_SEALED
+    from .product_types import single_pack_variant, NON_SEALED, format_words
     game=next((g for g,f in GAMES.items() if f==(o.get('franchise') or franchise(dict(o,description=''),cfg))),None)
     detected=language(o)
     lang=o.get('language') or detected
     if game is None or lang not in (('DE','EN') if game==6 else ('EN',)) or o.get('currency')!='EUR':return None
     if detected not in ('UNKNOWN',lang):return None
     title=o['title']+' '+o.get('variant','')
+    if game == 6:
+        title = format_words(title)
     if re.search(NON_SEALED,title,re.I):return None
     if re.search(r'\b(?:\d+\s*[x×]|[2-9]\d*er[ -]+set)\s*.*\bbooster[ -]*bundle|\bbooster[ -]*bundle\s*[x×]\s*\d+',title,re.I):
         return None
