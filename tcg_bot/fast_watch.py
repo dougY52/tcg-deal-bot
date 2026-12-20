@@ -120,7 +120,7 @@ def select(cfg, state, now=None):
         if re.search(NON_SEALED,o['title']+' '+o.get('variant',''),re.I):continue
         if now < record.get('retry_after',0):continue
         shop=shops.get(o['shop'],{})
-        if cfg.get('_fresh_lane') and shop.get('adapter') in ('vedes','duo'):continue
+        if cfg.get('_fresh_lane') and shop.get('adapter') == 'duo':continue
         interval=shop.get('min_live_interval_seconds',0)
         if interval and now-state.get('retailer_live_checks',{}).get(o['shop'],0)<interval:continue
         if o['shop'] in shops and not excluded_franchise(o['title'] + ' ' + o.get('variant', ''), cfg):

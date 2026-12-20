@@ -1,40 +1,13 @@
-"""Public-form/status contracts, including local-only stock and selected Qwik offers."""
-import copy
-import html
+"""Selected duo seller, local-alert formatting and source retirement checks."""
 import json
 import unittest
 from pathlib import Path
-from unittest.mock import patch
-from tcg_bot import local_retail as r, preorders as p, fast_watch as f, cloud_reader
-from tcg_bot.__main__ import load_config
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
 
-PID='61214461';SID='100971990';UUID='33455728-b070-4a6f-9fa1-77e18279e651'
-URL='https://www.vedes.com/p/dragon-ball-fb11-display-'+PID+'?subsidiary%5B__identity%5D='+SID
-TITLE='Dragon Ball Fusion World FB11 Brightness of Hope Display EN'
-REGION=dict(postal_code='65934',latitude=50.1038972,longitude=8.5756857,radius_km=50)
-SHOP=dict(id='vedes',name='VEDES',base_url='https://www.vedes.com',adapter='vedes',currency='EUR',max_pages=1,marketplace=True,local_region=REGION)
-def body(price=99.99,cart=True,selector=False):
-    item=dict(item_id=PID,subsidiary_id=SID,retailer_id=SID,item_name=TITLE,item_url=URL,item_ean='0196214142152',price=price,currency='EUR')
-    product={'@type':'Product','sku':PID,'name':TITLE,'description':'24 Boosterpacks','offers':{'@type':'AggregateOffer','lowPrice':1,'highPrice':199}}
-    status=URL.replace('/p/','/status/json/')
-    return ('<script type="application/ld+json">'+json.dumps(product)+'</script>'+
-        '<script data-current-location="'+html.escape(json.dumps(REGION|{'zip':'65934'}),quote=True)+'"></script>'+
-        '<form method="post" action="/basketupdate/addtobasket" data-ga4="AddArticleToCart" data-ga4-product="'+html.escape(json.dumps({'items':[item]}),quote=True)+'">'+
-        '<h1>'+TITLE+'</h1><input data-ff-cart-event-trigger-receive="'+SID+'_'+UUID+'">'+
-        ('<select data-options-uri="'+html.escape(status,quote=True)+'"></select>' if selector else '<span data-subsidiaries-uri="'+html.escape(status,quote=True)+'"></span>')+
-        '<input data-form-target="service" value="sendHome"><input data-form-target="service" value="reserve">'+
-        '<a data-modal="/modals/showcontentpage?contentPage%5B__identity%5D='+UUID+'&amp;subsidiary%5B__identity%5D='+SID+'">Impressum</a>'+
-        '<button '+('' if cart else 'disabled')+'>In den Warenkorb</button></form>')
-def status(stock=5,distance=10):
-    return [dict(value=SID,productIdentity=UUID,subsidiaryProductStatus=UUID,stock=stock,distance=distance,
-        availableServices=dict(sendHome=True,reserve=True),shippingPrice='4,99 €',
-        subsidiary=dict(name='Example GmbH',zip='65934',country='Germany',street='Teststraße',streetNumber='1',city='Frankfurt'))]
-class Client:
-    def __init__(self):self.page=body();self.status=status();self.calls=[]
-    def text(self,url):
-        self.calls.append(url)
-        return 'Example GmbH 65934 Telefon: 123 Geschäftsführer: Test' if '/modals/' in url else self.page
-    def get(self,url):self.calls.append(url);return copy.deepcopy(self.status)
+from tcg_bot import local_retail as r, fast_watch as f, cloud_reader
+from tcg_bot.__main__ import ADAPTERS, load_config, load_state, save_state
+
 
 def duo_body(quantity=3,disabled=False,price=95.99,live_price=None,product_id='32E0448B'):
     objs=[]
@@ -54,35 +27,6 @@ DUO=dict(id='duo',name='duo',adapter='duo',currency='EUR',base_url='https://www.
 DUOURL='https://www.duo-shop.de/offers/pokemon-box-32E0448B/'
 
 class LocalRetailTests(unittest.TestCase):
-    def test_live_seller_price_over_aggregate(self):
-        rows,error=r.vedes_rows(SHOP,body(),URL,status(),True)
-        self.assertIsNone(error);self.assertEqual(rows[0]['price'],'99.99');self.assertEqual(rows[0]['shipping_cost'],'4.99');self.assertTrue(rows[0]['available'])
-    def test_local_and_delivery_separate(self):
-        rows,_=r.vedes_rows(SHOP,body(),URL,status(),True)
-        self.assertEqual({o['channel'] for o in rows},{'online','pickup'});self.assertEqual(len({o['variant_id'] for o in rows}),2)
-        self.assertTrue(rows[1]['store_stock_confirmed'])
-    def test_wrong_origin_distance_never_local(self):
-        for page,states in [(body().replace('65934','60313'),status()),(body(),status(distance=51)),(body(),status(distance=float('nan')))]:
-            rows,_=r.vedes_rows(SHOP,page,URL,states,True);self.assertEqual([o['channel'] for o in rows],['online'])
-    def test_zero_stock_or_no_cart_no_alert(self):
-        for page,states in [(body(),status(0)),(body(cart=False),status()),(body(),status(float('nan')))]:
-            rows,_=r.vedes_rows(SHOP,page,URL,states,True);self.assertTrue(all(o['available'] is not True for o in rows))
-    def test_wrong_variant_and_seller_rejected(self):
-        for field,value in [('value','999999999'),('productIdentity','wrong'),('subsidiaryProductStatus','not-id')]:
-            states=status();states[0][field]=value;self.assertEqual(r.vedes_rows(SHOP,body(),URL,states,True)[0],[])
-    def test_canonical_page_other_selected_seller_rejected(self):
-        self.assertIsNone(r.vedes_data(body().replace(SID,'999999999'),URL))
-    def test_reserve_requires_positive_stock(self):
-        states=status(0);rows,_=r.vedes_rows(SHOP,body(),URL,states,True);self.assertFalse(rows[1]['store_stock_confirmed'])
-    def test_selected_branch_not_generic_shop_stock(self):
-        shop=SHOP|{'branches':{'100642830':dict(name='Faix Darmstadt',postal_code='64283',latitude=49.8706922,longitude=8.6533294)}}
-        states=status();states[0]['availableServices']['reserve']=False
-        states.append(dict(states[0],value='100642830',stock=8,distance=999,availableServices=dict(sendHome=False,reserve=True),subsidiary=dict(name='Faix Darmstadt',zip='64283',country='Germany')))
-        rows,_=r.vedes_rows(shop,body(selector=True),URL,states,True)
-        local=next(o for o in rows if o.get('store_id')=='100642830')
-        self.assertTrue(local['store_stock_confirmed']);self.assertLess(local['distance_km'],50)
-        states[1]['subsidiary']['zip']='99999'
-        self.assertFalse(any(o.get('store_id')=='100642830' for o in r.vedes_rows(shop,body(selector=True),URL,states,True)[0]))
     def test_unknown_language_not_shop_locale(self):
         o=dict(title='Pokemon Dunkelnacht Box',variant='',description='Eine tolle deutsche Webseite',product_id='x')
         self.assertEqual(r.language(r.evidence_language(o,{})),'UNKNOWN')
@@ -94,10 +38,7 @@ class LocalRetailTests(unittest.TestCase):
     def test_duo_disabled_zero_wrong_variant_or_stale_price(self):
         for changes in [dict(disabled=True),dict(quantity=0),dict(live_price=79.99),dict(product_id='BAD')]:
             rows,_=r.duo_rows(DUO,duo_body(**changes),DUOURL);self.assertFalse(any(o['available'] for o in rows))
-    def test_hidden_parent_and_waitlist_never_confirm(self):
-        self.assertEqual(r.vedes_rows(SHOP,'<div hidden>'+body()+'</div>',URL,status(),True)[0],[])
-        rows,_=r.vedes_rows(SHOP,body().replace('</form>','Waitlist</form>'),URL,status(),True)
-        self.assertFalse(any(o['available'] for o in rows))
+    def test_disabled_fieldset_never_confirms(self):
         rows,_=r.duo_rows(DUO,duo_body().replace('<button','<fieldset disabled><button').replace('</button>','</button></fieldset>'),DUOURL)
         self.assertFalse(any(o['available'] for o in rows))
     def test_duo_unknown_seller_not_trusted(self):
@@ -114,23 +55,75 @@ class LocalRetailTests(unittest.TestCase):
         self.assertEqual(len(state['fast_targets']),1)
         self.assertFalse(next(iter(state['fast_targets'].values()))['offer'].get('discovery_only'))
     def test_cloud_allowlist(self):
-        for url in [URL,URL.replace('/p/','/status/json/'),DUOURL,'https://www.faix.de/faix-online-shop-darmstadt/c/impressum']:self.assertTrue(cloud_reader.target_allowed(url),url)
-        for url in [URL+'&token=x',URL.replace(SID,'oops'),'https://www.duo-shop.de/account','https://www.vedes.com/basketupdate/addtobasket','https://www.faix.de/other/status/json/x?subsidiary%5B__identity%5D='+SID]:self.assertFalse(cloud_reader.target_allowed(url),url)
+        self.assertTrue(cloud_reader.target_allowed(DUOURL))
+        for url in [DUOURL+'?token=x', 'https://www.duo-shop.de/account',
+                    'https://www.vedes.com/p/test-61214461?subsidiary%5B__identity%5D=100971990',
+                    'https://www.faix.de/faix-online-shop-darmstadt/c/impressum',
+                    'https://www.vedes.com/robots.txt', 'https://www.faix.de/robots.txt']:
+            self.assertFalse(cloud_reader.target_allowed(url),url)
     def test_budget_respected_for_fresh_phase_too(self):
         cfg=load_config('config/config.json');o=r.duo_rows(DUO,duo_body(),DUOURL)[0][0]
         state={'fast_targets':{o['key']:{'offer':o}},'retailer_live_checks':{'duo':10000}}
         self.assertEqual(f.select(cfg,state,10001),[]);self.assertEqual(len(f.select(cfg,state,15400)),1)
-    def test_integrated_dedupe_restock_and_live_price(self):
-        cfg=load_config('config/config.json');cfg['shops']=[SHOP];cfg['preorder_watch']['trusted_shop_ids']=['vedes'];cfg['_fast_lane']=True
-        client=Client();o=r.vedes_live(SHOP,client,URL)[0][0];cfg['_fast_keys']=[o['key']];cfg['_fast_groups']={o['key']:0}
-        state={};now=1791021600
-        first=p.scan([o],cfg,state,client,now)[1];self.assertEqual(len(first),1)
-        p.delivered(state,first[0],now,'synthetic-message')
-        self.assertEqual(p.scan([o],cfg,state,client,now+300)[1],[])
-        client.status=status(0);self.assertEqual(p.scan([o],cfg,state,client,now+600)[1],[])
-        client.status=status();client.page=body(price=89.99)
-        deals=p.scan([o],cfg,state,client,now+900)[1];self.assertEqual(len(deals),1);self.assertEqual(deals[0]['price'],'89.99');self.assertGreater(deals[0]['episode'],0)
     def test_local_payload_not_delivery_or_preorder(self):
-        row=r.vedes_rows(SHOP,body(),URL,status(),True)[0][1]
+        row=r.duo_rows(DUO,duo_body(),DUOURL)[0][0]
+        row.update(channel='pickup',store_name='Beispiel',store_address='Test 1',distance_km=5,
+                   stock_quantity=3,store_stock_confirmed=True,shipping_cost=None)
         row.update(language='EN',pricing={'strong':False,'why':'Geprüfter Retailpreis'})
         msg=f.payload(row)['embeds'][0];self.assertIn('FILIALBESTAND',msg['title']);self.assertNotIn('Versand:',msg['description']);self.assertIn('Reservierungsbestätigung',msg['description'])
+
+    def test_duo_discovery_requires_same_seller_and_product(self):
+        row = r.duo_rows(DUO, duo_body(), DUOURL)[0][0]
+        hint = dict(row, discovery_only=True, variant_id='discovery-'+row['product_id'])
+        client = Mock()
+        client.text.return_value = duo_body()
+        self.assertEqual(r.live(hint, DUO, client, 0), (row, None))
+        for change in (dict(seller_id='other'), dict(product_id='other')):
+            self.assertIsNone(r.live(hint | change, DUO, client, 0)[0])
+
+    def test_only_active_duo_probe(self):
+        from scripts import check_local_retail
+        cfg = load_config('config/config.json')
+        self.assertFalse({'faix', 'vedes'} & set(ADAPTERS))
+        self.assertNotRegex(json.dumps(cfg,default=str).lower(), 'faix|vedes')
+        active = next(s for s in cfg['shops'] if s['id']=='duo')
+        with patch.object(check_local_retail,'Client') as client, patch('builtins.print'):
+            with patch.object(check_local_retail,'duo_rows',return_value=([{'seller_verified':True}],None)):
+                check_local_retail.main()
+            client.return_value.text.assert_called_once_with(active['health_product_url'])
+            client.return_value.close.assert_called_once()
+            with patch.object(check_local_retail,'duo_rows',return_value=([],'BAD_PRODUCT')):
+                with self.assertRaises(RuntimeError):
+                    check_local_retail.main()
+
+    def test_legacy_state_cleanup_keeps_receipts_and_unrelated_quotes(self):
+        def records():
+            return {k:{'shop':k, 'product_key':k} for k in ('vedes','faix','duo','faix-example')}
+        targets = {k+':1':{'offer':v} for k,v in records().items()}
+        state = dict(version=1,offers={},fast_targets=targets,preorder_tracking=targets,
+            preorder_quotes=records(),daily_price_overview={'offers':records()},
+            preorder_products={k:dict(last_alert={'at':1},board_key='box',daily_lows=[[1,1]],
+                                    retail_observation={'price':'1'}) for k in records()},
+            retail_research=dict(references={'one':{'source_shop':'faix'},'two':{'url':'https://www.vedes.com/p/item'},
+                'three':{'source_shop':'duo'}},checks={'one':{},'two':{},'three':{}}),
+            retailer_coverage={'faix-local':{},'vedes-pokemon':{},'duo-tcg':{}},
+            market_history={'vedes:2':dict(retailer='vedes:22',last_seen=1,samples=[],identity='box',available=True)},
+            market_sent={'box':{'offer':'vedes:2'}},http_backoff={'www.faix.de':1,'www.duo-shop.de':2})
+        with TemporaryDirectory() as folder:
+            path=Path(folder)/'state.json'
+            save_state(path,state)
+            clean=load_state(path)
+            save_state(path,clean)
+            self.assertEqual(clean,load_state(path))
+        self.assertEqual(set(clean['fast_targets']),{'duo:1','faix-example:1'})
+        self.assertEqual(clean['preorder_tracking'],clean['fast_targets'])
+        self.assertEqual(set(clean['preorder_quotes']),{'duo','faix-example'})
+        self.assertEqual(clean['daily_price_overview']['offers'],clean['preorder_quotes'])
+        self.assertEqual(clean['preorder_products']['faix'],{'last_alert':{'at':1}})
+        self.assertEqual(clean['preorder_products']['duo'],state['preorder_products']['duo'])
+        self.assertEqual(clean['market_sent'],state['market_sent'])
+        self.assertEqual(clean['market_history'],{})
+        self.assertEqual(set(clean['retailer_coverage']),{'duo-tcg'})
+        self.assertEqual(clean['http_backoff'],{'www.duo-shop.de':2})
+        for group in ('checks','references'):
+            self.assertEqual(set(clean['retail_research'][group]),{'three'})

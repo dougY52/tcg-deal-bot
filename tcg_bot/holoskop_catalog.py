@@ -9,6 +9,7 @@ from urllib.parse import urljoin
 from .deal_board import quantity
 from .deal_details import pack_counts, collection_variant
 from .http import FetchError
+from .retired_sources import SELLER as RETIRED_SELLER
 from .tcgcheck import key, amount, fold
 
 HOST = 'https://holoskop.de/'
@@ -70,7 +71,9 @@ def quote(text):
     values = PRICE.findall(text)
     if len(values) != 2 or 'Vorbestellung' in text or 'Keine Angebote' in text:
         return None
-    (gross, a, shop, live, count), (item, b, _, other, n) = values
+    (gross, a, shop, live, count), (item, b, item_shop, other, n) = values
+    if RETIRED_SELLER.search(shop) or RETIRED_SELLER.search(item_shop):
+        return None
     price, total = amount(item), amount(gross)
     if (a.lower() != 'inkl' or b.lower() != 'zzgl' or (live,count) != (other,n)
             or not 0 < int(live) <= int(count) or not price or not total
@@ -90,13 +93,16 @@ def parse(html, page):
     if not pages and page != 1:
         raise ValueError('Missing page identity')
     rows = {}
+    recognized = False
     for slug, title, tokens in doc.cards:
         name = ' '.join(' '.join(title).split())
         if not slug or not 3 < len(name) < 225:
             continue
-        prices = quote(' '.join(' '.join(tokens).split())[:650])
+        body = ' '.join(' '.join(tokens).split())[:650]
+        prices = quote(body)
+        recognized |= bool(prices or (RETIRED_SELLER.search(body) and len(PRICE.findall(body)) == 2))
         rows[slug] = dict(name=name, **(prices or {}))
-    if not rows or len(rows)>60 or (not any(row.get('total') for row in rows.values())
+    if not rows or len(rows)>60 or (not recognized
             and 'inkl. Versand bei' in text):
         raise ValueError('Unrecognized price layout')
     return rows, min(16,int(pages[2])) if pages else 1
@@ -162,7 +168,8 @@ def find(row, mapping, cache, now):
         return None
     slug = index.get(identify(row,mapping))
     entry = cache.get('listings',{}).get(slug)
-    if (entry and entry.get('total') and 0 <= now-entry['at'] <= MAX_AGE
+    if (entry and entry.get('total') and not RETIRED_SELLER.search(entry.get('seller',''))
+            and 0 <= now-entry['at'] <= MAX_AGE
             and PATH.fullmatch(HOST+'produkt/deutsch/'+slug+'/')):
         packs = quantity(row,mapping)
         if not (entry.get('packs') and packs and entry['packs'] != packs):
