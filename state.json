@@ -3,11 +3,11 @@
     "delivered": {},
     "sources": {
       "mydealz-new": {
-        "checked_at": 1797729043.968413,
+        "checked_at": 1797729334.7243948,
         "status": "ok"
       },
       "mydealz-pokemon": {
-        "checked_at": 1797729043.968413,
+        "checked_at": 1797729334.7243948,
         "status": "ok"
       },
       "restockradar": {
@@ -38,18 +38,18 @@
     },
     "sources": {
       "bisafans-public": {
-        "checked_at": 1797729045.292278,
+        "checked_at": 1797729336.2888966,
         "failures": 0,
-        "last_success": 1797729045.292278,
+        "last_success": 1797729336.2888966,
         "retry_at": 0,
         "status": "ok"
       },
       "drop-uk-public": {
-        "checked_at": 1797729045.292278,
-        "failures": 0,
+        "checked_at": 1797729336.2888966,
+        "failures": 1,
         "last_success": 1797729045.292278,
-        "retry_at": 0,
-        "status": "ok"
+        "retry_at": 1797729636.2888966,
+        "status": "unavailable"
       },
       "drop-us-public": {
         "checked_at": 1797729045.292278,
@@ -59,24 +59,24 @@
         "status": "unavailable"
       },
       "galar-public-discord": {
-        "checked_at": 1797729045.292278,
+        "checked_at": 1797729336.2888966,
         "failures": 0,
-        "last_success": 1797729045.292278,
+        "last_success": 1797729336.2888966,
         "retry_at": 0,
         "status": "ok"
       },
       "pc-de-store": {
-        "checked_at": 1797729045.292278,
+        "checked_at": 1797729336.2888966,
         "clear_count": 0,
         "failures": 6,
-        "retry_at": 1797729285.292278,
+        "retry_at": 1797729576.2888966,
         "status": "blocked"
       },
       "pokehunt-public": {
-        "checked_at": 1797728757.9265532,
-        "failures": 1,
+        "checked_at": 1797729336.2888966,
+        "failures": 2,
         "last_success": 1797728453.0325968,
-        "retry_at": 1797729057.9265532,
+        "retry_at": 1797729936.2888966,
         "status": "unavailable"
       },
       "reddit-de-public": {
@@ -98,10 +98,10 @@
     "acknowledged": false,
     "active": false,
     "attempts": 0,
-    "checked_at": 1797729043.968413,
-    "clear_count": 290,
+    "checked_at": 1797729334.7243948,
+    "clear_count": 291,
     "retry_at": 0,
-    "signal_checked_at": 1797729022.07,
+    "signal_checked_at": 1797729322.239,
     "signal_retry_at": 1797693744.2325718,
     "wave": 2,
     "wave_started_at": 1797268238.9344416
