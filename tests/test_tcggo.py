@@ -136,7 +136,8 @@ class Prices(TestCase):
         response=build.return_value.open.return_value.__enter__.return_value
         response.read.return_value=b'{"data":[]}'
         response.status=200
-        response.url='https://cardmarket-api-tcg.p.rapidapi.com/v1/tcgapi/pokemon/products/search?cardmarket_ids=719695%2C719696'
+        response.url=('https://cardmarket-api-tcg.p.rapidapi.com/pokemon/products/search'
+                      '?cardmarket_ids=719695%2C719696&sort=relevance')
         go.request_prices(6,[719695,719696],KEY)
         req=build.return_value.open.call_args.args[0]
         self.assertEqual(req.full_url,response.url)
@@ -145,6 +146,37 @@ class Prices(TestCase):
         self.assertIsInstance(build.call_args.args[0],go.NoRedirect)
         for ids in ([],[1,1],list(range(1,22)),[True],['2']):
             with self.assertRaises(ValueError):go.request_prices(6,ids,KEY)
+        build.return_value.open.assert_called_once()
+
+    @patch('tcg_bot.tcggo.urllib.request.build_opener')
+    def test_one_piece_batch_matches_playground_and_preserves_language(self,build):
+        ids = [802153,867331,750599,765986]
+        response = build.return_value.open.return_value.__enter__.return_value
+        response.status = 200
+        response.url = ('https://cardmarket-api-tcg.p.rapidapi.com/one-piece/products/search'
+                        '?cardmarket_ids=802153%2C867331%2C750599%2C765986&sort=relevance')
+        response.headers = {'x-ratelimit-requests-limit':'100','x-ratelimit-requests-remaining':'98'}
+        # A TCGGO catalogue entry can have a generic price but no EN quote or EU MSRP.
+        item = dict(id=31436,cardmarket_id=802153,lang='en',msrp=None,
+                    tcggo_url='https://www.tcggo.com/one-piece/royal-blood/royal-blood-booster-box',
+                    prices={'cardmarket':dict(currency='EUR',lowest=155,lowest_DE=20,available_items=248)})
+        response.read.return_value = json.dumps({'data':[item],'results':1}).encode()
+        payload, remaining, limit = go.request_prices(18,ids,KEY)
+        build.return_value.open.assert_called_once()
+        self.assertEqual(build.return_value.open.call_args.args[0].full_url,response.url)
+        self.assertEqual((remaining,limit),('98','100'))
+        self.assertFalse(go.parse(payload,18,ids,NOW))
+
+    @patch('tcg_bot.tcggo.urllib.request.build_opener')
+    def test_failed_batch_never_retries_another_route_or_bypasses_hold(self,build):
+        state = {'tcggo':{'checks':{'6':{'719695':NOW}}}}
+        build.return_value.open.side_effect = HTTPError(URL,404,'Not Found',{},None)
+        reserve = Mock(return_value=True)
+        self.assertEqual(go.refresh(self.cfg,state,KEY,NOW,reserve),'http_404')
+        self.assertEqual(state['tcggo']['attempt']['requested'],20)
+        self.assertEqual(go.refresh(self.cfg,state,KEY,NOW+86399,reserve),'cooldown')
+        self.assertEqual(state['tcggo']['retry_at'],NOW+86400)
+        reserve.assert_called_once_with(NOW)
         build.return_value.open.assert_called_once()
 
     @patch.object(subprocess,'run')
