@@ -54,6 +54,8 @@ def reviewed_match_product(o, cfg):
     from .product_types import NON_SEALED
     if re.search(NON_SEALED,title,re.I):
         return None
+    if re.search(r'\b(?:\d+\s*[x×]|[2-9]\d*er[ -]+set)\s*.*\bbooster[ -]*bundle|\bbooster[ -]*bundle\s*[x×]\s*\d+',title,re.I):
+        return None
     if (single_pack_variant(o.get('variant','')) or
             re.search(r'\b(?:case|repack|opened|unsealed|resealed|b-ware|non-english|asia|japanisch|japanese|korean|chinesisch|enhanced|reprint|unlimited|collector|1st|2nd|first edition|second edition)\b', title, re.I) or
             re.search(r'\b\d+\s*[x×]\s*(?:display|box|bundle|etb)',title,re.I)):
@@ -65,7 +67,7 @@ def reviewed_match_product(o, cfg):
         return None
     codes = {prefix.upper()+f'{int(number):02d}' for prefix,number in re.findall(r'\b(FB|BT|OP|EB|PRB)[ -]?(\d+)\b',title,re.I)}
     text = title+' '+o.get('description','')
-    counts = {int(n) for n in re.findall(r'\b(\d{1,3})\s*(?:[x×]\s*)?(?:boosters?|boosterpacks?|packs?)\b', text, re.I)}
+    counts = {int(n) for n in re.findall(r'\b(?!151\s+booster[ -]+bundle\b)(\d{1,3})\s*(?:[x×]\s*)?(?:boosters?|boosterpacks?|packs?)\b', text, re.I)}
     counts.update(int(n) for n in re.findall(r'\b(\d{1,2})er[ -]*(?:booster[ -]*)?display',title,re.I))
     counts.discard(1)
     if o.get('packs'):
@@ -223,7 +225,7 @@ def reviewed_price_cap(o, cfg, now=None):
     if region_edition(o) != 'standard' or re.search(r'\b(?:japanisch|japanese|korean|koreanisch|chinese|chinesisch|asia|non-english|reprint|unlimited|collector edition|1st edition|2nd edition)\b', title, re.I):
         return None
     kind = product_kind(title)
-    counts = {int(n) for n in re.findall(r'(?<![\w.])(\d{1,3})\s*(?:[x×]\s*)?(?:boosterpacks?|booster[ -]packs?|boosters?|packs?)\b',
+    counts = {int(n) for n in re.findall(r'(?<![\w.])(?!151\s+booster[ -]+bundle\b)(\d{1,3})\s*(?:[x×]\s*)?(?:boosterpacks?|booster[ -]packs?|boosters?|packs?)\b',
               title+' '+str(o.get('description','')),re.I)} - {1}
     counts.update(int(n) for n in re.findall(r'\b(\d{1,2})er[ -]*(?:booster[ -]*)?display\b',title,re.I))
     if o.get('packs'):
@@ -667,7 +669,14 @@ def assess(o, cfg, state, now):
         code, label = 'retail_cap_exceeded', '🔴 Hoher Retail-Aufschlag – kein Deal'
         market_candidate = None
         explanation += ' Der Artikelpreis übersteigt die Prüfgrenze zur UVP laut TCGCHECK.'
+    from . import tcggo
+    extra = tcggo.lookup(o,mapping,state,now) if cfg['price_comparison'].get('tcggo') else None
+    if extra and extra['msrp'] and price > reviewed_price_limit({'price_eur':extra['msrp']},cfg):
+        code, label = 'retail_cap_exceeded', '🔴 Hoher Aufschlag gegenüber der EU-UVP laut TCGGO'
+        market_candidate = None
+        explanation += ' Der Artikelpreis übersteigt die Prüfgrenze zur EU-UVP laut TCGGO.'
     return {'code':code,'label':label,'explanation':explanation,'retail':retail,'cardmarket':cm,'tcgcheck':portal,
+            'tcggo':extra,
             'normal_price_context':context, 'market_candidate':market_candidate,
             'mapping':mapping,'under_cardmarket_trend':under_cm,'next_shop':next_shop,
             'shipping_verified':shipping_verified, 'lower_peer_price':str(competitor) if competitor is not None else None,
@@ -757,6 +766,7 @@ def compact(o, cfg, state, now):
 
 def validate_config(settings):
     assert isinstance(settings.get('enabled'),bool)
+    assert isinstance(settings.get('tcggo',False),bool)
     assert isinstance(settings.get('automatic_catalog',False),bool)
     assert isinstance(settings.get('market_candidate_enabled',False),bool)
     assert isinstance(settings.get('normal_price_context_enabled',False),bool)

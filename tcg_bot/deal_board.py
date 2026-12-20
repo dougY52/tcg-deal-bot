@@ -148,6 +148,13 @@ def board(row, result, state, now):
     from .holoskop import reference
     alternative = reference(row, mapping, state, now)
     score = rating(result, price, total, low, days, peer, check)
+    extra = result.get('tcggo')
+    if extra and score is not None:
+        # Only cap the verdict. Neither a market low nor a third-party MSRP
+        # can establish verified retail, stock or a green alert.
+        floor = extra['eu_low'] or extra['low']
+        if (floor and price > D(floor)) or (extra['msrp'] and price > D(extra['msrp'])):
+            score = min(score, D('5.9'))
     if (alternative and alternative.get('total') and score is not None
             and not pickup and total > D(alternative['total'])):
         score = min(score, D('5.9'))
@@ -182,8 +189,10 @@ def board(row, result, state, now):
     if uvp:
         label = 'UVP' if ctx['msrp'] else 'UVP laut Händler'
         lines.append('🏷️ ' + label + '  ' + link(money(uvp['price_eur']), uvp['url']))
-    elif not check or not check['uvp']:
+    elif not (check and check['uvp']) and not (extra and extra['msrp']):
         lines.append('🏷️ UVP  nicht bestätigt')
+    if extra and extra['msrp']:
+        lines.append('🏷️ EU-UVP laut TCGGO  ' + money(extra['msrp']))
     if check:
         stamp = datetime.fromtimestamp(check['at'], BERLIN).strftime('%d.%m. %H:%M')
         if check['uvp']:
@@ -195,6 +204,17 @@ def board(row, result, state, now):
             lines.append('🔎 ' + link('TCGCHECK', check['url']) + '  ' + listed + ' · ' + stamp + ' · ohne Versand')
     elif family in ('Pokémon','One Piece'):
         lines.append('🔎 TCGCHECK  kein aktueller Vergleich')
+    if extra:
+        stamp = datetime.fromtimestamp(extra['at'],BERLIN).strftime('%d.%m. %H:%M')
+        items = []
+        if extra['low']:
+            items.append('ab ' + money(extra['low']))
+        if extra['eu_low']:
+            items.append('EU-Filter ab ' + money(extra['eu_low']))
+        source = link('TCGGO', extra['url'])
+        if items:
+            source += ' · CM ' + extra['language'] + '  ' + ' · '.join(items) + ' · ohne Versand'
+        lines.append('🔎 ' + source + ' · ' + stamp)
     if alternative:
         lines.append('🔍 ' + alternative['text'])
     if normal and normal != uvp:

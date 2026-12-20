@@ -403,7 +403,9 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     live_cfg['_fast_keys'] = [o['key'] for o in selected]
     live_cfg['_fast_groups'] = {o['key']: priority(o) for o in selected}
     live_cfg['preorder_watch'].update(max_live_checks=len(selected), validation_seconds=settings['live_seconds'])
-    from . import holoskop
+    from . import holoskop, tcggo
+    if cfg.get('price_comparison',{}).get('tcggo'):
+        report['tcggo'] = tcggo.coverage(state, now)
     live_cfg['_fast_preloaded'], report['holoskop'] = holoskop.alongside(
         cfg, state, client, now, lambda: fetch_live(selected, cfg, client, now))
     for item in stock_report:

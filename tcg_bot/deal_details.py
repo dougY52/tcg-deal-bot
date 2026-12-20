@@ -11,7 +11,7 @@ BERLIN = ZoneInfo('Europe/Berlin')
 def pack_counts(o):
     text = ' '.join(str(o.get(k) or '') for k in ('title', 'variant', 'description'))
     counts = {int(n) for n in re.findall(
-        r'(?<![\w.])(\d{1,3})\s*(?:[x×]\s*)?(?:booster[ -]?packs?|boosters?|packs?)\b'
+        r'(?<![\w.])(?!151\s+booster[ -]+bundle\b)(\d{1,3})\s*(?:[x×]\s*)?(?:booster[ -]?packs?|boosters?|packs?)\b'
         r'(?![ -]*(?:box|display)\b)', text, re.I)}
     counts.update(int(n) for n in re.findall(r'\b(\d{1,2})er[ -]*(?:booster[ -]*)?display\b', text, re.I))
     counts.update(int(n) for n in re.findall(r'\b(\d{1,2})\s*[x×]\s*\d+\s*(?:karten|cards)\b', text, re.I))

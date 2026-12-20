@@ -545,6 +545,10 @@ def summary(report):
         drops = report['drop_watch']
         text += f"## Drop- und Warteschlangen-Hinweise\n\nGesendet: {drops['sent']} (keine Kaufbestätigung)\n\n"
         text += '\n'.join('- '+s['id']+': '+s['status'] for s in drops['sources'])+'\n\n'
+    if report.get('tcggo'):
+        check = report['tcggo']
+        text += (f"\nTCGGO · {check['products']} aktuelle Produkte · {check['de']} deutsche CM-Preise · "
+                 f"{check['msrp']} EU-UVP\n")
     if report.get('holoskop'):
         check = report['holoskop']
         text += (f"\nHoloskop · {check['status']} · {check.get('fetched',0)} Seiten abgerufen · "

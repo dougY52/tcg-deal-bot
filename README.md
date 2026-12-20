@@ -197,6 +197,8 @@ Browser-Zugriff für Müller/MediaMarkt und offizielle Pokémon-Center-Hinweise:
 
 ## Öffentliche Händler-Schnittstellen
 
+[TCGGO einrichten und Preisfelder prüfen](TCGGO.md) · optionale EU-UVP und sprachspezifische Cardmarket-Preise.
+
 Die [Recherche vom 25.10.2026](RETAILER-RESEARCH.md) dokumentiert 38 lokal und auf GitHub geprüfte Quellen, öffentliche Katalogabfragen und bestehende Zugangsgrenzen. Saturns zusätzliche API-Suche liefert nur Produktlinks; Alerts benötigen weiterhin Live-Validierung der Produktseite. Die öffentliche API-Profil-Datei `config/public-mms-queries.json` gehört zur Konfiguration und muss bei einer Kopie mitgenommen werden.
 
 ### duo
