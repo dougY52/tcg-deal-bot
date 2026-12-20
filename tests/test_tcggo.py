@@ -107,7 +107,10 @@ class Prices(TestCase):
 
     @patch('tcg_bot.tcggo.request_prices')
     def test_success_and_headers(self,request):
-        for remaining,limit,wait in [('99','100',1800),('10','100',86400),(None,None,86400),('999','3000',86400)]:
+        cases = [('99','100',1800),('11','100',1800),('10','100',86400),('0','100',86400),
+                 (None,None,86400),('999','3000',86400),('100','100',86400),
+                 ('-1','100',86400),('99',None,86400),('99','50',86400)]
+        for remaining,limit,wait in cases:
             state={}
             request.return_value=({'data':[EXAMPLE]},remaining,limit)
             go.refresh(self.cfg,state,KEY,NOW,lambda t:True)
@@ -115,7 +118,7 @@ class Prices(TestCase):
             self.assertIsNotNone(go.lookup(ROW,self.mapping,state,NOW))
             self.assertEqual(go.refresh(self.cfg,state,KEY,NOW+wait-1,lambda t:True),'cooldown')
             self.assertNotIn(KEY,json.dumps(state))
-        self.assertEqual(request.call_count,4)
+        self.assertEqual(request.call_count,len(cases))
 
     @patch('tcg_bot.tcggo.request_prices')
     def test_failures_do_not_leak_key_or_renew_old_price(self,request):
@@ -147,33 +150,74 @@ class Prices(TestCase):
     def test_rolling_limit_survives_restarts(self,run):
         with TemporaryDirectory() as folder, patch.dict(os.environ,TCGGO_RAPIDAPI_KEY=KEY):
             path=Path(folder)
+            db={}
             for i in range(48):
-                self.assertTrue(job.reserve(NOW+1800*i,path))
-                self.assertFalse(job.reserve(NOW+1800*i+1799,path))
+                self.assertTrue(job.reserve(NOW+1800*i,db,path))
+                db={'attempt':dict(at=NOW+1800*i,status='ok',remaining=99-i,limit=100)}
+                self.assertFalse(job.reserve(NOW+1800*i+1799,db,path))
             self.assertEqual(run.call_count,144)
-            self.assertTrue(job.reserve(NOW+86400,path))
+            self.assertTrue(job.reserve(NOW+86400,db,path))
             self.assertNotIn('TCGGO_RAPIDAPI_KEY',run.call_args.kwargs['env'])
             self.assertNotIn(KEY,(path/'tcggo-usage.json').read_text())
-            self.assertFalse(job.reserve(NOW,path))
+            self.assertFalse(job.reserve(NOW,db,path))
 
     @patch.object(subprocess,'run',side_effect=subprocess.CalledProcessError(1,'push'))
     @patch('tcg_bot.tcggo.request_prices')
     def test_reservation_failure_blocks_request(self,request,run):
         with TemporaryDirectory() as folder,self.assertRaises(subprocess.CalledProcessError):
-            go.refresh(self.cfg,{},KEY,NOW,lambda stamp:job.reserve(stamp,Path(folder)))
+            go.refresh(self.cfg,{},KEY,NOW,lambda stamp:job.reserve(stamp,{},Path(folder)))
         request.assert_not_called()
 
+    @patch.object(subprocess,'run')
     @patch('tcg_bot.tcggo.request_prices')
-    def test_confirmed_first_transport_failure_and_quota_guard(self, request):
-        initial = 1797776181
-        state = {'tcggo':{'retry_at':initial+86400}}
+    def test_interrupted_scan_does_not_reuse_old_remaining(self,request,run):
+        with TemporaryDirectory() as folder:
+            path = Path(folder)
+            def scan(state, at):
+                return go.refresh(self.cfg,state,KEY,at,
+                                  lambda t:job.reserve(t,state['tcggo'],path))
+            state = {}
+            request.side_effect = [({'data':[EXAMPLE]},'99','100'),({'data':[]},'8','100'),
+                                   ({'data':[]},'99','100')]
+            self.assertEqual(scan(state,NOW),'ok')
+            # The second reservation is durable but the runner dies before
+            # saving the response. A fresh runner can see only the first result.
+            second = NOW + 1800
+            self.assertEqual(scan(deepcopy(state),second),'quota_pause')
+            for elapsed in (1800,3600,86399):
+                self.assertEqual(scan(state,second+elapsed),'budget')
+                self.assertEqual(scan({},second+elapsed),'budget')
+            self.assertEqual(request.call_count,2)
+            self.assertEqual(run.call_count,6)
+            self.assertEqual(scan(state,second+86400),'ok')
+            self.assertEqual(request.call_count,3)
+
+    @patch.object(subprocess,'run')
+    def test_lost_ledger_or_unconfirmed_result_cannot_reset_budget(self,run):
+        with TemporaryDirectory() as folder:
+            path = Path(folder)
+            budget = path/'tcggo-usage.json'
+            previous = dict(at=NOW,status='ok',remaining=90,limit=100)
+            self.assertFalse(job.reserve(NOW+1800,{'attempt':previous},path))
+            for history in ([],[NOW-1800],[NOW,NOW],[NOW+1],[NOW,NOW-1],[True]):
+                budget.write_text(json.dumps(history))
+                self.assertFalse(job.reserve(NOW+1800,{'attempt':previous},path))
+            budget.write_text(json.dumps([NOW]))
+            for change in (dict(status='timeout'),dict(remaining=10),dict(remaining=None),
+                           dict(limit=50),dict(at=NOW+20)):
+                self.assertFalse(job.reserve(NOW+1800,{'attempt':previous|change},path))
+            budget.write_text(json.dumps([NOW-60*i for i in reversed(range(48))]))
+            self.assertFalse(job.reserve(NOW+1800,{'attempt':previous},path))
+            run.assert_not_called()
+
+    @patch('tcg_bot.tcggo.request_prices')
+    def test_initial_call_and_quota_guard(self, request):
+        state = {}
         request.return_value=({'data':[EXAMPLE]},'98','100')
         reserve=Mock(return_value=True)
-        self.assertEqual(go.refresh(self.cfg,state,KEY,initial+1799,reserve),'cooldown')
-        reserve.assert_not_called()
-        self.assertEqual(go.refresh(self.cfg,state,KEY,initial+1800,lambda _: False),'budget')
+        self.assertEqual(go.refresh(self.cfg,state,KEY,NOW,lambda _: False),'budget')
         request.assert_not_called()
-        self.assertEqual(go.refresh(self.cfg,state,KEY,initial+1801,reserve),'ok')
+        self.assertEqual(go.refresh(self.cfg,state,KEY,NOW,reserve),'ok')
         request.assert_called_once_with(6,[719695],KEY)
         db=state['tcggo']
         self.assertEqual(db['attempt']['remaining'],98)
@@ -181,12 +225,12 @@ class Prices(TestCase):
         self.assertEqual(db['last']['with_language'],1)
         self.assertEqual(db['last']['with_msrp'],1)
         self.assertNotIn(KEY,json.dumps(state))
-        self.assertEqual(go.refresh(self.cfg,state,KEY,initial+3600,reserve),'cooldown')
-        self.assertNotIn(719695,go.batch(self.cfg,state,initial+3601)[1])
+        self.assertEqual(go.refresh(self.cfg,state,KEY,NOW+1799,reserve),'cooldown')
+        self.assertNotIn(719695,go.batch(self.cfg,state,NOW+1800)[1])
 
     @patch('tcg_bot.tcggo.request_prices')
-    def test_unrelated_holds_and_new_errors_are_never_shortened(self, request):
-        for db in ({'retry_at':1797862582},{'retry_at':1797862581,'attempt':{'status':'http_403'}}):
+    def test_holds_and_new_errors_are_never_shortened(self, request):
+        for db in ({'retry_at':1797862581},{'retry_at':1797862581,'attempt':{'status':'http_403'}}):
             self.assertEqual(go.refresh(self.cfg,{'tcggo':db},KEY,1797779999,Mock()),'cooldown')
         request.assert_not_called()
         for error, code in [(TimeoutError(KEY),'timeout'),(OSError(KEY),'transport_error'),

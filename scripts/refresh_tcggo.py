@@ -8,12 +8,12 @@ import time
 from tcg_bot import tcggo
 from tcg_bot.__main__ import load_config, load_state, save_state
 
-WINDOW = 86400
+WINDOW = tcggo.DAY
 INTERVAL = tcggo.INTERVAL
 MAX_REQUESTS = 48
 
 
-def reserve(now, directory=Path('../tcg-state')):
+def reserve(now, db, directory=Path('../tcg-state')):
     """Persist each attempt before making the request, even if a scan is cancelled.
 
     A conflicting push fails closed. The existing bot-state worktree is reused.
@@ -21,11 +21,24 @@ def reserve(now, directory=Path('../tcg-state')):
     """
     budget = directory / 'tcggo-usage.json'
     attempts = json.loads(budget.read_text()) if budget.exists() else []
-    if not isinstance(attempts, list) or any(type(t) is not int or t > now for t in attempts):
+    if (not isinstance(attempts, list)
+            or any(type(t) is not int or not 0 < t <= now for t in attempts)
+            or attempts != sorted(set(attempts))):
         return False
     active = [t for t in attempts if now - t < WINDOW]
     if len(active) >= MAX_REQUESTS or any(now-t < INTERVAL for t in active):
         return False
+    # Reservation and scan result are persisted by different commits. A crash
+    # after the push leaves the last result unknown, even if an older result
+    # still shows a healthy quota. Wait until that reservation has aged out.
+    previous = db.get('attempt', {})
+    stamp = previous.get('at', 0)
+    if type(stamp) is not int or not 0 <= stamp <= now:
+        return False
+    if active or (stamp and now - stamp < WINDOW):
+        if (not active or stamp != active[-1] or previous.get('status') != 'ok'
+                or not tcggo.quota_ok(previous)):
+            return False
     budget.write_text(json.dumps(active + [int(now)]) + '\n')
     def git(*args):
         subprocess.run(['git', *args], cwd=directory, check=True, timeout=15,
@@ -52,7 +65,8 @@ def main():
         cfg = load_config('config/config.json')
         now = int(time.time())
         state = load_state(path)
-        result = tcggo.refresh(cfg, state, key, now, reserve)
+        result = tcggo.refresh(cfg, state, key, now,
+                               lambda stamp: reserve(stamp, state['tcggo']))
         print('TCGGO ' + result)
         if result in ('disabled', 'budget', 'cached', 'cooldown', 'invalid_key'):
             return

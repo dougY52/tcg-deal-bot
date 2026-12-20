@@ -19,6 +19,14 @@ MAX_AGE = 36 * 3600
 PROBE_ID = 719695
 TIMEOUT = 35
 INTERVAL = 1800
+BASIC_DAILY_LIMIT = 100
+MIN_REMAINING = 10
+
+
+def quota_ok(attempt):
+    remaining = attempt.get('remaining')
+    return (attempt.get('limit') == BASIC_DAILY_LIMIT and type(remaining) is int
+            and MIN_REMAINING < remaining < BASIC_DAILY_LIMIT)
 
 
 class InvalidResponse(ValueError):
@@ -155,13 +163,7 @@ def refresh(cfg, state, key, now, reserve):
     if not cfg.get('price_comparison', {}).get('enabled') or not cfg['price_comparison'].get('tcggo'):
         return 'disabled'
     db = state.setdefault('tcggo', {})
-    # A previous release stored only a generic one-day retry timestamp on its
-    # initial invalid_or_unavailable result. Recover only that incident, keeping
-    # all reservations and later HTTP, quota and invalid-response holds intact.
-    legacy_first_failure = db == {'retry_at': 1797862581}  # watch run 50636108877
-    if now < db.get('retry_at', 0) and not legacy_first_failure:
-        return 'cooldown'
-    if legacy_first_failure and now < db['retry_at'] - DAY + INTERVAL:
+    if now < db.get('retry_at', 0):
         return 'cooldown'
     game, ids = batch(cfg, state, now)
     if not db.get('checks'):
@@ -195,7 +197,7 @@ def refresh(cfg, state, key, now, reserve):
         return finish(str(error))
     except (ValueError, ArithmeticError):
         return finish('invalid_json')
-    if attempt.get('limit') == 100 and 10 < attempt['remaining'] < 100:
+    if quota_ok(attempt):
         db['retry_at'] = now + INTERVAL
     checks = db.setdefault('checks', {}).setdefault(str(game), {})
     table = db.setdefault('products', {}).setdefault(str(game), {})
