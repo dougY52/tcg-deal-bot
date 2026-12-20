@@ -31,11 +31,13 @@ def eligible(row, cfg, state, now):
     return bool(price and price <= price_limit(cfg) and price % Decimal('.01') == 0)
 
 
-def benchmark(row,cfg,state,now):
+def benchmark(row,cfg,state,now,low=None,pending=None):
     """Compare item to item, delivered to delivered. Exclude generic CM LOW."""
     from .price_comparison import assess, money_value
     from .holoskop import reference
     result = assess(row,cfg,state,now)
+    if result['lower_peer_price'] is not None:
+        return None
     ctx = result['normal_price_context']
     portal = result.get('tcgcheck') or {}
     tcggo = result.get('tcggo') or {}
@@ -69,16 +71,25 @@ def benchmark(row,cfg,state,now):
             holo = reference(row,result['mapping'],state,now)
             if holo and holo.get('total'):
                 totals.append((Decimal(holo['total']),'Holoskop inkl. Versand',holo['at']))
-    if result['lower_peer_price'] is not None:
-        refs, totals = [], []
+    total = None
+    if totals and result['shipping_verified'] and row.get('shipping_cost') is not None:
+        total = price+Decimal(str(row['shipping_cost']))
+    # Do not advertise a new cross-shop low when a matching, cheaper
+    # listing is already known. Item and delivered prices stay separate.
+    if (refs and price > min(refs)[0]) or (total is not None and total > min(totals)[0]):
+        return None
+    if pending and now-pending['at'] <= 86400:
+        return pending
+    if low and low.get('group') and low['group'] != row['retailer_group'] and price < Decimal(low['price']):
+        return dict(kind='floor',label='Bisheriger Shopvergleich · max. 24 Std.',
+                    base=low['price'],value=str(price),at=low['at'])
     # A price may undercut the current shop floor while still exceeding MSRP.
     # Report the exact benchmark beaten, never claim a universal best price.
     beaten = [min(group) for group in (uvps,refs) if group and price < min(group)[0]]
     if beaten:
         base,label,at = min(beaten)
         return dict(kind='comparison',label=label,base=str(base),value=str(price),at=at)
-    if totals and result['shipping_verified'] and row.get('shipping_cost') is not None:
-        total = price+Decimal(str(row['shipping_cost']))
+    if total is not None:
         base,label,at = min(totals)
         if total < base:
             return dict(kind='comparison',label=label,base=str(base),value=str(total),at=at)
@@ -123,13 +134,12 @@ def observe(row,cfg,state,now,prior):
                                   value=str(price),at=last['at'])
     elif last and price == Decimal(last['price']) and last.get('pending') and now-last['pending']['at'] <= horizon:
         current['pending'] = last['pending']
-    if current.get('pending'):
-        pending = current['pending']
-        if pending['kind']=='drop' or now-pending['at'] <= 86400:
-            return pending
-    low = prior.get(tuple(identity[:3]))
-    if low and low.get('group') and low['group'] != current['group'] and not last and price < Decimal(low['price']):
-        current['pending'] = dict(kind='floor',label='Niedrigster letzter Shoppreis · max. 24 Std.',
-                                  base=low['price'],value=str(price),at=low['at'])
-        return current['pending']
-    return benchmark(row,cfg,state,now)
+    pending = current.pop('pending',None)
+    if pending and pending['kind']=='drop':
+        current['pending'] = pending
+        return pending
+    low = prior.get(tuple(identity[:3])) if not last else None
+    signal = benchmark(row,cfg,state,now,low,pending)
+    if signal and signal['kind']=='floor':
+        current['pending'] = signal
+    return signal
