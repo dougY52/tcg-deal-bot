@@ -533,6 +533,9 @@ def summary(report):
                  f"{cardpal['targets']} Shop-Varianten zur Liveprüfung · "
                  f"{len(cardpal['shops'])} bekannte Händler · "
                  f"{len(cardpal['errors'])} Quellenfehler. Keine Alerts allein aus CardPal-Daten.\n\n")
+        if any(cardpal.get(k) for k in ('deferred_shops','deferred_articles','deferred_searches')):
+            text += (f"CardPal verschoben · {cardpal.get('deferred_searches',0)} Suchen · "
+                     f"{cardpal.get('deferred_articles',0)} Artikel · {cardpal.get('deferred_shops',0)} Shopabrufe\n")
         if cardpal.get('retry_at'):
             text += (f"CardPal pausiert bis {time.strftime('%Y-%m-%d %H:%M UTC',time.gmtime(cardpal['retry_at']))}"
                      f" · {cardpal.get('last_error') or ', '.join(cardpal['errors'][:2])}\n\n")

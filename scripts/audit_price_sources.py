@@ -23,8 +23,8 @@ def catalogue_checks(cfg):
     client = Client(delay=0.5)
     try:
         _, report = cardpal_discovery.discover(cfg, {}, client, time.time())
-        fields = ('requests','articles','offers','targets','errors')
-        print('PRICE_SOURCE CardPal', json.dumps({k:report[k] for k in fields}), flush=True)
+        fields = ('requests','articles','offers','targets','errors','deferred_articles','deferred_shops')
+        print('PRICE_SOURCE CardPal', json.dumps({k:report.get(k,0) for k in fields}), flush=True)
         shop = next((s for s in cfg['shops'] if s.get('adapter')=='yonkai' and s.get('enabled',True)),None)
         if shop:
             probe = dict(shop,max_pages=min(4,shop['max_pages']))
