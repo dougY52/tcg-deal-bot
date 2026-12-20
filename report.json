@@ -1,10 +1,18 @@
 {
-  "checked_at": "2026-12-20T17:20:35.437829+00:00",
+  "checked_at": "2026-12-20T17:21:20.490929+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
       "status": "backoff",
       "retry_at": 1797788736.5724647
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 15,
+      "notes": [],
+      "error": null,
+      "seconds": 1.2
     },
     {
       "id": "pc-de-store",
@@ -15,7 +23,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.06
+      "seconds": 2.07
     },
     {
       "id": "bisafans-public",
@@ -23,7 +31,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.46
+      "seconds": 2.22
     },
     {
       "id": "drop-uk-public",
@@ -31,7 +39,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.31
+      "seconds": 1.27
     },
     {
       "id": "drop-us-public",
@@ -39,7 +47,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.28
+      "seconds": 1.06
     },
     {
       "id": "switchstock-public",
@@ -47,7 +55,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 0.59
+      "seconds": 0.97
     },
     {
       "id": "pokehunt-public",
@@ -55,21 +63,13 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.89
-    },
-    {
-      "id": "galar-public-discord",
-      "status": "ok",
-      "items": 15,
-      "notes": [],
-      "error": null,
-      "seconds": 5.7
+      "seconds": 1.0
     }
   ],
   "rejected": {
     "NOT_POKEMON_CENTER": 102,
-    "NO_ACTIONABLE_SIGNAL": 2,
     "GERMANY_NOT_EXPLICIT": 11,
+    "NO_ACTIONABLE_SIGNAL": 2,
     "SPECULATION": 1
   },
   "alerts": [],
@@ -86,8 +86,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797787207.255,
-      "age_seconds": 26.83
+      "checked_at": 1797787267.297,
+      "age_seconds": 11.53
     }
   },
   "schedule": {
