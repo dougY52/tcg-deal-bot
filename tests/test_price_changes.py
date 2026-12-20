@@ -149,3 +149,24 @@ class PriceChanges(unittest.TestCase):
         prior={'a':dict(confirmed_price=dict(identity=['board','sku','DE-18',1],at=NOW,price='209'))}
         self.assertNotIn(('board','sku','DE-36'),price_alerts.previous_lows(prior,NOW+10))
         self.assertEqual(price_alerts.previous_lows(prior,NOW+86401),{})
+
+    def test_only_the_lower_of_two_new_offers_beats_the_previous_shop_floor(self):
+        low=dict(price='399.99',group='old',at=NOW-300)
+        row=dict(price='269.99',retailer_group='new',availability_status='in_stock')
+        assessment=dict(normal_price_context=dict(msrp=None,retailer_msrp=None),mapping=None,
+                        lower_peer_price='219.99',next_shop=dict(price='219.99',total=False),shipping_verified=False)
+        with patch('tcg_bot.price_comparison.assess',return_value=assessment),patch(
+                'tcg_bot.holoskop.reference',return_value=None):
+            self.assertIsNone(price_alerts.benchmark(row,self.cfg,{},NOW,low))
+            self.assertIsNone(price_alerts.benchmark(row,self.cfg,{},NOW,low,dict(kind='floor',at=NOW-300)))
+            row['price']='219.99'
+            assessment.update(lower_peer_price=None,next_shop=dict(price='269.99',total=False))
+            self.assertEqual(price_alerts.benchmark(row,self.cfg,{},NOW,low)['kind'],'floor')
+
+    def test_cheaper_live_listing_blocks_floor_but_not_real_shop_price_drop(self):
+        self.ditto(NOW)
+        self.state['tcgcheck_public']['pages'][tcgcheck.CORE[0]]['rows'][0][2]='44.99'
+        self.assertEqual(self.tick(4650),[])
+        msg=self.tick(4600,300)[0]['embeds'][0]
+        self.assertIn('PREIS GESUNKEN',msg['title'])
+        self.assertIn('46,50 € → 46,00 €',msg['description'])
