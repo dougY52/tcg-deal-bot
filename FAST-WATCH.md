@@ -34,15 +34,19 @@ Shopify: frisches Produkt-JSON, exakte verfügbare Variant-ID, aktuelle Währung
 
 Such-/Katalogpreise sind keine Versandgrundlage. Live-Preis ersetzt alten Preis; Sprach-, Set-, Editions- oder Produkttypkonflikte verhindern den Alert. Waitlist, Notify, Sold-out und nicht verbindliche Backorders qualifizieren nicht.
 
-Nur belegte Retail-/UVP-Referenzen oder ausdrücklich beschriftete Nutzer-Preisorientierungen qualifizieren. Drei aktuell teure Händler allein rechtfertigen keine neue Retailbasis. Vorhandene geprüfte Preisreferenzen werden weiterverwendet. FB02 95 €, FB04 85 €, FB11 120 € sind befristete Nutzerorientierungen, keine erfundene UVP. Höhere Preise benötigen andere geeignete Belege. Maximal 200 € Produktpreis bleiben erhalten.
+Im Produktivprofil ist `use_personal_limits` ausgeschaltet. Persönliche Preisziele und die frühere 200-€-Grenze bleiben gespeichert und beeinflussen weder die Suche noch die Preisbewertung. Für Kaufempfehlungen zählen verifizierte Vergleichswerte, Versand und die bisherigen Marktprüfungen.
 
-Pokémon nur DE, Dragon Ball/One Piece EN, Naruto DE/EN. Relevante versiegelte Bundles und Tins sind im Fast Watch wieder zugelassen; keine selbst zusammengestellten Stapel, Displaybreaks, Grading-Einzelkarten oder Repack-Angebote. Wachsendes Chaos / Optimale Ordnung: mindestens 20 % unter bestätigter Vergleichsbasis, sonst still.
+Bei aktivem `price_change_alerts` meldet der Bot einen niedrigeren Artikelpreis ab einem Cent für dieselbe geprüfte Variante und denselben Händler innerhalb von 30 Tagen. Er vergleicht neue Händler auch mit dem niedrigsten der zuletzt bestätigten Shoppreise je Variante aus den vergangenen 24 Stunden. Lagerware und Vorbestellungen bleiben getrennt. Der Bot kennzeichnet Angebote unter einem Vergleichswert oder der UVP gesondert. Gesamtpreise werden nur bei belegtem Versand verglichen. Eine neutrale Preisinfo kann auch bei zu geringem Wiederverkaufserlös erscheinen.
+
+TCGCHECK liefert derzeit öffentlich nachgeprüfte Daten aus `config/tcgcheck-reviewed.json`. Der direkte Abruf ist nach HTTP 403 deaktiviert. Händlerpreise gelten sechs Stunden und UVP-Angaben 90 Tage. Nur erneut überprüfte Tabellen erhalten ein neues Datum. Der Laufbericht zeigt die verbleibende Abdeckung. Bei datierten Händler- und Herstellerbelegen in den anderen Preislisten erscheinen ab sieben Tagen vor Ablauf die betroffenen Kennungen.
+
+Pokémon nur DE, Dragon Ball/One Piece EN, Naruto DE/EN. Relevante versiegelte Bundles und Tins sind im Fast Watch wieder zugelassen; keine selbst zusammengestellten Stapel, Displaybreaks, Grading-Einzelkarten oder Repack-Angebote. Wachsendes Chaos / Optimale Ordnung: Für reguläre Deal-Empfehlungen gilt weiterhin ein Abschlag von mindestens 20 %. Preisinfos werden getrennt geprüft.
 
 Nicht bestätigter Versand wird als unbekannt ausgewiesen, niemals als kostenlos erfunden. Ein Gesamtpreis erscheint nur bei bekanntem Versand. Automatischer Vergleich von vollständigen Lieferpreisen ist damit noch nicht für jeden Shop möglich.
 
 ## State und Discord
 
-Bestehender Branch `bot-state`, bestehendes Secret und bestehende `preorder_products` weiterverwendet. Statusverlauf wird auf 100 Änderungen begrenzt. Erst bestätigte Nichtbestellbarkeit und anschließendes In-stock/Preorder erhöhen die Verfügbarkeitsepisode; Netzwerkfehler zählen nicht als Ausverkauft. Gleiche Episode/gleicher Preis schweigt, ab 5 % Preisrückgang darf erneut gemeldet werden. Bereits im alten Deal-Watch gesendete Angebote werden bei der Migration berücksichtigt. Unterschiedliche Händler bleiben getrennt. Fehlgeschlagener Discord-Versand wird nicht als zugestellt markiert.
+Bestehender Branch `bot-state`, bestehendes Secret und bestehende `preorder_products` weiterverwendet. Statusverlauf wird auf 100 Änderungen begrenzt. Erst bestätigte Nichtbestellbarkeit und anschließendes In-stock/Preorder erhöhen die Verfügbarkeitsepisode; Netzwerkfehler zählen nicht als Ausverkauft. Gleiche oder höhere Preise im selben Verfügbarkeitszeitraum lösen keinen erneuten Preisalarm aus. Ein Rückgang unter den zuletzt gemeldeten Preis genügt. Bereits im alten Deal-Watch gesendete Angebote werden bei der Migration berücksichtigt. Unterschiedliche Händler bleiben getrennt. Fehlgeschlagener Discord-Versand wird nicht als zugestellt markiert.
 
 Keine Fundmeldung bedeutet keine Discord-Nachricht. Logs und Reports enthalten Betriebshinweise, nie der Deal-Channel.
 

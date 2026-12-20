@@ -6,6 +6,7 @@ Missing rows, failed requests and truncated catalogs never mean sold out.
 import copy
 from decimal import Decimal
 import time
+from .price_alerts import price_limit
 from . import preorders
 from .scanning import collect
 
@@ -42,7 +43,7 @@ def live_targets(rows, cfg, state):
     A catalog's negative does not mutate the alert episode. Only the existing
     exact-product validator can do that, preventing false restocks after outages.
     """
-    ceiling = Decimal(str(cfg['preorder_watch'].get('max_price_eur', 200)))
+    ceiling = price_limit(cfg)
     selected = {}
     for o in rows:
         tracked = state.get('preorder_tracking', {}).get(o['key'], {})

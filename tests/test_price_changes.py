@@ -1,0 +1,151 @@
+import unittest
+from unittest.mock import patch
+import test_preorders as fixtures
+import test_fast_lane as fast
+from tcg_bot import fast_watch, price_alerts, tcgcheck
+from tcg_bot.__main__ import load_config
+from tcg_bot.market import normalize
+from tcg_bot.price_comparison import reviewed_price_limit
+from tcg_bot.stock_watch import live_targets
+
+NOW = fixtures.NOW
+
+
+class PriceChanges(unittest.TestCase):
+    run_fast = fast.FastLane.run_fast
+
+    def setUp(self):
+        fixtures.Preorders.setUp(self)
+        prod = load_config('config/config.json')
+        for k in ('price_change_alerts','use_personal_limits'):
+            self.cfg[k] = prod[k]
+        self.variant = self.client.product['variants'][0]
+
+    def tick(self, cents, offset=0):
+        self.variant['price'] = cents
+        return self.run_fast(NOW+offset)[1]
+
+    def test_no_personal_qualification_or_limit(self):
+        self.assertFalse(self.cfg['use_personal_limits'])
+        self.assertTrue(self.cfg['price_change_alerts'])
+        self.assertEqual(self.tick(10499),[])  # A personal FB11 guide cannot qualify the first offer.
+        self.assertEqual(reviewed_price_limit(dict(price_eur='100',alert_ceiling_eur='120'),self.cfg),115)
+        row = dict(self.offer,price='209.99',description='24 Booster')
+        self.assertEqual(live_targets([row],self.cfg,{}),[row])
+        self.assertNotEqual(normalize(row,self.cfg)[1],'over_user_budget')
+
+    def test_one_cent_above_200_is_neutral_once_then_a_new_low(self):
+        self.assertEqual(self.tick(21000),[])
+        msg = self.tick(20999,300)[0]['embeds'][0]
+        self.assertIn('PREIS GESUNKEN',msg['title'])
+        self.assertIn('210,00 € → 209,99 €',msg['description'])
+        self.assertIn('0,01 €',msg['description'])
+        self.assertIn('keine Kaufempfehlung',msg['description'])
+        self.assertNotIn('Zuschlagen',msg['description'])
+        self.assertEqual(self.tick(20999,600),[])
+        self.assertEqual(self.tick(21100,900),[])
+        self.assertEqual(self.tick(20999,1200),[])
+        self.assertEqual(len(self.tick(20998,1500)),1)
+
+    def test_catalogue_stale_or_closed_cannot_create_price_change(self):
+        self.offer['price']='300.00'
+        self.assertEqual(self.tick(10500),[])
+        self.variant['available']=False
+        self.assertEqual(self.tick(9000,300),[])
+        self.variant['available']=True
+        self.assertEqual(self.tick(10300,600),[])
+
+    def test_mismatch_and_failed_request(self):
+        self.assertEqual(self.tick(21000),[])
+        self.client.fail=True
+        self.assertEqual(self.tick(20900,300),[])
+        self.client.fail=False
+        self.variant['barcode']='1234567890128'
+        self.assertEqual(self.tick(20900,600),[])
+
+    def test_waitlist_and_deposits(self):
+        self.tick(10500)
+        self.client.button='<button>Notify me</button>'
+        self.assertEqual(self.tick(9000,300),[])
+        self.client.button='<button>Vorbestellen</button>'
+        self.client.product['description']='Anzahlung 50%'
+        self.assertEqual(self.tick(4500,600),[])
+
+    def test_failed_delivery_keeps_original_price_and_revalidates(self):
+        self.tick(21500)
+        self.variant['price']=21000
+        with patch.object(fast_watch,'collect',side_effect=lambda shops,client,adapters,*a:
+                fast.f_collect(shops,client,adapters,*a) if 'fast_live' in adapters else []):
+            def fail(_):
+                raise TimeoutError()
+            rep=fast_watch.run(self.cfg,self.state,self.client,{},fail,now=NOW+300)
+        self.assertEqual(rep['sent'],0)
+        self.assertTrue(any('Discord' in e for e in rep['errors']))
+        msg=self.tick(21000,600)[0]['embeds'][0]
+        self.assertIn('215,00 € → 210,00 €',msg['description'])
+        self.assertEqual(self.tick(21000,900),[])
+
+    def ditto(self,at):
+        self.client.product.update(title='Pokémon 30 Jahre Premium Kollektion Ditto DE',description='8 Booster')
+        self.offer.update(title=self.client.product['title'],description='8 Booster')
+        self.client.button='<button>Add to cart</button>'
+        self.state['tcgcheck_public']={'pages':{tcgcheck.CORE[0]:dict(
+            at=at,rows=[['30 Jahre Ditto Premium Kollektion','46.99','59.99']])}}
+
+    def test_under_uvp_is_a_comparison_not_a_claim_of_a_price_change(self):
+        self.ditto(NOW)
+        msg=self.tick(4698)[0]['embeds'][0]
+        self.assertIn('UNTER VERGLEICHSPREIS',msg['title'])
+        self.assertIn('UVP laut TCGCHECK',msg['description'])
+        self.assertNotIn('PREIS GESUNKEN',msg['title'])
+        self.assertEqual(self.tick(4698,300),[])
+
+    def test_expired_price_cannot_trigger(self):
+        self.ditto(NOW-tcgcheck.TTL-1)
+        self.assertEqual(self.tick(5000),[])
+
+    def test_below_current_listing_even_when_above_uvp(self):
+        self.ditto(NOW)
+        msg=self.tick(5000)[0]['embeds'][0]
+        self.assertIn('UNTER VERGLEICHSPREIS',msg['title'])
+        self.assertIn('50,00 € gegenüber 59,99 €',msg['description'])
+        self.assertIn('keine Kaufempfehlung',msg['description'])
+        self.assertEqual(self.tick(5000,300),[])
+
+    def test_daily_delivery_does_not_repeat_but_allows_a_drop(self):
+        self.ditto(NOW+300)
+        self.assertEqual(self.tick(5000),[])
+        key = next(iter(self.state['preorder_products']))
+        self.state['near_retail_discord_sent']={key:dict(episode=0,at=NOW,price='50.00')}
+        self.assertEqual(self.tick(5000,300),[])
+        self.assertEqual(len(self.tick(4999,600)),1)
+
+    def test_no_shipping_mismatch(self):
+        row={'price':'100.00','availability_status':'in_stock','shipping_cost':'6'}
+        assessment=dict(normal_price_context=dict(msrp=None,retailer_msrp=None),tcgcheck=None,
+                        mapping=None,lower_peer_price=None,next_shop=None,shipping_verified=True)
+        with patch('tcg_bot.price_comparison.assess',return_value=assessment),patch(
+                'tcg_bot.holoskop.reference',return_value=dict(total='105.00',at=NOW)):
+            self.assertIsNone(price_alerts.benchmark(row,self.cfg,{},NOW))
+            row['shipping_cost']='4'
+            signal=price_alerts.benchmark(row,self.cfg,{},NOW)
+            self.assertEqual(signal['value'],'104.00')
+            row['shipping_cost']=None
+            self.assertIsNone(price_alerts.benchmark(row,self.cfg,{},NOW))
+
+    def test_a_second_shop_beats_same_variant_floor(self):
+        self.tick(21500)
+        self.state['fast_targets']={}
+        self.shop.update(id='another',name='Another Shop',base_url='https://another.test')
+        self.cfg['preorder_watch']['trusted_shop_ids']=['another']
+        self.offer.update(key='another:123',shop='another',seller='Another Shop',shop_name='Another Shop',
+                          url='https://another.test/products/fb11?variant=123')
+        msg=self.tick(21000,300)[0]['embeds'][0]
+        self.assertIn('TIEF UNTERBOTEN',msg['title'])
+        self.assertIn('215,00 € → 210,00 €',msg['description'])
+        self.assertEqual(self.tick(21000,600),[])
+
+    def test_floor_expires_and_cannot_cross_variants(self):
+        prior={'a':dict(confirmed_price=dict(identity=['board','sku','DE-18',1],at=NOW,price='209'))}
+        self.assertNotIn(('board','sku','DE-36'),price_alerts.previous_lows(prior,NOW+10))
+        self.assertEqual(price_alerts.previous_lows(prior,NOW+86401),{})

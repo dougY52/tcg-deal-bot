@@ -61,6 +61,7 @@ class CheckoutTests(unittest.TestCase):
         self.assertFalse(single_product(shop(),body,URL)[0]['add_to_cart_available'])
     def test_jtl_lifecycle_dedupe_restock_waitlist_price(self):
         cfg=load_config('config/config.json')
+        cfg.update(use_personal_limits=True, price_change_alerts=False)  # October price-guide fixture
         cfg['shops']=[shop()]
         cfg['preorder_watch']['trusted_shop_ids']=['example']
         row=single_product(shop(),page(),URL)[0]
@@ -85,6 +86,7 @@ class CheckoutTests(unittest.TestCase):
     def test_fast_watch_only_sends_first_confirmed_offer(self):
         from tcg_bot import fast_watch as f
         cfg=load_config('config/config.json')
+        cfg.update(use_personal_limits=True, price_change_alerts=False)  # October price-guide fixture
         cfg['shops']=[shop()]
         cfg['preorder_watch']['trusted_shop_ids']=['example']
         cfg['daily_prices']['enabled']=False
@@ -139,6 +141,7 @@ class ShopifyCartTests(unittest.TestCase):
     def test_edition_repair_preserves_delivered_alert(self):
         from hashlib import sha256
         cfg=load_config('config/config.json')
+        cfg.update(use_personal_limits=True, price_change_alerts=False)  # October price-guide fixture
         cfg['shops']=[self.shop]
         cfg['preorder_watch']['trusted_shop_ids']=['example']
         self.offer['title']=self.client.product['title']='Dragon Ball FB11 First Set 2nd Edition Display EN Preorder'

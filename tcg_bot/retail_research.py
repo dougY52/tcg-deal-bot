@@ -6,6 +6,7 @@ import re
 import time
 from urllib.parse import urlencode, urljoin, urlsplit
 
+from .price_alerts import price_limit
 from . import preorders
 from .http import FetchError
 from .sources import parse_product
@@ -212,7 +213,7 @@ def run(cfg, state, client, now, observations=()):
     for row in quotes.values():
         shop = shops.get(row['shop'])
         if (shop and trusted_live(row, shop, cfg, now) and
-                Decimal('0') < Decimal(row['price']) <= Decimal(str(cfg['preorder_watch'].get('max_price_eur', 200))) and
+                Decimal('0') < Decimal(row['price']) <= price_limit(cfg) and
                 not retail_reference(row, cfg, now)):
             missing.setdefault(row['comparison_key'], row)
     report['pending'] = len(missing)

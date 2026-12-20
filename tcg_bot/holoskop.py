@@ -5,6 +5,7 @@ from decimal import Decimal
 import re
 import time
 
+from .price_alerts import price_limit
 from .http import Client, FetchError
 from .deal_board import money, link, BERLIN, quantity, safe
 from . import holoskop_catalog as catalog
@@ -185,7 +186,7 @@ def reference(row, mapping, state, now):
     text += ' · ' + stamp
     if detail.get('low'):
         text += ' · 30-Tage-Tief ohne Versand ' + money(detail['low'])
-    return dict(text=text,total=page['total'])
+    return dict(text=text,total=page['total'],at=page['at'])
 
 
 def watch_candidate(row,cfg,state,now):
@@ -221,7 +222,7 @@ def watch_candidate(row,cfg,state,now):
     gross = Decimal(ref['total'])
     total = price+shipping
     if (total>gross*Decimal('.85') or gross-total<5 or price>Decimal(ref['price'])*Decimal('.85')
-            or total>Decimal(str(cfg['preorder_watch'].get('max_price_eur',200)))):
+            or total>price_limit(cfg)):
         return None
     historic = historical_ceiling(row,cfg)
     portal = lookup(row,None,state,now,reviewed=cfg['price_comparison'].get('reviewed_tcgcheck_uvp',False))

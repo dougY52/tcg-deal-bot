@@ -68,7 +68,7 @@ def normalize(o, cfg):
     except (ValueError, InvalidOperation):
         return None, 'invalid_price'
     max_price = cfg.get('market', {}).get('max_offer_price_eur')
-    if max_price is not None and price > Decimal(str(max_price)):
+    if cfg.get('use_personal_limits',True) and max_price is not None and price > Decimal(str(max_price)):
         return None, 'over_user_budget'
     if not isinstance(o.get('available'), bool):
         return None, 'availability_unknown'

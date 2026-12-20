@@ -4,6 +4,7 @@ from decimal import Decimal
 import re
 import time
 from urllib.parse import urlsplit, parse_qs
+from .price_alerts import price_limit
 from . import preorders
 from .scanning import collect
 from .rules import excluded_franchise
@@ -140,7 +141,7 @@ def select(cfg, state, now=None):
             return [row for index in range(max((len(v) for v in hosts.values()), default=0))
                     for values in hosts.values() for row in values[index:index+1]]
         active = spread([r for r in bucket if r['offer'].get('available') is True
-                         and Decimal(str(r['offer']['price'])) <= Decimal(str(cfg['preorder_watch'].get('max_price_eur', 200)))])
+                         and Decimal(str(r['offer']['price'])) <= price_limit(cfg)])
         background = spread([r for r in bucket if r not in active])
         head = active[:max(1, quota * 2 // 3)] + background[:max(1, quota // 3)]
         bucket = head + [r for r in spread(bucket) if r not in head]
@@ -165,7 +166,7 @@ def select(cfg, state, now=None):
         if cfg['fast_watch'].get('prioritize_changes') and quota >= 2:
             signals = [r for r in bucket if r.get('signal_at', 0) > r.get('checked_at', 0)
                        and 0 <= now-r['signal_at'] <= 3600 and r['offer'].get('available')
-                       and 0 < Decimal(str(r['offer']['price'])) <= 200]
+                       and 0 < Decimal(str(r['offer']['price'])) <= price_limit(cfg)]
             # Reserve room for ordinary rotation even on a large initial import.
             front = spread(sorted(signals, key=lambda r: -r['signal_at']))[:quota//2]
             bucket = front + [r for r in bucket if r not in front]
@@ -444,7 +445,11 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
         actionable = []
         for deal in found:
             blocked = purchase_alert_block(deal, cfg, state, now)
-            if blocked:
+            if deal.get('price_alert') and blocked not in ('condition_or_deposit','ambiguous_upc'):
+                if blocked or deal['pricing']['basis_kind']=='price_update':
+                    deal['information_only'] = True
+                actionable.append(deal)
+            elif blocked:
                 reason = 'PRICE_GUARD_' + blocked.upper()
                 report['skipped'][reason] = report['skipped'].get(reason, 0) + 1
             else:
@@ -457,7 +462,10 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
                 break
             from .price_comparison import decorate
             message = decorate(payload(deal), deal, cfg, state, now)
-            report['alerts'].append({'key': deal['key'], 'reason': 'preorder_live' if deal['preorder_status'] else 'retail_restock', 'payload': message})
+            reason = 'preorder_live' if deal['preorder_status'] else 'retail_restock'
+            if deal.get('price_alert'):
+                reason = 'price_' + deal['price_alert']['kind']
+            report['alerts'].append({'key': deal['key'], 'reason': reason, 'payload': message})
             if send:
                 try:
                     message_id = send(message)

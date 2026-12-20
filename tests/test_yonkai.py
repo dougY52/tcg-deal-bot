@@ -52,6 +52,7 @@ class YonkaiTests(unittest.TestCase):
         self.client = Client()
         self.offer = yonkai.offer(self.client.api, SHOP)
         self.cfg = load_config('config/config.json')
+        self.cfg.update(use_personal_limits=True, price_change_alerts=False)  # October price-guide fixture
         self.cfg['shops'] = [SHOP]
         self.cfg['daily_prices']['enabled'] = False
         self.state = {}

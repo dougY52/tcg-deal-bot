@@ -82,6 +82,7 @@ class ShopwareTests(unittest.TestCase):
 
     def test_lifecycle_dedupe_restock_and_waitlist(self):
         cfg = load_config('config/config.json')
+        cfg.update(use_personal_limits=True, price_change_alerts=False)  # October price-guide fixture
         cfg['shops'] = [SHOP]
         cfg['preorder_watch']['trusted_shop_ids'] = ['example']
         row = single_product(SHOP,page(),URL)[0]
