@@ -421,7 +421,14 @@ def price_check(o, peers, cfg, now, history=(), diagnostics=None, state=None):
     # bypass a real retail ceiling, and never use this path for stale quotes.
     if state is not None and (not anchors or (policy and normal)):
         from .price_comparison import market_only_candidate
-        return market_only_candidate(o, cfg, state, now, diagnostics=diagnostics)
+        market = market_only_candidate(o, cfg, state, now, diagnostics=diagnostics)
+        if market or anchors or normal:
+            return market
+        from .holoskop import watch_candidate
+        extra = watch_candidate(o,cfg,state,now)
+        if extra and diagnostics is not None:
+            diagnostics.update(market_reason='HOLOSKOP_WATCH',reason='HOLOSKOP_WATCH')
+        return extra
     return None
 
 

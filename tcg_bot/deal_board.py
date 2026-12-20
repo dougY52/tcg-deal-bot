@@ -217,6 +217,8 @@ def board(row, result, state, now):
     else:
         lines.append('🎴 Preis pro Booster  Anzahl offen')
     lines += ['', f'{verdict[0]} **Bewertung: {points} – {verdict[1]}**']
+    if row.get('pricing',{}).get('basis_kind') == 'holoskop_watch':
+        lines[-1] = '🟡 **Preisvorteil im Shopvergleich** · ' + row['pricing']['why']
     if score is not None and not normal and not result['retail'] and not (check and check['uvp']):
         lines.append('-# Eigener Preisverlauf als Orientierung, kein UVP-Beleg')
     if pickup:

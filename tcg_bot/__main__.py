@@ -545,7 +545,11 @@ def summary(report):
         text += '\n'.join('- '+s['id']+': '+s['status'] for s in drops['sources'])+'\n\n'
     if report.get('holoskop'):
         check = report['holoskop']
-        text += f"\nHoloskop · {check['status']} · {check.get('product','')}\n"
+        text += (f"\nHoloskop · {check['status']} · {check.get('fetched',0)} Seiten abgerufen · "
+                 f"{check.get('pages',0)}/{check.get('expected',0)} Seiten · "
+                 f"{check.get('products',0)} Produkte · {check.get('priced',0)} mit Preis · "
+                 f"{check.get('matched',0)}/{check.get('eligible',0)} deutsche Shopangebote zugeordnet · "
+                 f"{check.get('distinct',0)} verschiedene Produkte · {check.get('details',0)} Detailpreise aktualisiert\n")
     if report.get('tcgcheck'):
         check = report['tcgcheck']
         text += (f"\nTCGCHECK · {check['status']} · {check.get('path', '')} · "
