@@ -173,8 +173,8 @@ class PriceChanges(unittest.TestCase):
         self.assertEqual(self.tick(4650),[])
         self.assertEqual(self.tick(4600,300),[])
         msg=self.tick(4498,600)[0]['embeds'][0]
-        self.assertIn('PREIS GESUNKEN',msg['title'])
-        self.assertIn('46,00 € → 44,98 €',msg['description'])
+        self.assertIn('TIEF UNTERBOTEN',msg['title'])
+        self.assertIn('44,99 € → 44,98 €',msg['description'])
 
     def test_more_expensive_than_holoskop_even_before_postage(self):
         for name, price, peer, shipped in [('Ditto','79.99','80.00','75.19'), ('Mew','59.90','69.99','54.89')]:
@@ -205,10 +205,14 @@ class PriceChanges(unittest.TestCase):
             self.assertEqual(price_alerts.notifications([row],self.cfg,self.state,NOW,skipped),[])
         self.assertEqual(skipped,{'PRICE_GUARD_CM_ABOVE':1})
 
-    def test_red_rating_or_retail_cap_blocks_even_a_real_drop(self):
+    def test_uvp_does_not_veto_a_verified_market_drop(self):
         self.ditto(NOW)
         self.assertEqual(self.tick(5800),[])
-        self.assertEqual(self.tick(5500,300),[])
+        msg = self.tick(5500,300)[0]['embeds'][0]
+        self.assertIn('58,00 € → 55,00 €',msg['description'])
+        self.assertIn('über UVP',msg['description'])
+        self.assertIn('keine Kaufempfehlung',msg['description'])
+        self.assertNotIn('Zuschlagen',msg['description'])
         with patch('tcg_bot.deal_board.rating',return_value=2):
             self.assertEqual(self.tick(4500,600),[])
 
@@ -243,3 +247,77 @@ class PriceChanges(unittest.TestCase):
         self.assertEqual(price_alerts.notifications([row,other],self.cfg,self.state,NOW,{}),[other])
         self.assertEqual(price_alerts.notifications([cheaper],self.cfg,self.state,NOW,{}),[cheaper])
         self.assertEqual(price_alerts.sent_prices(self.state,NOW+30*86400),{})
+
+    def test_price_follows_the_market_instead_of_one_retailer(self):
+        from copy import deepcopy
+        self.ditto(NOW)
+        self.state['tcgcheck_public']['pages'][tcgcheck.CORE[0]]['rows'][0][2]='95.00'
+        self.assertEqual(self.tick(9000),[])
+        record = next(iter(self.state['preorder_products'].values()))
+        other = deepcopy(record)
+        other['confirmed_price'].update(price='80.00',group='other.test')
+        other['confirmed_price']['identity'][1] = 'different retailer key'
+        other['confirmed_price']['identity'][2] = None
+        self.state['preorder_products']['other'] = other
+        self.assertEqual(self.tick(8500,300),[])
+        self.assertEqual(self.tick(8000,600),[])
+        msg = self.tick(7900,900)[0]['embeds'][0]
+        self.assertIn('80,00 € → 79,00 €',msg['description'])
+        self.assertEqual(self.tick(7900,1200),[])
+        self.assertEqual(self.tick(8100,1500),[])
+
+    def test_market_drop_above_older_unreported_low_is_relevant(self):
+        self.ditto(NOW)
+        self.state['tcgcheck_public']['pages'][tcgcheck.CORE[0]]['rows'][0][2]='85.00'
+        self.assertEqual(self.tick(8000),[])
+        record = next(iter(self.state['preorder_products'].values()))
+        day = record['daily_lows'][0][0]
+        record['daily_lows'].insert(0,[day-15,'60.00'])
+        msg = self.tick(7500,300)[0]['embeds'][0]
+        self.assertIn('80,00 € → 75,00 €',msg['description'])
+        self.assertIn('über UVP',msg['description'])
+
+    def test_expensive_peer_alone_never_creates_a_price_comparison(self):
+        row = dict(price='79.99',availability_status='in_stock',shipping_cost=None)
+        result = dict(normal_price_context=dict(msrp=None,retailer_msrp=None),
+                      lower_peer_price=None,next_shop=dict(price='80.00',total=False),
+                      mapping=None,shipping_verified=False)
+        with patch('tcg_bot.price_comparison.assess',return_value=result), patch(
+                'tcg_bot.holoskop.reference',return_value=None):
+            self.assertIsNone(price_alerts.benchmark(row,self.cfg,{},NOW))
+
+    def test_expired_sold_out_and_other_formats_cannot_set_the_live_market(self):
+        def product(board, price, age, status='in_stock'):
+            return dict(board_key=board,status=status,episode=0,confirmed_price=dict(
+                identity=[board,'sku',None,0],at=NOW-age,price=price,group='other'))
+        products={'A':product('18DE','75',100),'B':product('36DE','80',120),
+                  'C':product('36DE','64',86401),'D':product('36DE','63',30,'out_of_stock'),
+                  'E':product('36EN','62',120),'F':product('36DE-preorder','61',120)}
+        lows = price_alerts.previous_lows(products,NOW)
+        self.assertEqual(lows['36DE']['price'],'80')
+        self.assertEqual(lows['18DE']['price'],'75')
+        self.assertEqual(len(lows),4)
+
+    def test_postage_cannot_turn_a_drop_into_a_more_expensive_total(self):
+        row = dict(price='79.00',availability_status='in_stock',shipping_cost='5',retailer_group='new')
+        low = dict(price='80',total='82',group='old',at=NOW-300)
+        result = dict(normal_price_context=dict(msrp=None,retailer_msrp=None),
+                      lower_peer_price=None,next_shop=None,mapping=None,shipping_verified=True)
+        with patch('tcg_bot.price_comparison.assess',return_value=result), patch(
+                'tcg_bot.holoskop.reference',return_value=None):
+            self.assertIsNone(price_alerts.benchmark(row,self.cfg,{},NOW,low))
+            row['shipping_cost']='2'
+            self.assertTrue(price_alerts.benchmark(row,self.cfg,{},NOW,low)['market_drop'])
+
+    def test_receipt_of_a_cheaper_total_is_independent_of_cheapest_item(self):
+        def product(price, total):
+            return dict(confirmed_price=dict(identity=['board','sku',None,0],at=NOW-1,
+                        price=price,total=total,group='other'))
+        lows = price_alerts.previous_lows({'A':product('80','90'),'B':product('82','85')},NOW)
+        self.assertEqual((lows['board']['price'],lows['board']['total']),('80','85'))
+
+    def test_no_over_uvp_alert_from_one_shop_without_market_evidence(self):
+        self.ditto(NOW)
+        self.state['tcgcheck_public']['pages'][tcgcheck.CORE[0]]['rows'][0][2]=None
+        self.assertEqual(self.tick(8000),[])
+        self.assertEqual(self.tick(7500,300),[])
