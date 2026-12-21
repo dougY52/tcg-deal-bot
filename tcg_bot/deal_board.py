@@ -162,11 +162,12 @@ def board(row, result, state, now):
         score = min(score,D('5.9'))
     mega = score is not None and score >= 9
     green = score is not None and score >= 7 and result['code'] == 'retail_deal'
+    price_warning = result['code'] in ('cm_above', 'peer_cheaper', 'above_retail', 'retail_cap_exceeded')
     if mega:
         verdict = '🟢', 'Zuschlagen'
     elif green:
         verdict = '🟢', 'Guter Preis'
-    elif result['code'] in ('cm_above', 'peer_cheaper', 'above_retail', 'retail_cap_exceeded') or (score is not None and score < 4):
+    elif price_warning or (score is not None and score < 4):
         verdict = '🔴', 'Zu teuer'
     elif total is None:
         verdict = '⚪', 'Versand offen'
@@ -246,7 +247,7 @@ def board(row, result, state, now):
     if row.get('market_info'):
         # A confirmed market drop can still be high relative to retail.
         # Show the actual reference amounts above, without a purchase score.
-        lines += ['', '🔵 **Neuer beobachteter Bestpreis** · ' + row['market_info']]
+        lines += ['', '🔵 **Neuer beobachteter Bestpreis der letzten 24 Std.** · ' + row['market_info']]
     else:
         lines += ['', f'{verdict[0]} **Bewertung: {points} – {verdict[1]}**']
     if row.get('pricing',{}).get('basis_kind') == 'holoskop_watch' and not row.get('information_only'):
@@ -264,5 +265,12 @@ def board(row, result, state, now):
     if lang == 'DE' and mapping.get('game_id') == 6 and mapping.get('product_id') in CHECK_PAGES:
         links.append(link('Produkt bei TCGCHECK', CHECK + CHECK_PAGES[mapping['product_id']]))
     lines.append(' · '.join(links))
+    warning = verdict[0] == '🔴' and not row.get('market_info')
+    historical_warning = False
+    if warning and not price_warning and low and price > low and (row.get('price_alert') or {}).get('market_drop'):
+        # A historical bargain can depress the purchase score even when
+        # today's verified market price fell. Keep all current checks intact.
+        current_score = rating(result, price, total, None, 0, peer, check)
+        historical_warning = current_score is None or current_score >= 4
     return dict(body='\n'.join(lines), mega=mega, green=green, score=score,
-                warning=verdict[0] == '🔴' and not row.get('market_info'))
+                warning=warning, historical_warning=historical_warning)

@@ -277,6 +277,64 @@ class PriceChanges(unittest.TestCase):
         self.assertIn('80,00 € → 75,00 €',msg['description'])
         self.assertIn('über UVP',msg['description'])
 
+    def test_confirmed_market_drop_survives_old_instant_and_daily_receipts(self):
+        self.ditto(NOW)
+        self.state['tcgcheck_public']['pages'][tcgcheck.CORE[0]]['rows'][0][2]='85.00'
+        self.assertEqual(self.tick(8000),[])
+        record = next(iter(self.state['preorder_products'].values()))
+        receipt = dict(at=NOW-14*86400,price='70.00',shipping_cost='0',
+                       board_key=record['board_key'],episode=0)
+        record['last_alert'] = receipt
+        self.state['preorder_products']['other'] = dict(board_key=record['board_key'])
+        self.state['near_retail_discord_sent'] = {'other':dict(receipt,price='69.00')}
+        self.assertEqual(self.tick(8000,300),[])
+        msg = self.tick(7500,600)[0]['embeds'][0]
+        self.assertIn('80,00 € → 75,00 €',msg['description'])
+        self.assertEqual(self.tick(7500,900),[])
+        self.assertEqual(self.tick(7900,1200),[])
+
+    def test_recent_receipt_still_blocks_even_when_an_older_receipt_is_cheaper(self):
+        self.ditto(NOW)
+        self.state['tcgcheck_public']['pages'][tcgcheck.CORE[0]]['rows'][0][2]='85.00'
+        self.assertEqual(self.tick(8000),[])
+        record = next(iter(self.state['preorder_products'].values()))
+        record['last_alert'] = dict(price='69',episode=0,at=NOW-14*86400)
+        self.state['preorder_products']['other'] = dict(board_key=record['board_key'])
+        self.state['near_retail_discord_sent'] = {'other':dict(price='74',at=NOW-3600)}
+        self.assertEqual(self.tick(7500,300),[])
+        self.assertEqual(len(self.tick(7399,600)),1)
+
+    def test_comparison_alone_keeps_longer_deduplication(self):
+        self.ditto(NOW)
+        self.assertEqual(len(self.tick(4400)),1)
+        record = next(iter(self.state['preorder_products'].values()))
+        record['last_alert']['at'] = NOW-14*86400
+        record.pop('confirmed_price')
+        self.assertEqual(self.tick(4500,300),[])
+
+    def test_expiring_a_receipt_cannot_turn_an_unchanged_price_into_a_drop(self):
+        self.ditto(NOW)
+        self.state['tcgcheck_public']['pages'][tcgcheck.CORE[0]]['rows'][0][2]='85.00'
+        self.assertEqual(self.tick(8000),[])
+        record = next(iter(self.state['preorder_products'].values()))
+        record['last_alert'] = dict(price='74',episode=0,at=NOW-86400+300)
+        self.assertEqual(self.tick(7500,300),[])
+        self.assertEqual(self.tick(7500,600),[])
+        self.assertEqual(len(self.tick(7400,900)),1)
+
+    def test_old_low_alone_cannot_mark_a_market_drop_too_expensive(self):
+        self.ditto(NOW)
+        self.assertEqual(self.tick(5000),[])
+        record = next(iter(self.state['preorder_products'].values()))
+        day = record['daily_lows'][0][0]
+        record['daily_lows'].insert(0,[day-15,'30.00'])
+        row = dict(next(iter(self.state['preorder_quotes'].values())), price='45.00',
+                   shipping_cost='0', pricing=dict(basis_kind='price_update'),
+                   price_alert=dict(kind='floor',market_drop=True,at=NOW-60,base='50.00',value='45.00'))
+        self.assertEqual(price_alerts.notifications([row],self.cfg,self.state,NOW,{}),[row])
+        self.assertTrue(row['information_only'])
+        self.assertIn('30-Tage-Tief',row['market_info'])
+
     def test_expensive_peer_alone_never_creates_a_price_comparison(self):
         row = dict(price='79.99',availability_status='in_stock',shipping_cost=None)
         result = dict(normal_price_context=dict(msrp=None,retailer_msrp=None),

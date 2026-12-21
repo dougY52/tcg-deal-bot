@@ -3,6 +3,9 @@ from datetime import datetime, timezone
 from decimal import Decimal
 import re
 
+MARKET_WINDOW = 24 * 60 * 60
+REPEAT_WINDOW = 30 * MARKET_WINDOW
+
 
 def price_limit(cfg, section='preorder_watch'):
     if not cfg.get('use_personal_limits',True):
@@ -95,7 +98,7 @@ def benchmark(row,cfg,state,now,low=None,pending=None,observation=None):
     portals = [ref for ref in refs if ref[1] != 'Vergleichsshop']
     if observation is not None and portals:
         amount, source, stamp = min(portals)
-        if amount < price and stamp and 0 <= now-stamp <= 86400:
+        if amount < price and stamp and 0 <= now-stamp <= MARKET_WINDOW:
             observation['portal_low'] = dict(price=str(amount),group=source,at=stamp,source=source)
     if observation is not None and total is not None:
         observation['total'] = str(total)
@@ -108,7 +111,7 @@ def benchmark(row,cfg,state,now,low=None,pending=None,observation=None):
             return None
         if low.get('total') and (total or price) > Decimal(low['total']):
             return None
-    if pending and 0 <= now-pending['at'] <= 86400 and pending.get('market_drop'):
+    if pending and 0 <= now-pending['at'] <= MARKET_WINDOW and pending.get('market_drop'):
         return pending
     if low and price < Decimal(low['price']):
         if low.get('total') and total is not None and total >= Decimal(low['total']):
@@ -137,7 +140,7 @@ def previous_lows(products, now, *, include_current=False):
     totals = {}
     for key, product in products.items():
         quote = product.get('confirmed_price')
-        if not quote or not 0 <= now-quote['at'] <= 86400:
+        if not quote or not 0 <= now-quote['at'] <= MARKET_WINDOW:
             continue
         if quote['at'] == now and not include_current:
             continue
@@ -149,7 +152,7 @@ def previous_lows(products, now, *, include_current=False):
         # A temporary price hike must not reset the benchmark. Carry the
         # original timestamp; a higher observation cannot extend its life.
         for value in (quote, quote.get('earlier_low'), quote.get('portal_low')):
-            if not value or not 0 <= now - value['at'] <= 86400:
+            if not value or not 0 <= now - value['at'] <= MARKET_WINDOW:
                 continue
             if value.get('total'):
                 amount = Decimal(value['total'])
@@ -175,7 +178,7 @@ def observe(row,cfg,state,now,prior):
     identity = [record['board_key'], row['comparison_key'], row.get('gtin'),record['episode']]
     last = record.get('confirmed_price',{})
     low = prior.get(record['board_key'])
-    if last.get('identity') != identity or not 0 <= now-last.get('at',0) <= 86400:
+    if last.get('identity') != identity or not 0 <= now-last.get('at',0) <= MARKET_WINDOW:
         if low and low.get('product_key') == key:
             low = None
         last = {}
@@ -183,7 +186,7 @@ def observe(row,cfg,state,now,prior):
     current = record['confirmed_price'] = dict(identity=identity,at=now,price=str(price),group=row['retailer_group'])
     if last:
         for old in (last.get('earlier_low'), last):
-            if old and 0 <= now-old['at'] <= 86400 and price > Decimal(old['price']):
+            if old and 0 <= now-old['at'] <= MARKET_WINDOW and price > Decimal(old['price']):
                 current['earlier_low'] = {k:old[k] for k in ('price','at','group','total') if k in old}
                 break
     pending = last.get('pending') if last and price == Decimal(last['price']) else None
@@ -193,14 +196,14 @@ def observe(row,cfg,state,now,prior):
     return signal
 
 
-def sent_prices(state, now):
+def sent_prices(state, now, max_age=REPEAT_WINDOW):
     """Deduplicate instant and daily messages across shops and stock episodes."""
     products = state.get('preorder_products', {})
     daily = state.get('near_retail_discord_sent', {})
     sent = {}
     for key, record in products.items():
         for receipt in (record.get('last_alert'), daily.get(key)):
-            if not receipt or not 0 <= now - receipt['at'] <= 30*86400:
+            if not receipt or not 0 <= now - receipt['at'] <= max_age:
                 continue
             group = receipt.get('board_key', record.get('board_key'))
             if not group:
@@ -222,12 +225,18 @@ def notifications(rows, cfg, state, now, skipped, *, daily=False):
     strict = cfg.get('price_change_alerts') and cfg.get('price_comparison', {}).get('enabled')
     products = state.get('preorder_products', {})
     market = previous_lows(products, now, include_current=True) if strict else {}
-    sent = sent_prices(state, now) if strict else {}
+    receipts = {}
     selected = {}
 
-    def reject(reason):
+    def reject(reason, duplicate=None):
         name = 'PRICE_GUARD_' + reason.upper()
         skipped[name] = skipped.get(name, 0) + 1
+        # A duplicate is not a failed delivery. Otherwise an unchanged
+        # price can be retried as soon as the older receipt expires.
+        if duplicate and duplicate.get('price_alert'):
+            quote = products.get(duplicate.get('product_key'), {}).get('confirmed_price', {})
+            if quote.get('pending') == duplicate['price_alert']:
+                quote.pop('pending')
 
     for index, row in enumerate(rows):
         if not strict or row.get('channel') == 'pickup':
@@ -240,7 +249,8 @@ def notifications(rows, cfg, state, now, skipped, *, daily=False):
         result = assess(row, cfg, state, now)
         signal = row.get('price_alert') or {}
         drop = bool(signal.get('market_drop') and signal.get('kind') in ('drop','floor')
-                    and 0 <= now-signal['at'] <= 86400 and Decimal(row['price']) < Decimal(signal['base']))
+                    and 0 <= now-signal['at'] <= MARKET_WINDOW
+                    and Decimal(row['price']) == Decimal(signal['value']) < Decimal(signal['base']))
         purchase_reason = purchase_alert_block(row, cfg, state, now, result)
         # Retail and resale limits affect the purchase verdict, not whether
         # a true cross-shop price movement is useful as neutral information.
@@ -257,14 +267,20 @@ def notifications(rows, cfg, state, now, skipped, *, daily=False):
             reject(reason)
             continue
         price = Decimal(row['price'])
+        # A previous promotion weeks ago is not today's market. Retain the
+        # longer duplicate check for ordinary restocks and comparisons.
+        window = MARKET_WINDOW if drop else REPEAT_WINDOW
+        if window not in receipts:
+            receipts[window] = sent_prices(state, now, window)
+        sent = receipts[window]
         if group in sent:
             last, delivered = sent[group]
             if price >= last or (total if total is not None else price) >= delivered:
-                reject('already_sent_lower_or_equal')
+                reject('already_sent_lower_or_equal', row)
                 continue
         if group in market and (price > Decimal(market[group]['price']) or
                 (total or price) > Decimal(market[group].get('total', 'Infinity'))):
-            reject('recent_lower_price')
+            reject('recent_lower_price', row)
             continue
         cm = result.get('cardmarket')
         if cm and (total or price) >= Decimal(cm['trend']):
@@ -281,7 +297,11 @@ def notifications(rows, cfg, state, now, skipped, *, daily=False):
             row['market_info'] = 'über UVP' if above else 'Preisinfo'
         if row.get('market_info') or (signal and row.get('pricing', {}).get('basis_kind') == 'price_update'):
             row['information_only'] = True
-        if board(row, result, state, now)['warning']:
+        card = board(row, result, state, now)
+        if drop and card.get('historical_warning'):
+            row['market_info'] = 'über dem 30-Tage-Tief'
+            row['information_only'] = True
+        elif card['warning']:
             reject('red_rating')
             continue
         # The lowest article wins. Break ties with verified delivered prices.
