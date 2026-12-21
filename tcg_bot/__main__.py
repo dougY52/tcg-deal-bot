@@ -353,14 +353,15 @@ def run(cfg, state, client, send=None, checkpoint=None, now=None):
         report['preorder_watch'] = preorder_report
         report['pending_alerts'] = max(0, len(deals) + len(preorder_deals) - (cfg['max_alerts_per_run'] or (len(deals) + len(preorder_deals))))
         from .price_comparison import purchase_alert_block
-        queue = []
-        for lane, deal in [('preorder', d) for d in preorder_deals] + [('deal', d) for d in deals]:
+        from .price_alerts import notifications
+        queue = [('preorder', d) for d in notifications(preorder_deals, cfg, state, now, report['skipped'])]
+        for deal in deals:
             blocked = purchase_alert_block(deal, cfg, state, now)
             if blocked:
                 reason = 'PRICE_GUARD_' + blocked.upper()
                 report['skipped'][reason] = report['skipped'].get(reason, 0) + 1
             else:
-                queue.append((lane, deal))
+                queue.append(('deal', deal))
         report['pending_alerts'] = max(0, len(queue) - (cfg['max_alerts_per_run'] or len(queue)))
         for lane, deal in queue[:cfg['max_alerts_per_run']]:
             if lane == 'preorder':

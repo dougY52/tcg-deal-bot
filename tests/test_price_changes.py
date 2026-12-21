@@ -104,13 +104,17 @@ class PriceChanges(unittest.TestCase):
         self.ditto(NOW-tcgcheck.TTL-1)
         self.assertEqual(self.tick(5000),[])
 
-    def test_below_current_listing_even_when_above_uvp(self):
+    def test_above_uvp_needs_a_genuine_new_low(self):
         self.ditto(NOW)
-        msg=self.tick(5000)[0]['embeds'][0]
-        self.assertIn('UNTER VERGLEICHSPREIS',msg['title'])
-        self.assertIn('50,00 € gegenüber 59,99 €',msg['description'])
+        self.assertEqual(self.tick(5000),[])
+        self.assertEqual(self.tick(5200,300),[])
+        self.assertEqual(self.tick(5100,600),[])
+        self.assertEqual(self.tick(5000,900),[])
+        msg=self.tick(4999,1200)[0]['embeds'][0]
+        self.assertIn('PREIS GESUNKEN',msg['title'])
+        self.assertIn('50,00 € → 49,99 €',msg['description'])
         self.assertIn('keine Kaufempfehlung',msg['description'])
-        self.assertEqual(self.tick(5000,300),[])
+        self.assertEqual(self.tick(4999,1500),[])
 
     def test_daily_delivery_does_not_repeat_but_allows_a_drop(self):
         self.ditto(NOW+300)
@@ -163,10 +167,79 @@ class PriceChanges(unittest.TestCase):
             assessment.update(lower_peer_price=None,next_shop=dict(price='269.99',total=False))
             self.assertEqual(price_alerts.benchmark(row,self.cfg,{},NOW,low)['kind'],'floor')
 
-    def test_cheaper_live_listing_blocks_floor_but_not_real_shop_price_drop(self):
+    def test_cheaper_live_listing_also_blocks_same_shop_price_drop(self):
         self.ditto(NOW)
         self.state['tcgcheck_public']['pages'][tcgcheck.CORE[0]]['rows'][0][2]='44.99'
         self.assertEqual(self.tick(4650),[])
-        msg=self.tick(4600,300)[0]['embeds'][0]
+        self.assertEqual(self.tick(4600,300),[])
+        msg=self.tick(4498,600)[0]['embeds'][0]
         self.assertIn('PREIS GESUNKEN',msg['title'])
-        self.assertIn('46,50 € → 46,00 €',msg['description'])
+        self.assertIn('46,00 € → 44,98 €',msg['description'])
+
+    def test_more_expensive_than_holoskop_even_before_postage(self):
+        for name, price, peer, shipped in [('Ditto','79.99','80.00','75.19'), ('Mew','59.90','69.99','54.89')]:
+            with self.subTest(name=name):
+                row = dict(price=price,availability_status='in_stock',shipping_cost=None)
+                result = dict(normal_price_context=dict(msrp=None,retailer_msrp=None),
+                              lower_peer_price=None,next_shop=dict(price=peer,total=False),
+                              mapping=None,shipping_verified=False)
+                with patch('tcg_bot.price_comparison.assess',return_value=result), patch(
+                        'tcg_bot.holoskop.reference',return_value=dict(total=shipped,at=NOW)):
+                    self.assertIsNone(price_alerts.benchmark(row,self.cfg,{},NOW))
+                    self.assertIsNone(price_alerts.benchmark(row,self.cfg,{},NOW,
+                        pending=dict(kind='drop',at=NOW-300)))
+                    self.assertEqual(price_alerts.comparisons(row,self.cfg,{},NOW,result)[0],'cheaper_delivered')
+
+    def test_red_cardmarket_comparison_cannot_be_sent_as_information(self):
+        from tcg_bot import price_comparison
+        self.ditto(NOW)
+        self.tick(5000)
+        row = dict(next(iter(self.state['preorder_quotes'].values())),
+                   title='Pokémon TCG – First Partner Illustration Collection Series 3 – EN',
+                   language='EN',price='34.99',price_alert=dict(kind='comparison',base='54.99'),
+                   pricing=dict(basis_kind='price_update'))
+        result = price_comparison.assess(row,self.cfg,self.state,NOW)
+        result.update(code='cm_above',cardmarket=dict(trend='25.81'),next_shop=dict(price='54.99',total=False))
+        skipped = {}
+        with patch.object(price_comparison,'assess',return_value=result):
+            self.assertEqual(price_alerts.notifications([row],self.cfg,self.state,NOW,skipped),[])
+        self.assertEqual(skipped,{'PRICE_GUARD_CM_ABOVE':1})
+
+    def test_red_rating_or_retail_cap_blocks_even_a_real_drop(self):
+        self.ditto(NOW)
+        self.assertEqual(self.tick(5800),[])
+        self.assertEqual(self.tick(5500,300),[])
+        with patch('tcg_bot.deal_board.rating',return_value=2):
+            self.assertEqual(self.tick(4500,600),[])
+
+    def test_receipt_blocks_another_seller_even_after_stock_reset(self):
+        self.ditto(NOW)
+        self.assertEqual(len(self.tick(4400)),1)
+        record = next(iter(self.state['preorder_products'].values()))
+        record.pop('daily_lows')
+        self.state['fast_targets']={}
+        self.shop.update(id='another',name='Another Shop',base_url='https://another.test')
+        self.cfg['preorder_watch']['trusted_shop_ids']=['another']
+        self.offer.update(key='another:123',shop='another',seller='Another Shop',shop_name='Another Shop',
+                          url='https://another.test/products/fb11?variant=123')
+        self.assertEqual(self.tick(4500,300),[])
+        self.assertEqual(self.tick(4400,600),[])
+        self.variant['available']=False
+        self.assertEqual(self.tick(4400,900),[])
+        self.variant['available']=True
+        self.assertEqual(self.tick(4450,1200),[])
+        self.assertEqual(len(self.tick(4399,1500)),1)
+
+    def test_batch_keeps_one_per_variant_and_checks_previous_shipping(self):
+        self.ditto(NOW)
+        self.tick(5000)
+        row = dict(next(iter(self.state['preorder_quotes'].values())),price='43.00',shipping_cost='1.00')
+        cheaper = dict(row,price='42.99')
+        other = dict(row,language='EN')
+        rows = [row,cheaper,dict(cheaper),other]
+        self.assertEqual(price_alerts.notifications(rows,self.cfg,self.state,NOW,{}),[cheaper,other])
+        record = next(iter(self.state['preorder_products'].values()))
+        record['last_alert'] = dict(price='44.00',shipping_cost='0',at=NOW-1,board_key=record['board_key'])
+        self.assertEqual(price_alerts.notifications([row,other],self.cfg,self.state,NOW,{}),[other])
+        self.assertEqual(price_alerts.notifications([cheaper],self.cfg,self.state,NOW,{}),[cheaper])
+        self.assertEqual(price_alerts.sent_prices(self.state,NOW+30*86400),{})

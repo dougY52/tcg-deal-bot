@@ -14,7 +14,7 @@ from statistics import median
 import time
 from urllib.parse import quote, urlsplit
 
-from .price_alerts import price_limit, observe, previous_lows
+from .price_alerts import price_limit, observe, previous_lows, recent_lows
 from .deal_details import apply_shipping, compatible, thumbnail
 from .rules import language, franchise, excluded_offer
 from .sources import plain
@@ -609,11 +609,13 @@ def scan(offers, cfg, state, client, now):
             client.deadline = original_deadline
     # Retain verified prices even when the offer itself fails deal thresholds.
     from .deal_details import record_prices
+    track_prices = cfg.get('price_change_alerts') and cfg.get('_fast_lane')
+    history = recent_lows(table, now) if track_prices else {}
     record_prices(state, now, cfg)
     deals = []
     market_coverage = Counter()
     normal_coverage = Counter()
-    prior = previous_lows(table,now) if cfg.get('price_change_alerts') and cfg.get('_fast_lane') else {}
+    prior = previous_lows(table,now) if track_prices else {}
     for o in valid:
         diagnostic = {}
         pricing = price_check(o, list(quotes.values()), cfg, now, table.values(), diagnostic, state=state)
@@ -624,7 +626,7 @@ def scan(offers, cfg, state, client, now):
         if pricing and cfg.get('_fast_lane') and re.search(r'wachsendes chaos|optimale ordnung|ME[ -]?0[34]\b', o['title'], re.I) and o['franchise'] == 'Pokémon':
             if Decimal(o['price']) > Decimal(pricing['baseline']) * Decimal('.80'):
                 pricing = None
-        signal = observe(o,cfg,state,now,prior)
+        signal = observe(o,cfg,state,now,prior,history)
         if signal:
             o['price_alert'] = signal
             if not pricing:
@@ -658,4 +660,5 @@ def delivered(state, deal, now, message_id):
     record.get('confirmed_price',{}).pop('pending',None)
     record['last_alert'] = {
         'board_key': record.get('board_key'),
+        'shipping_cost': deal.get('shipping_cost'),
         'at': now, 'price': deal['price'], 'episode': deal['episode'], 'message_id': message_id}
