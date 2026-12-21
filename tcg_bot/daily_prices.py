@@ -91,8 +91,8 @@ def eligible(cfg, state, now, daily_only=True, near_retail_only=False):
                     instant.get('episode', episode) == episode and
                     price > Decimal(str(instant['price'])) * Decimal('.95')):
                 continue
-            # Daily mode resets at Berlin midnight; legacy feed mode retains
-            # cross-day dedupe. Instant price-drop/restock alerts are independent.
+            # This seller-level check may reset at midnight. The final
+            # cross-shop notification guard also considers earlier days.
             if prior and (not repeat_daily or day(prior['at']) == day(now)) and prior.get('episode', episode) == episode and (
                     price > Decimal(str(prior['price'])) * Decimal('.95')):
                 continue
@@ -174,6 +174,8 @@ def run(cfg, state, now, send=None, checkpoint=None, budget=2):
         return report
     near_retail = bool(settings.get('discord_near_retail_only', False))
     rows = eligible(cfg, state, now, near_retail_only=near_retail)
+    from .price_alerts import notifications
+    rows = notifications(rows, cfg, state, now, report.setdefault('skipped', {}), daily=True)
     report['eligible'] = len(rows)
     size = settings.get('offers_per_message', 4)
     limit = min(budget, settings.get('max_messages_per_run', 2))
@@ -205,9 +207,10 @@ def run(cfg, state, now, send=None, checkpoint=None, budget=2):
         for row in batch:
             state['daily_price_delivery']['products'][row['product_key']] = {
                 'at': now, 'price': row['price'], 'message_id': message_id}
-            if near_retail:
+            if near_retail or cfg.get('price_change_alerts'):
                 record = state.get('preorder_products', {}).get(row['product_key'], {})
                 state.setdefault('near_retail_discord_sent', {})[row['product_key']] = {
+                    'board_key': record.get('board_key'), 'shipping_cost': row.get('shipping_cost'),
                     'at': now, 'price': row['price'],
                     'episode': record.get('episode', 0), 'message_id': message_id}
         report['sent'] += 1

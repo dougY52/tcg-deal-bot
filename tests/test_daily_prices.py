@@ -46,6 +46,23 @@ class DailyPrices(unittest.TestCase):
         self.validate(now+180)
         self.assertEqual(d.run(self.cfg, self.state, now+180, lambda _: 'next')['sent'], 1)
 
+    def test_strict_discord_never_resets_prices_at_midnight(self):
+        self.cfg.update(price_change_alerts=True, use_personal_limits=False)
+        self.cfg['daily_prices'].update(repeat_daily=True,discord_near_retail_only=True)
+        now = datetime(2026, 10, 5, 23, 58, tzinfo=d.BERLIN).timestamp()
+        with patch.object(p,'price_check',return_value=dict(why='verified',strong=True,
+                basis_kind='msrp',baseline='90')):
+            self.validate(now)
+            self.assertEqual(d.run(self.cfg,self.state,now,lambda _: 'first')['sent'],1)
+            self.validate(now+180)
+            report = d.run(self.cfg,self.state,now+180,lambda _: self.fail('duplicate'))
+            self.assertEqual(report['sent'],0)
+            self.assertEqual(report['overview_offers'],1)
+            self.assertEqual(report['skipped'],{'PRICE_GUARD_ALREADY_SENT_LOWER_OR_EQUAL':1})
+            self.client.product['variants'][0]['price'] = 7800
+            self.validate(now+480)
+            self.assertEqual(d.run(self.cfg,self.state,now+480,lambda _: 'lower')['sent'],1)
+
     def test_stale_and_failed_validation_never_reuses_price(self):
         self.validate()
         self.assertEqual(d.eligible(self.cfg, self.state, fixtures.NOW+300), [])

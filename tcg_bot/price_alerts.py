@@ -31,13 +31,10 @@ def eligible(row, cfg, state, now):
     return bool(price and price <= price_limit(cfg) and price % Decimal('.01') == 0)
 
 
-def benchmark(row,cfg,state,now,low=None,pending=None):
-    """Compare item to item, delivered to delivered. Exclude generic CM LOW."""
-    from .price_comparison import assess, money_value
+def comparisons(row,cfg,state,now,result):
+    """Return fresh like-for-like references. Unknown postage is never free."""
+    from .price_comparison import money_value
     from .holoskop import reference
-    result = assess(row,cfg,state,now)
-    if result['lower_peer_price'] is not None:
-        return None
     ctx = result['normal_price_context']
     portal = result.get('tcgcheck') or {}
     tcggo = result.get('tcggo') or {}
@@ -64,7 +61,7 @@ def benchmark(row,cfg,state,now,low=None,pending=None):
             totals.append((Decimal(peer['price']),'Vergleichsshop inkl. Versand',now))
         else:
             add(peer['price'],'Vergleichsshop',now)
-    if row['availability_status']=='in_stock':
+    if row.get('availability_status')=='in_stock':
         add(portal.get('price'),'TCGCHECK',portal.get('at'))
         add(tcggo.get('eu_low') or tcggo.get('low'),'Cardmarket laut TCGGO',tcggo.get('at'))
         if cfg['price_comparison'].get('public_holoskop'):
@@ -72,29 +69,40 @@ def benchmark(row,cfg,state,now,low=None,pending=None):
             if holo and holo.get('total'):
                 # The cheapest article and cheapest delivered offer can be
                 # from different sellers. Never infer postage from the gap.
-                if row.get('product_type') in ('display', 'bundle') or (
-                        row.get('product_type') == 'collection' and re.search(r'premium|\bupc\b',row['title'],re.I)):
-                    add(holo.get('price'),'Holoskop ohne Versand',holo['at'])
+                add(holo.get('price'),'Holoskop ohne Versand',holo['at'])
                 totals.append((Decimal(holo['total']),'Holoskop inkl. Versand',holo['at']))
     total = None
-    if totals and result['shipping_verified'] and row.get('shipping_cost') is not None:
+    if result['shipping_verified'] and row.get('shipping_cost') is not None:
         total = price+Decimal(str(row['shipping_cost']))
-    # Do not advertise a new cross-shop low when a matching, cheaper
-    # listing is already known. Item and delivered prices stay separate.
-    if (refs and price > min(refs)[0]) or (total is not None and total > min(totals)[0]):
+    # Even without postage, an item alone can already exceed a delivered offer.
+    blocked = None
+    if result['lower_peer_price'] is not None or (refs and price > min(refs)[0]):
+        blocked = 'cheaper_listing'
+    elif totals and (total if total is not None else price) > min(totals)[0]:
+        blocked = 'cheaper_delivered'
+    return blocked, uvps, refs, totals, total
+
+
+def benchmark(row,cfg,state,now,low=None,pending=None):
+    """Compare item to item, delivered to delivered. Exclude generic CM LOW."""
+    from .price_comparison import assess
+    result = assess(row,cfg,state,now)
+    blocked, uvps, refs, totals, total = comparisons(row,cfg,state,now,result)
+    price = Decimal(row['price'])
+    if blocked:
         return None
-    if pending and now-pending['at'] <= 86400:
+    if pending and (pending['kind']=='drop' or now-pending['at'] <= 86400):
         return pending
     if low and low.get('group') and low['group'] != row['retailer_group'] and price < Decimal(low['price']):
         return dict(kind='floor',label='Bisheriger Shopvergleich · max. 24 Std.',
                     base=low['price'],value=str(price),at=low['at'])
-    # A price may undercut the current shop floor while still exceeding MSRP.
-    # Report the exact benchmark beaten, never claim a universal best price.
+    if uvps and price > min(uvps)[0]:
+        return None
     beaten = [min(group) for group in (uvps,refs) if group and price < min(group)[0]]
     if beaten:
         base,label,at = min(beaten)
         return dict(kind='comparison',label=label,base=str(base),value=str(price),at=at)
-    if total is not None:
+    if totals and total is not None:
         base,label,at = min(totals)
         if total < base:
             return dict(kind='comparison',label=label,base=str(base),value=str(total),at=at)
@@ -116,7 +124,23 @@ def previous_lows(products,now):
     return lows
 
 
-def observe(row,cfg,state,now,prior):
+def recent_lows(products, now):
+    """Pool only exact variants, including today's earlier observations."""
+    from .deal_details import BERLIN
+    today = datetime.fromtimestamp(now, BERLIN).date().toordinal()
+    lows = {}
+    for product in products.values():
+        group = product.get('board_key')
+        if not group:
+            continue
+        for day, amount in product.get('daily_lows', ()):
+            if today - 30 <= day <= today:
+                price = Decimal(amount)
+                lows[group] = min(price, lows.get(group, price))
+    return lows
+
+
+def observe(row,cfg,state,now,prior,history=None):
     """A pending drop survives queue limits and failed delivery until revalidated."""
     if not (cfg.get('price_change_alerts') and cfg.get('_fast_lane') and
             cfg.get('price_comparison',{}).get('enabled') and eligible(row,cfg,state,now)):
@@ -140,11 +164,99 @@ def observe(row,cfg,state,now,prior):
     elif last and price == Decimal(last['price']) and last.get('pending') and now-last['pending']['at'] <= horizon:
         current['pending'] = last['pending']
     pending = current.pop('pending',None)
-    if pending and pending['kind']=='drop':
-        current['pending'] = pending
-        return pending
     low = prior.get(tuple(identity[:3])) if not last else None
     signal = benchmark(row,cfg,state,now,low,pending)
-    if signal and signal['kind']=='floor':
+    if signal and signal['kind'] in ('drop','floor'):
+        # Freeze the earlier low before this scan writes its own prices.
+        # Retries keep the original evidence, but must pass all live checks.
+        if signal is not last.get('pending'):
+            signal['new_low'] = price < (history or {}).get(record['board_key'], Decimal(signal['base']))
         current['pending'] = signal
     return signal
+
+
+def sent_prices(state, now):
+    """Deduplicate instant and daily messages across shops and stock episodes."""
+    products = state.get('preorder_products', {})
+    daily = state.get('near_retail_discord_sent', {})
+    sent = {}
+    for key, record in products.items():
+        for receipt in (record.get('last_alert'), daily.get(key)):
+            if not receipt or not 0 <= now - receipt['at'] <= 30*86400:
+                continue
+            group = receipt.get('board_key', record.get('board_key'))
+            if not group:
+                continue
+            price = Decimal(str(receipt['price']))
+            shipping = receipt.get('shipping_cost')
+            total = price + Decimal(str(shipping)) if shipping is not None else Decimal('Infinity')
+            old_price, old_total = sent.get(group, (price, total))
+            sent[group] = min(price, old_price), min(total, old_total)
+    return sent
+
+
+def notifications(rows, cfg, state, now, skipped, *, daily=False):
+    """Last check before queuing Discord messages, including informational drops."""
+    from .deal_board import board, fingerprint
+    from .price_comparison import assess, purchase_alert_block
+    if not rows:
+        return []
+    strict = cfg.get('price_change_alerts') and cfg.get('price_comparison', {}).get('enabled')
+    products = state.get('preorder_products', {})
+    history = recent_lows(products, now) if strict else {}
+    sent = sent_prices(state, now) if strict else {}
+    selected = {}
+
+    def reject(reason):
+        name = 'PRICE_GUARD_' + reason.upper()
+        skipped[name] = skipped.get(name, 0) + 1
+
+    for index, row in enumerate(rows):
+        if not strict or row.get('channel') == 'pickup':
+            reason = None if daily else purchase_alert_block(row, cfg, state, now)
+            if reason:
+                reject(reason)
+            else:
+                selected[index] = (None, row)
+            continue
+        result = assess(row, cfg, state, now)
+        reason = purchase_alert_block(row, cfg, state, now, result)
+        if reason:
+            reject(reason)
+            continue
+        group = fingerprint(row, result['mapping'])
+        if not group:
+            reject('unclear_variant')
+            continue
+        reason, uvps, _, _, total = comparisons(row, cfg, state, now, result)
+        if reason:
+            reject(reason)
+            continue
+        price = Decimal(row['price'])
+        if group in sent:
+            last, delivered = sent[group]
+            if price >= last or (total if total is not None else price) >= delivered:
+                reject('already_sent_lower_or_equal')
+                continue
+        if group in history and price > history[group]:
+            reject('recent_lower_price')
+            continue
+        signal = row.get('price_alert') or {}
+        if uvps and price > min(uvps)[0]:
+            if signal.get('kind') not in ('drop', 'floor') or not signal.get('new_low'):
+                reject('above_msrp_without_new_low')
+                continue
+            row['information_only'] = True
+        if signal and row.get('pricing', {}).get('basis_kind') == 'price_update':
+            row['information_only'] = True
+        if board(row, result, state, now)['warning']:
+            reject('red_rating')
+            continue
+        # The lowest article wins. Break ties with verified delivered prices.
+        rank = (price, total if total is not None else Decimal('Infinity'))
+        if group in selected:
+            reject('same_variant_in_batch')
+            if selected[group][0] <= rank:
+                continue
+        selected[group] = (rank, row)
+    return [row for _, row in selected.values()]

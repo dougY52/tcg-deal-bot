@@ -472,21 +472,8 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     delivery_failed = bool(drops['errors'])
     def deliver(found, lane_audit):
         nonlocal delivery_failed
-        # Guard actual Discord delivery, not only the wording of its embed.
-        # A blocked deal is never recorded as sent; a later better price can alert.
-        from .price_comparison import purchase_alert_block
-        actionable = []
-        for deal in found:
-            blocked = purchase_alert_block(deal, cfg, state, now)
-            if deal.get('price_alert') and blocked not in ('condition_or_deposit','ambiguous_upc'):
-                if blocked or deal['pricing']['basis_kind']=='price_update':
-                    deal['information_only'] = True
-                actionable.append(deal)
-            elif blocked:
-                reason = 'PRICE_GUARD_' + blocked.upper()
-                report['skipped'][reason] = report['skipped'].get(reason, 0) + 1
-            else:
-                actionable.append(deal)
+        from .price_alerts import notifications
+        actionable = notifications(found, cfg, state, now, report['skipped'])
         limit = cfg.get('max_alerts_per_run') or 1000
         remaining = max(0, limit - len(report['alerts']))
         report['pending_alerts'] += max(0, len(actionable) - remaining)
@@ -595,8 +582,8 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     # Resolve missing retail evidence before daily qualification in the same run.
     from .retail_research import run as research_retail
     report['retail_research'] = research_retail(cfg, state, client, now, observations=live_results.values())
-    # Price information is daily per seller/variant with a fresh stock check.
-    # Instant-deal deduplication remains separate and can still alert on a drop.
+    # Keep the daily overview complete. Discord shares its price history
+    # with the instant lane, including notifications sent before midnight.
     if not delivery_failed:
         from . import daily_prices
         daily = daily_prices.run(cfg, state, now, send, checkpoint,

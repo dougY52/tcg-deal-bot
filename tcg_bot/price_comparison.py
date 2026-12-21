@@ -457,7 +457,7 @@ def market_only_candidate(o, cfg, state, now, mapping=None, cm=None, diagnostics
             'max_shipping_eur': str(headroom), 'shipping_known': shipping is not None}
 
 
-def purchase_alert_block(o, cfg, state, now):
+def purchase_alert_block(o, cfg, state, now, result=None):
     """Stop clearly uncompetitive purchase notifications, retain uncertain stock info.
 
     A low-only warning is conservative: it blocks ordinary price alerts, but
@@ -472,7 +472,8 @@ def purchase_alert_block(o, cfg, state, now):
         return 'ambiguous_upc'
     if over_reviewed_price_cap(o, cfg, now):
         return 'retail_cap_exceeded'
-    result = assess(o, cfg, state, now)
+    if result is None:
+        result = assess(o, cfg, state, now)
     code = result['code']
     if o.get('pricing', {}).get('basis_kind') == 'holoskop_watch':
         from .holoskop import watch_candidate
