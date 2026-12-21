@@ -14,7 +14,7 @@ from statistics import median
 import time
 from urllib.parse import quote, urlsplit
 
-from .price_alerts import price_limit, observe, previous_lows, recent_lows
+from .price_alerts import price_limit, observe, previous_lows
 from .deal_details import apply_shipping, compatible, thumbnail
 from .rules import language, franchise, excluded_offer
 from .sources import plain
@@ -610,7 +610,6 @@ def scan(offers, cfg, state, client, now):
     # Retain verified prices even when the offer itself fails deal thresholds.
     from .deal_details import record_prices
     track_prices = cfg.get('price_change_alerts') and cfg.get('_fast_lane')
-    history = recent_lows(table, now) if track_prices else {}
     record_prices(state, now, cfg)
     deals = []
     market_coverage = Counter()
@@ -626,7 +625,7 @@ def scan(offers, cfg, state, client, now):
         if pricing and cfg.get('_fast_lane') and re.search(r'wachsendes chaos|optimale ordnung|ME[ -]?0[34]\b', o['title'], re.I) and o['franchise'] == 'Pokémon':
             if Decimal(o['price']) > Decimal(pricing['baseline']) * Decimal('.80'):
                 pricing = None
-        signal = observe(o,cfg,state,now,prior,history)
+        signal = observe(o,cfg,state,now,prior)
         if signal:
             o['price_alert'] = signal
             if not pricing:

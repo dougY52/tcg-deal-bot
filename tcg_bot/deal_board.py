@@ -243,7 +243,12 @@ def board(row, result, state, now):
         lines.append(f'🎴 Preis pro Booster{label}  **{money((total or price) / count)}** · {count} Booster')
     else:
         lines.append('🎴 Preis pro Booster  Anzahl offen')
-    lines += ['', f'{verdict[0]} **Bewertung: {points} – {verdict[1]}**']
+    if row.get('market_info'):
+        # A confirmed market drop can still be high relative to retail.
+        # Show the actual reference amounts above, without a purchase score.
+        lines += ['', '🔵 **Neuer beobachteter Bestpreis** · ' + row['market_info']]
+    else:
+        lines += ['', f'{verdict[0]} **Bewertung: {points} – {verdict[1]}**']
     if row.get('pricing',{}).get('basis_kind') == 'holoskop_watch' and not row.get('information_only'):
         lines[-1] = '🟡 **Preisvorteil im Shopvergleich** · ' + row['pricing']['why']
     if score is not None and not normal and not result['retail'] and not (check and check['uvp']):
@@ -260,4 +265,4 @@ def board(row, result, state, now):
         links.append(link('Produkt bei TCGCHECK', CHECK + CHECK_PAGES[mapping['product_id']]))
     lines.append(' · '.join(links))
     return dict(body='\n'.join(lines), mega=mega, green=green, score=score,
-                warning=verdict[0] == '🔴')
+                warning=verdict[0] == '🔴' and not row.get('market_info'))
