@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-22T00:35:24.168088+00:00",
+  "checked_at": "2026-12-22T00:40:37.241064+00:00",
   "sources": [
     {
       "id": "drop-uk-public",
@@ -23,8 +23,11 @@
     },
     {
       "id": "reddit-de-public",
-      "status": "backoff",
-      "retry_at": 1797900029.383498
+      "status": "unavailable",
+      "items": 0,
+      "notes": [],
+      "error": "FetchError",
+      "seconds": 0.11
     },
     {
       "id": "galar-public-discord",
@@ -32,7 +35,15 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.79
+      "seconds": 1.59
+    },
+    {
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 2.04
     },
     {
       "id": "pc-de-store",
@@ -44,14 +55,6 @@
       ],
       "error": null,
       "seconds": 2.07
-    },
-    {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 2.08
     }
   ],
   "rejected": {
@@ -72,8 +75,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797899693.502,
-      "age_seconds": 29.13
+      "checked_at": 1797900023.347,
+      "age_seconds": 12.35
     }
   },
   "schedule": {
@@ -111,10 +114,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797899679672,
-    "last_stream_at": 1797899679152,
-    "last_cycle_at": 1797899677450,
-    "next_alarm": 1797899978450,
+    "last_inbox_at": 1797899921484,
+    "last_stream_at": 1797899920841,
+    "last_cycle_at": 1797899919118,
+    "next_alarm": 1797900220119,
     "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
