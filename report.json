@@ -1,6 +1,21 @@
 {
-  "checked_at": "2026-12-22T15:18:23.947776+00:00",
+  "checked_at": "2026-12-22T15:19:29.636019+00:00",
   "sources": [
+    {
+      "id": "drop-us-public",
+      "status": "backoff",
+      "retry_at": 1797953003.9477758
+    },
+    {
+      "id": "switchstock-public",
+      "status": "backoff",
+      "retry_at": 1797953003.9477758
+    },
+    {
+      "id": "pokehunt-public",
+      "status": "backoff",
+      "retry_at": 1797953003.9477758
+    },
     {
       "id": "reddit-de-public",
       "status": "backoff",
@@ -12,15 +27,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.17
-    },
-    {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 1.81
+      "seconds": 1.51
     },
     {
       "id": "pc-de-store",
@@ -31,7 +38,15 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.04
+      "seconds": 2.05
+    },
+    {
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
+      "notes": [],
+      "error": null,
+      "seconds": 4.8
     },
     {
       "id": "drop-uk-public",
@@ -39,31 +54,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 11.28
-    },
-    {
-      "id": "drop-us-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 18.82
-    },
-    {
-      "id": "switchstock-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
-    },
-    {
-      "id": "pokehunt-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
+      "seconds": 11.67
     }
   ],
   "rejected": {
@@ -85,8 +76,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797952703.459,
-      "age_seconds": 0
+      "checked_at": 1797952763.681,
+      "age_seconds": 4.41
     }
   },
   "schedule": {
