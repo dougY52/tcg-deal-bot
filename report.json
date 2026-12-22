@@ -1,6 +1,21 @@
 {
-  "checked_at": "2026-12-22T15:37:23.333152+00:00",
+  "checked_at": "2026-12-22T15:38:24.777067+00:00",
   "sources": [
+    {
+      "id": "drop-us-public",
+      "status": "backoff",
+      "retry_at": 1797954143.333152
+    },
+    {
+      "id": "switchstock-public",
+      "status": "backoff",
+      "retry_at": 1797954143.333152
+    },
+    {
+      "id": "pokehunt-public",
+      "status": "backoff",
+      "retry_at": 1797954143.333152
+    },
     {
       "id": "reddit-de-public",
       "status": "backoff",
@@ -12,15 +27,15 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.31
+      "seconds": 1.14
     },
     {
-      "id": "bisafans-public",
+      "id": "drop-uk-public",
       "status": "ok",
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 2.0
+      "seconds": 1.84
     },
     {
       "id": "pc-de-store",
@@ -31,39 +46,15 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.07
+      "seconds": 2.05
     },
     {
-      "id": "drop-uk-public",
+      "id": "bisafans-public",
       "status": "ok",
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 15.76
-    },
-    {
-      "id": "drop-us-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 14.28
-    },
-    {
-      "id": "switchstock-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
-    },
-    {
-      "id": "pokehunt-public",
-      "status": "unavailable",
-      "items": 0,
-      "notes": [],
-      "error": "FetchError",
-      "seconds": 0.0
+      "seconds": 2.53
     }
   ],
   "rejected": {
@@ -85,8 +76,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797953817.765,
-      "age_seconds": 24.08
+      "checked_at": 1797953877.061,
+      "age_seconds": 26.39
     }
   },
   "schedule": {
