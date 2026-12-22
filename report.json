@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-22T20:35:26.356501+00:00",
+  "checked_at": "2026-12-22T20:40:37.745857+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -12,7 +12,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 1.65
+      "seconds": 1.49
     },
     {
       "id": "bisafans-public",
@@ -20,7 +20,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.84
+      "seconds": 1.64
     },
     {
       "id": "pc-de-store",
@@ -31,7 +31,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.08
+      "seconds": 2.05
     },
     {
       "id": "drop-uk-public",
@@ -39,7 +39,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.2
+      "seconds": 1.28
     },
     {
       "id": "drop-us-public",
@@ -47,7 +47,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.08
+      "seconds": 1.0
     },
     {
       "id": "switchstock-public",
@@ -55,7 +55,7 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.87
+      "seconds": 0.8
     },
     {
       "id": "pokehunt-public",
@@ -63,7 +63,7 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 1.02
+      "seconds": 1.04
     }
   ],
   "rejected": {
@@ -85,8 +85,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1797971711.491,
-      "age_seconds": 13.41
+      "checked_at": 1797972012.839,
+      "age_seconds": 23.58
     }
   },
   "schedule": {
@@ -121,16 +121,15 @@
   },
   "cardpal_relay": {
     "configured": true,
-    "status": "retry_wait",
+    "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1797971655807,
-    "last_stream_at": 1797971655287,
-    "last_cycle_at": 1797971721527,
-    "next_alarm": 1797971736527,
+    "last_inbox_at": 1797972008547,
+    "last_stream_at": 1797972008374,
+    "last_cycle_at": 1797972007047,
+    "next_alarm": 1797972308048,
     "sent": 2,
-    "last_error": "NETWORK_OR_RUNTIME_ERROR",
-    "failures": 1,
+    "failures": 0,
     "browser_minutes_used": 0,
     "shop_drop_latency_verified": false,
     "last_publication_to_delivery_seconds": 8.763,
@@ -143,6 +142,6 @@
     ],
     "dealz_threshold_percent": 5,
     "discovery_articles": 1,
-    "connection_fresh": false
+    "connection_fresh": true
   }
 }
