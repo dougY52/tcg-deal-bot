@@ -1,6 +1,11 @@
 {
-  "checked_at": "2026-12-23T18:01:16.580309+00:00",
+  "checked_at": "2026-12-23T18:02:10.618276+00:00",
   "sources": [
+    {
+      "id": "pokehunt-public",
+      "status": "backoff",
+      "retry_at": 1798049176.5803094
+    },
     {
       "id": "reddit-de-public",
       "status": "backoff",
@@ -12,15 +17,7 @@
       "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 2.19
-    },
-    {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 3.91
+      "seconds": 1.91
     },
     {
       "id": "pc-de-store",
@@ -31,7 +28,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 4.3
+      "seconds": 2.27
     },
     {
       "id": "drop-uk-public",
@@ -39,7 +36,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 6.08
+      "seconds": 2.34
     },
     {
       "id": "drop-us-public",
@@ -47,7 +44,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 7.13
+      "seconds": 0.83
     },
     {
       "id": "switchstock-public",
@@ -55,15 +52,15 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 10.73
+      "seconds": 0.74
     },
     {
-      "id": "pokehunt-public",
-      "status": "unavailable",
-      "items": 0,
+      "id": "bisafans-public",
+      "status": "ok",
+      "items": 20,
       "notes": [],
-      "error": "FetchError",
-      "seconds": 6.09
+      "error": null,
+      "seconds": 5.4
     }
   ],
   "rejected": {
@@ -85,8 +82,8 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1798048868.41,
-      "age_seconds": 6.65
+      "checked_at": 1798048928.501,
+      "age_seconds": 0.59
     }
   },
   "schedule": {
