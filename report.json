@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-25T07:36:32.431312+00:00",
+  "checked_at": "2026-12-25T15:10:52.921248+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -7,15 +7,15 @@
       "items": 0,
       "notes": [],
       "error": "FetchError",
-      "seconds": 0.06
+      "seconds": 0.12
     },
     {
-      "id": "galar-public-discord",
+      "id": "bisafans-public",
       "status": "ok",
-      "items": 14,
+      "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.43
+      "seconds": 1.79
     },
     {
       "id": "pc-de-store",
@@ -26,15 +26,15 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.04
+      "seconds": 2.09
     },
     {
-      "id": "bisafans-public",
+      "id": "galar-public-discord",
       "status": "ok",
-      "items": 20,
+      "items": 14,
       "notes": [],
       "error": null,
-      "seconds": 2.0
+      "seconds": 3.57
     },
     {
       "id": "drop-uk-public",
@@ -42,7 +42,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.29
+      "seconds": 1.31
     },
     {
       "id": "drop-us-public",
@@ -50,7 +50,7 @@
       "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.06
+      "seconds": 1.01
     },
     {
       "id": "switchstock-public",
@@ -58,7 +58,7 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.89
+      "seconds": 0.8
     },
     {
       "id": "pokehunt-public",
@@ -66,12 +66,12 @@
       "items": 21,
       "notes": [],
       "error": null,
-      "seconds": 0.89
+      "seconds": 1.17
     }
   ],
   "rejected": {
-    "GERMANY_NOT_EXPLICIT": 10,
-    "NOT_POKEMON_CENTER": 104,
+    "NOT_POKEMON_CENTER": 105,
+    "GERMANY_NOT_EXPLICIT": 9,
     "NO_ACTIONABLE_SIGNAL": 2
   },
   "alerts": [],
@@ -88,14 +88,14 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1798184188.925,
-      "age_seconds": 1.87
+      "checked_at": 1798211449.259,
+      "age_seconds": 2.27
     }
   },
   "schedule": {
     "timezone": "Europe/Berlin",
-    "peak_window": false,
-    "interval_seconds": 300
+    "peak_window": true,
+    "interval_seconds": 60
   },
   "mydealz": {
     "sources": [
@@ -125,10 +125,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1798183965178,
-    "last_stream_at": 1798183965011,
-    "last_cycle_at": 1798183963664,
-    "next_alarm": 1798184264665,
+    "last_inbox_at": 1798211240409,
+    "last_stream_at": 1798211240286,
+    "last_cycle_at": 1798211238952,
+    "next_alarm": 1798211539952,
     "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
