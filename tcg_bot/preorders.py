@@ -434,7 +434,7 @@ def payload(o):
     money = lambda x: f'{Decimal(x):.2f}'.replace('.', ',') + ' €'
     shipping = money(o['shipping_cost']) if o.get('shipping_cost') is not None else 'nicht bestätigt'
     if o.get('channel')=='pickup':
-        return {'allowed_mentions':{'parse':[]},'embeds':[{'title':'📍 FILIALBESTAND · 65934 + 50 km','url':o['url'],
+        return {'allowed_mentions':{'parse':[]},'embeds':[{'title':'📍 FILIALBESTAND','url':o['url'],
             'color':0x2ECC71 if o['pricing']['strong'] else 0xF1C40F,
             'description':f"**{o['title'][:200]}**\n🌍 {o['language']} · 🏪 {o['store_name']}\n📍 {o['store_address']} · {o['distance_km']} km Luftlinie\n💶 {money(o['price'])} · Abholung\n✅ {o['stock_quantity']} Stück laut Filialabfrage; reservierbar\nFiliale im Shop auswählen, Reservierungsbestätigung abwarten.\n💡 {o['pricing']['why']}"}]}
     return {'allowed_mentions': {'parse': []}, 'embeds': [{'title': '🔥 PREORDER LIVE', 'url': o['url'],
