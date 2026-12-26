@@ -502,6 +502,13 @@ def run(cfg, state, client, adapters, send=None, checkpoint=None, now=None):
     state['fast_last_run'] = now
     if checkpoint:
         checkpoint(state)
+    if not delivery_failed and cfg.get('local_stores', {}).get('enabled'):
+        from . import branch_stock
+        before_errors = len(report['errors'])
+        branch_stock.run(cfg, state, client, now, report, send, checkpoint)
+        delivery_failed = len(report['errors']) > before_errors
+        if checkpoint:
+            checkpoint(state)
     # Slow work follows delivery, has its own bounded budget, and never posts snippets.
     before_catalog = {k: (r['offer'].get('price'), r['offer'].get('available'), r['offer'].get('title')) for k, r in state.get('fast_targets', {}).items()}
     from .cardpal_discovery import discover as cardpal_discover
