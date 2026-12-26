@@ -204,7 +204,7 @@ def run(cfg, state, client, now, report, send=None, checkpoint=None):
     finally:
         if deadline is not None:
             client.deadline = deadline
-        audit['paused'] = [src for src, until in local.get('pause', {}).items() if now < until]
+        audit['paused'] = [src for src, until in local.get('pause', {}).items() if src in nearby and now < until]
         confirmed = sum(row['available'] is not None for row in audit['results'])
         audit['status'] = (f"{settings['postal_code']} · {settings['radius_km']} km Luftlinie · "
                            f"{audit['attempted']}/{len(tasks)} Artikelabfragen · {confirmed} eindeutige "

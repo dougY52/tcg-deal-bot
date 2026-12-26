@@ -2055,30 +2055,8 @@
     ],
     "budget_seconds": 30,
     "max_checks": 6,
-    "status": "Filialabfragen erfolgen im Fast Watch. Nur bestätigte Abholung oder Marktbestand bis zur hinterlegten UVP.",
+    "status": "Nur Smyths im Umkreis von 20 km um 65934. Bei gesperrtem Zugriff bleibt der Filialbestand unbekannt.",
     "stores": [
-      {
-        "id": "btc",
-        "source": "breakthecase",
-        "name": "BreakTheCase",
-        "street": "Peter-Bied-Straße 47",
-        "city": "65929 Frankfurt am Main",
-        "position": [
-          50.10422,
-          8.53665
-        ]
-      },
-      {
-        "id": "myzeil",
-        "source": "elbenwald",
-        "name": "Elbenwald Store Frankfurt",
-        "street": "Zeil 106",
-        "city": "60313 Frankfurt am Main",
-        "position": [
-          50.11487,
-          8.68135
-        ]
-      },
       {
         "id": "nwz",
         "source": "smyths",
@@ -2118,17 +2096,6 @@
     ],
     "products": [
       {
-        "set": "Fatale Flammen",
-        "format": "Booster",
-        "language": "DE",
-        "gtin": "0196214126121",
-        "limit_cents": 499,
-        "reference": "https://www.tcgcheck.de/pokemon/set/de/fatale-flammen/fatale-flammen-booster",
-        "sources": {
-          "breakthecase": "https://www.breakthecase.de/products/pokemon-mega-evolution-fatale-flammen-me02-booster-deutsch"
-        }
-      },
-      {
         "set": "Optimale Ordnung",
         "format": "Booster",
         "language": "DE",
@@ -2136,8 +2103,6 @@
         "limit_cents": 499,
         "reference": "https://www.tcgcheck.de/pokemon/set/de/optimale-ordnung/optimale-ordnung-booster",
         "sources": {
-          "breakthecase": "https://www.breakthecase.de/products/pokemon-optimale-ordnung-mega-evolution-me03-booster-deutsch",
-          "elbenwald": "https://elbenwald.de/products/pokemon-mega-entwicklung-optimale-ordnung-sammlerbooster",
           "smyths": "https://www.smythstoys.com/de/de-de/spielzeug/action-spielzeug/pokemon/pokemon-karten/pokemon-karten-mega-entwicklung-optimale-ordnung-booster-sortiert/p/257662"
         }
       },
@@ -2149,7 +2114,6 @@
         "limit_cents": 499,
         "reference": "https://www.tcgcheck.de/pokemon/set/de/wachsendes-chaos/wachsendes-chaos-booster",
         "sources": {
-          "breakthecase": "https://www.breakthecase.de/products/pokemon-wachsendes-chaos-mega-evolution-me04-booster-deutsch",
           "smyths": "https://www.smythstoys.com/de/de-de/spielzeug/action-spielzeug/pokemon/pokemon-karten/pokemon-karten-mega-entwicklung-wachsendes-chaos-booster-sortiert/p/260009"
         }
       },
@@ -2161,8 +2125,6 @@
         "limit_cents": 499,
         "reference": "https://www.tcgcheck.de/pokemon/set/de/dunkelnacht/dunkelnacht-booster",
         "sources": {
-          "breakthecase": "https://www.breakthecase.de/products/pokemon-dunkelnacht-mega-evolution-me05-booster-deutsch",
-          "elbenwald": "https://elbenwald.de/products/pokemon-mega-entwicklung-dunkelnacht-sammlerbooster",
           "smyths": "https://www.smythstoys.com/de/de-de/spielzeug/action-spielzeug/pokemon/pokemon-karten/pokemon-karten-mega-entwicklung-dunkelnacht-booster-sortiert/p/263203"
         }
       },
@@ -2174,61 +2136,6 @@
         "reference": "https://www.tcgcheck.de/pokemon/set/de/delta-herrschaft/index",
         "sources": {
           "smyths": "https://www.smythstoys.com/de/de-de/spielzeug/action-spielzeug/pokemon/pokemon-karten/pokemon-mega-entwicklung-delta-herrschaft-booster-sortiert/p/265574"
-        }
-      },
-      {
-        "set": "Optimale Ordnung",
-        "format": "3er-Blister",
-        "language": "DE",
-        "gtin": "196214136700",
-        "limit_cents": 1699,
-        "reference": "https://www.tcgcheck.de/pokemon/set/de/optimale-ordnung/optimale-ordnung-blister-endivie",
-        "sources": {
-          "elbenwald": "https://elbenwald.de/products/pokemon-mega-entwicklung-optimale-ordnung-booster-3er-pack"
-        }
-      },
-      {
-        "set": "Wachsendes Chaos",
-        "format": "3er-Blister",
-        "language": "DE",
-        "gtin": "0196214140189",
-        "limit_cents": 1699,
-        "reference": "https://www.tcgcheck.de/pokemon/set/de/wachsendes-chaos/wachsendes-chaos-blister-glutexo",
-        "sources": {
-          "breakthecase": "https://www.breakthecase.de/products/pokemon-wachsendes-chaos-mega-evolution-me04-glutexo-3-pack-blister-deutsch"
-        }
-      },
-      {
-        "set": "Dunkelnacht",
-        "format": "3er-Blister",
-        "language": "DE",
-        "gtin": "196214142428",
-        "limit_cents": 1699,
-        "reference": "https://www.tcgcheck.de/pokemon/set/de/dunkelnacht/dunkelnacht-blister-bithora",
-        "sources": {
-          "breakthecase": "https://www.breakthecase.de/products/pokemon-dunkelnacht-mega-evolution-me05-3-pack-blister-deutsch"
-        }
-      },
-      {
-        "set": "Optimale Ordnung",
-        "format": "Boosterbundle",
-        "language": "DE",
-        "gtin": "196214136885",
-        "limit_cents": 2999,
-        "reference": "https://www.tcgcheck.de/pokemon/set/de/optimale-ordnung/optimale-ordnung-booster-bundle",
-        "sources": {
-          "elbenwald": "https://elbenwald.de/products/pokemon-mega-entwicklung-optimale-ordnung-booster-bundle"
-        }
-      },
-      {
-        "set": "Wachsendes Chaos",
-        "format": "Boosterbundle",
-        "language": "DE",
-        "gtin": "196214140363",
-        "limit_cents": 2999,
-        "reference": "https://www.tcgcheck.de/pokemon/set/de/wachsendes-chaos/index",
-        "sources": {
-          "elbenwald": "https://elbenwald.de/products/pokemon-mega-entwicklung-wachsendes-chaos-booster-bundle"
         }
       }
     ]
