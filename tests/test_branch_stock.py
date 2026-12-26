@@ -12,8 +12,17 @@ class BranchStockTests(unittest.TestCase):
     def setUp(self):
         self.cfg = json.loads(Path('config/config.json').read_text())
         self.loc = self.cfg['local_stores']
-        self.stores = self.loc['stores']
-        self.item = self.loc['products'][3]
+        # Keep pickup parser fixtures independent of the production watchlist.
+        self.stores = [
+            dict(id='btc', source='breakthecase', name='BreakTheCase', street='Peter-Bied-Straße 47',
+                 city='65929 Frankfurt am Main', position=[50.10422, 8.53665]),
+            dict(id='myzeil', source='elbenwald', name='Elbenwald Store Frankfurt', street='Zeil 106',
+                 city='60313 Frankfurt am Main', position=[50.11487, 8.68135]),
+            *self.loc['stores'],
+        ]
+        self.item = next(p for p in self.loc['products'] if p['set'] == 'Dunkelnacht' and p['format'] == 'Booster')
+        self.item['sources'].update(breakthecase='https://www.breakthecase.de/products/test',
+                                    elbenwald='https://elbenwald.de/products/test')
         self.loc['products'] = [self.item]
         self.loc['stores'] = self.stores[:1]
         self.state = {}
@@ -45,6 +54,21 @@ class BranchStockTests(unittest.TestCase):
         b.run(self.cfg, self.state, self.client, self.now, report, None if dry else self.send)
         json.dumps(self.state)
         return report
+
+    def test_production_excludes_specialty_pickup_even_with_saved_history(self):
+        self.cfg = json.loads(Path('config/config.json').read_text())
+        local = self.cfg['local_stores']
+        self.assertEqual({s['source'] for s in local['stores']}, {'smyths'})
+        self.assertTrue(local['products'])
+        for item in local['products']:
+            self.assertEqual(set(item['sources']), {'smyths'})
+        self.state['branch_stock'] = {'pause': {k: self.now + 21600 for k in
+                                               ('smyths', 'breakthecase', 'elbenwald')}}
+        report = self.scan('')
+        self.assertEqual(report['local_stores']['paused'], ['smyths'])
+        self.assertEqual(report['local_stores']['planned'], len(local['products']))
+        self.client.text.assert_not_called()
+        self.send.assert_not_called()
 
     def test_radius_uses_unrounded_km_and_excludes_before_fetch(self):
         self.assertEqual(self.loc['radius_km'], 20)

@@ -2,10 +2,9 @@
 
 Der reguläre Fast Watch prüft die in `local_stores` hinterlegten deutschen Artikel in Rotation. Der Radius beträgt 20 km Luftlinie ab der Ortsmitte von Frankfurt-Nied. Filialkoordinaten sind gerundet. Der Bot vergleicht die ungerundete Entfernung. Er sucht keine beliebigen Händler innerhalb des Kreises.
 
-- BreakTheCase und Elbenwald müssen im Abholbereich derselben Produktseite Name, Adresse und Abholstatus nennen. Die GTIN muss zur geprüften deutschen Ausgabe passen.
-- Smyths ist ein zusätzlicher Versuch für Nordwestzentrum, Offenbach und Wallau. Es braucht einen bestätigten Artikelpreis und einen positiven Marktbestand mit passender PLZ und Straße. Bei HTTP 403 pausiert die Quelle sechs Stunden. Beim ersten lokalen Test war dieser Zugriff gesperrt.
+- Die Filialsuche berücksichtigt nur Smyths im Nordwestzentrum, in Offenbach und in Wallau. Die Online-Preissuche bleibt davon unabhängig. Es braucht einen bestätigten Artikelpreis und einen positiven Marktbestand mit passender PLZ und Straße. Bei HTTP 403 pausiert die Quelle sechs Stunden. Beim ersten lokalen Test war dieser Zugriff gesperrt.
 - Der Shoppreis darf die pro Artikel hinterlegte TCGCHECK-UVP nicht übersteigen. Die Abholbarkeit ist keine Reservierung. Filialpreis und Bestand können abweichen. Keine Benachrichtigung nur aufgrund von Versandverfügbarkeit.
-- Pro regulärem Lauf höchstens sechs Artikelabfragen mit einem gemeinsamen Zeitbudget von 30 Sekunden. In `report.json` nennt `local_stores` die tatsächlich geprüften Produkte, unbekannte Antworten, Pausen und Fehler. Die Häufigkeit hängt vom GitHub-Zeitplan ab.
+- Derzeit vier Einzelbooster mit bis zu drei Filialen pro Artikel. Pro regulärem Lauf höchstens sechs Artikelabfragen mit einem gemeinsamen Zeitbudget von 30 Sekunden. In `report.json` nennt `local_stores` die tatsächlich geprüften Produkte, unbekannte Antworten, Pausen und Fehler. Die Häufigkeit hängt vom GitHub-Zeitplan ab.
 - Eigene Historie pro Standort und Artikel in `state.json` unter `branch_stock`. Nach einer bestätigten Discord-Zustellung meldet der Bot nur einen günstigeren Preis oder die Rückkehr nach einer expliziten Negativmeldung. Unklare Seiten und Abruffehler ändern den Bestandsstatus nicht. Das Limit für Nachrichten gilt auch hier.
 - Zum Erweitern die deutsche Variante, GTIN bzw. Smyths-Artikelnummer und Referenzpreis je Artikel prüfen. Nur bestätigte Filialanschriften mit Koordinaten eintragen. Preisreferenzen sind manuell hinterlegt, Stand 26.12.2026. Rossmann, HIT und budni sind keine aktiven Filialquellen.
 
