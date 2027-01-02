@@ -1,5 +1,5 @@
 {
-  "checked_at": "2027-01-01T18:35:01.514472+00:00",
+  "checked_at": "2027-01-02T00:06:44.006509+00:00",
   "sources": [
     {
       "id": "reddit-de-public",
@@ -7,15 +7,15 @@
       "items": 0,
       "notes": [],
       "error": "FetchError",
-      "seconds": 0.11
+      "seconds": 0.15
     },
     {
-      "id": "galar-public-discord",
+      "id": "bisafans-public",
       "status": "ok",
-      "items": 16,
+      "items": 20,
       "notes": [],
       "error": null,
-      "seconds": 1.63
+      "seconds": 1.78
     },
     {
       "id": "pc-de-store",
@@ -26,15 +26,7 @@
         "QUEUE_FRAME_READ"
       ],
       "error": null,
-      "seconds": 2.06
-    },
-    {
-      "id": "bisafans-public",
-      "status": "ok",
-      "items": 20,
-      "notes": [],
-      "error": null,
-      "seconds": 2.01
+      "seconds": 2.11
     },
     {
       "id": "drop-uk-public",
@@ -42,7 +34,7 @@
       "items": 0,
       "notes": [],
       "error": "FetchError",
-      "seconds": 1.08
+      "seconds": 1.09
     },
     {
       "id": "drop-us-public",
@@ -50,7 +42,7 @@
       "items": 0,
       "notes": [],
       "error": "FetchError",
-      "seconds": 0.98
+      "seconds": 0.97
     },
     {
       "id": "switchstock-public",
@@ -58,7 +50,7 @@
       "items": 0,
       "notes": [],
       "error": "FetchError",
-      "seconds": 0.99
+      "seconds": 1.0
     },
     {
       "id": "pokehunt-public",
@@ -67,6 +59,14 @@
       "notes": [],
       "error": "FetchError",
       "seconds": 1.0
+    },
+    {
+      "id": "galar-public-discord",
+      "status": "ok",
+      "items": 16,
+      "notes": [],
+      "error": null,
+      "seconds": 18.58
     }
   ],
   "rejected": {
@@ -87,14 +87,14 @@
       "state": "open",
       "trigger": false,
       "germany_confirmed": false,
-      "checked_at": 1798828479.414,
-      "age_seconds": 20.57
+      "checked_at": 1798848377.909,
+      "age_seconds": 24.69
     }
   },
   "schedule": {
     "timezone": "Europe/Berlin",
-    "peak_window": true,
-    "interval_seconds": 60
+    "peak_window": false,
+    "interval_seconds": 300
   },
   "mydealz": {
     "sources": [
@@ -126,10 +126,10 @@
     "status": "stream_connected",
     "enabled_at": 1793565143326,
     "baseline_at": 1793565144804,
-    "last_inbox_at": 1798828411325,
-    "last_stream_at": 1798828411185,
-    "last_cycle_at": 1798828409855,
-    "next_alarm": 1798828710856,
+    "last_inbox_at": 1798848212449,
+    "last_stream_at": 1798848212313,
+    "last_cycle_at": 1798848210972,
+    "next_alarm": 1798848511972,
     "sent": 2,
     "failures": 0,
     "browser_minutes_used": 0,
